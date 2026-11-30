@@ -157,6 +157,7 @@ export function TemplateListSheet({
                     template={t}
                     on={on}
                     previewOnHover={false}
+                    motion={false}
                     onClick={(e) => {
                       revealInRow(e.currentTarget);
                       setShownId(t.id);

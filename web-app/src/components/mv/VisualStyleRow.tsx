@@ -63,7 +63,7 @@ export function VisualStyleRow({
 
   return (
     <>
-      <div ref={fadeRef} className="mv-create__tpl-row edge-fade">
+      <div ref={fadeRef} className="mv-create__tpl-row mv-create__tpl-row--compact edge-fade">
         {value ? (
           <div
             className={`mv-create__tpl mv-create__tpl--filled${
@@ -76,7 +76,12 @@ export function VisualStyleRow({
               type="button"
               className="mv-create__tpl-main"
               aria-pressed={customSelected}
-              onClick={onToggleCustom}
+              onClick={(e) => {
+                // The button sits inside the tile; the tile is the row's child.
+                const tile = e.currentTarget.parentElement;
+                if (tile) revealInRow(tile);
+                onToggleCustom();
+              }}
             >
               <img src={value.url} alt="" className="mv-create__tpl-thumb" />
               <span className="mv-create__tpl-check" aria-hidden="true" />
@@ -98,7 +103,10 @@ export function VisualStyleRow({
           <button
             type="button"
             className="mv-create__tpl mv-create__tpl--upload mv-create__photo-add mv-create__photo-add--tertiary"
-            onClick={() => fileRef.current?.click()}
+            onClick={(e) => {
+              revealInRow(e.currentTarget);
+              fileRef.current?.click();
+            }}
           >
             <span className="mv-create__photo-add-circle">
               <DpIcon name="ic_add" className="mv-create__photo-add-icon" />
@@ -107,7 +115,18 @@ export function VisualStyleRow({
           </button>
         )}
         {template && (
-          <TemplateTile template={template} on={templateSelected} onClick={onToggleTemplate} />
+          <TemplateTile
+            template={template}
+            on={templateSelected}
+            onClick={(e) => {
+              revealInRow(e.currentTarget);
+              onToggleTemplate();
+            }}
+            // A plain image here (product owner, 2026-11-30): no ▶ badge, no autoplay, and no
+            // hover preview either — the row is for stills.
+            previewOnHover={false}
+            motion={false}
+          />
         )}
         {VISUAL_STYLES.map((s) => {
           const on = sampleUrl === s.url;

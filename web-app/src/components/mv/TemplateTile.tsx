@@ -2,24 +2,44 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useState } from "react";
+import { useMediaQuery } from "@/lib/ssr";
 import type { TemplateOption } from "@/lib/mv/mock";
+
+/** The clip over the cover. Its own component so `playing` resets whenever it unmounts, and
+ *  it fades in only once frames are actually moving — never a black frame over the cover. */
+function TileVideo({ src }: { src: string }) {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <video
+      className={`mv-create__tpl-video${playing ? " mv-create__tpl-video--playing" : ""}`}
+      src={src}
+      muted
+      loop
+      autoPlay
+      playsInline
+      aria-hidden="true"
+      onPlaying={() => setPlaying(true)}
+    />
+  );
+}
 
 /**
  * A template thumbnail: 4:3 cover, name over a black fade, a tick when applied. Shared
  * by `/mv/room`'s row and its "See all" sheet so both read and behave the same.
  *
- * Hovering it with a mouse (or tabbing to it) plays the template's
- * clip over the cover (product owner, 2026-11-30). The clip is mounted only while the
- * pointer is on the tile, so 23 videos are never loaded up front — each downloads on
- * first hover — and leaving stops and unmounts it. It fades in once it is actually
- * playing, so the cover is never replaced by a black frame. Touch has no hover, so a
- * tap just selects; reduced motion turns the preview off.
+ * It moves (product owner, 2026-11-30), so the templates read as the room's headline row:
+ *  · hovering with a mouse (or tabbing to it) plays its clip over the cover;
+ *  · the SELECTED tile keeps playing, muted and looping, for as long as it is selected.
+ * A clip is mounted only while it is wanted, so the 23 videos are never loaded up front —
+ * each downloads on first hover or when selected. Touch has no hover, so a tap just selects;
+ * reduced motion turns all of it off.
  */
 export function TemplateTile({
   template,
   on,
   onClick,
   previewOnHover = true,
+  motion = true,
 }: {
   template: TemplateOption;
   /** Applied / marked: the purple ring and tick. */
@@ -27,19 +47,18 @@ export function TemplateTile({
   onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
   /** Off where the sheet already shows the template on a main display. */
   previewOnHover?: boolean;
+  /** The selected-tile autoplay. Off where the tile is a plain thumbnail
+   *  (the Visual Style row) or the sheet already plays the template on a main display. */
+  motion?: boolean;
 }) {
-  const [previewing, setPreviewing] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const start = () => {
-    if (!previewOnHover || !template.video) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    setPreviewing(true);
+    if (previewOnHover && template.video && !reduceMotion) setHovered(true);
   };
-  const stop = () => {
-    setPreviewing(false);
-    setPlaying(false);
-  };
+  const stop = () => setHovered(false);
+  const showVideo = !!template.video && !reduceMotion && (hovered || (motion && on));
 
   return (
     <button
@@ -59,18 +78,7 @@ export function TemplateTile({
       onBlur={stop}
     >
       <img src={template.cover} alt="" className="mv-create__tpl-thumb" />
-      {previewing && template.video && (
-        <video
-          className={`mv-create__tpl-video${playing ? " mv-create__tpl-video--playing" : ""}`}
-          src={template.video}
-          muted
-          loop
-          autoPlay
-          playsInline
-          aria-hidden="true"
-          onPlaying={() => setPlaying(true)}
-        />
-      )}
+      {showVideo && template.video && <TileVideo src={template.video} />}
       <span className="mv-create__tpl-check" aria-hidden="true" />
       <span className="mv-create__tpl-name">{template.name}</span>
     </button>

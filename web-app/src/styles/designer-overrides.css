@@ -6931,6 +6931,10 @@ button:disabled {
 .mv-sheet-overlay {
   /* The sheets are portalled out of `.mv-create`, and their tiles use it too. */
   --mv-create-radius: 14px;
+  /* The name on every thumbnail — templates, visual styles, sample characters, and the upload
+     tile's label — is one size (product owner, 2026-11-30). It was 12px on templates and 11px
+     on the rest. */
+  --mv-create-label-size: 12px;
 }
 
 /* Product owner, 2026-11-27 — /mv/room rework (wireframe: MV Feature Room).
@@ -6961,7 +6965,12 @@ button:disabled {
   position: relative;
   display: block;
   flex: 0 0 auto;
-  width: 132px;
+  /* Tile width is set from HOW MANY tiles the row shows (product owner, 2026-11-30), so the
+     peek is the same at every window width: `(row - gaps) / count`, with one 12px gap before
+     each tile that follows a whole one. Template row — phone 2.2, tablet 3.5, desktop 3.5
+     (and 3.25 on a full-width panel, 1440px+). `%` is the row's own width. */
+  width: calc((100% - 24px) / 2.2); /* fallback */
+  width: round(calc((100% - 24px) / 2.2), 4px);
   padding: 0;
   border: none;
   background: none;
@@ -6970,16 +6979,15 @@ button:disabled {
 
 @media (min-width: 768px) {
   .mv-create__tpl {
-    width: 156px;
+    width: calc((100% - 36px) / 3.5); /* fallback */
+    width: round(calc((100% - 36px) / 3.5), 4px);
   }
 }
 
-/* Desktop only (product owner, 2026-11-27: "bigger on desktop, tablet and phone are
-   fine"): three full tiles and the start of a fourth across the panel, whatever its
-   width — never below the tablet size. */
-@media (min-width: 1024px) {
+@media (min-width: 1440px) {
   .mv-create__tpl {
-    width: max(156px, calc((100% - 24px) / 3.25));
+    width: calc((100% - 24px) / 3.25); /* fallback */
+    width: round(calc((100% - 24px) / 3.25), 4px);
   }
 }
 
@@ -7037,7 +7045,7 @@ button:disabled {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
   color: #fff;
   font-family: var(--font-family-primary);
-  font-size: 12px;
+  font-size: var(--mv-create-label-size);
   font-weight: var(--font-weight-medium);
   letter-spacing: -0.12px;
   line-height: 16px;
@@ -7295,10 +7303,10 @@ button:disabled {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
   color: #fff;
   font-family: var(--font-family-primary);
-  font-size: 11px;
+  font-size: var(--mv-create-label-size);
   font-weight: var(--font-weight-medium);
-  letter-spacing: -0.11px;
-  line-height: 14px;
+  letter-spacing: -0.12px;
+  line-height: 16px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -7307,8 +7315,8 @@ button:disabled {
 
 /* Character Photo slots (product owner, 2026-11-27 / 2026-11-30). 120px below desktop —
    DP's 180px is a lot of empty box for an optional upload. From desktop (1024px) they are
-   as tall as the template / visual-style thumbnails, whose width there is
-   `max(156px, (row - 24px) / 3.25)`: so three quarters of that. The section is a size
+   as tall as the template thumbnails, whose width there is `(row - 36px) / 3.5` (and
+   `(row - 24px) / 3.25` from 1440px): so three quarters of that. The section is a size
    container so `cqw` is the same row width the tile's own `%` resolves against. Tablet and
    phone keep 120px. */
 .mv-create__section--chars {
@@ -7321,7 +7329,15 @@ button:disabled {
 
 @media (min-width: 1024px) {
   .mv-create__photo-slot {
-    height: max(117px, calc((100cqw - 24px) / 3.25 * 0.75));
+    height: calc((100cqw - 36px) / 3.5 * 0.75); /* fallback */
+    height: calc(round(calc((100cqw - 36px) / 3.5), 4px) * 0.75);
+  }
+}
+
+@media (min-width: 1440px) {
+  .mv-create__photo-slot {
+    height: calc((100cqw - 24px) / 3.25 * 0.75); /* fallback */
+    height: calc(round(calc((100cqw - 24px) / 3.25), 4px) * 0.75);
   }
 }
 
@@ -7531,3 +7547,88 @@ button:disabled {
 .mv-create__panel {
   gap: 28px;
 }
+
+/* The Visual Style row is the quiet one (product owner, 2026-11-30): its tiles are about
+   two thirds the size of the Template row's, so the templates read as the headline. Same
+   4:3, same radius, same ring and tick — just smaller, with the parts inside scaled to fit. */
+/* Visual Style: phone 3.2 tiles, tablet 4.5, desktop 4.2 (product owner, 2026-11-30), by
+   the same `(row - gaps) / count` rule as the Template row. */
+.mv-create__tpl-row--compact .mv-create__tpl {
+  width: calc((100% - 36px) / 3.2); /* fallback */
+  width: round(calc((100% - 36px) / 3.2), 4px);
+}
+
+@media (min-width: 768px) {
+  .mv-create__tpl-row--compact .mv-create__tpl {
+    width: calc((100% - 48px) / 4.5); /* fallback */
+    width: round(calc((100% - 48px) / 4.5), 4px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .mv-create__tpl-row--compact .mv-create__tpl {
+    width: calc((100% - 48px) / 4.2); /* fallback */
+    width: round(calc((100% - 48px) / 4.2), 4px);
+  }
+}
+
+.mv-create__tpl-row--compact .mv-create__tpl-name {
+  padding: 14px 6px 5px;
+}
+
+.mv-create__tpl-row--compact .mv-create__tpl-check {
+  top: 6px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+}
+
+.mv-create__tpl-row--compact .mv-create__tpl-check::after {
+  width: 11px;
+  height: 11px;
+}
+
+.mv-create__tpl-row--compact .mv-create__tpl-action {
+  right: 6px;
+  bottom: 6px;
+}
+
+.mv-create__tpl-row--compact .mv-create__photo-circle-btn {
+  width: 14px;
+  height: 14px;
+  padding: 3px;
+}
+
+.mv-create__tpl-row--compact .mv-create__photo-circle-icon {
+  width: 9px;
+  height: 9px;
+}
+
+/* The empty upload tile: a smaller circle and label so the pair still fits the shorter tile. */
+.mv-create__tpl-row--compact .mv-create__tpl--upload.mv-create__photo-add {
+  gap: 6px;
+  padding: 6px;
+}
+
+.mv-create__tpl-row--compact .mv-create__photo-add-circle {
+  width: 14px;
+  height: 14px;
+  padding: 6px;
+}
+
+.mv-create__tpl-row--compact .mv-create__photo-add-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.mv-create__tpl-row--compact .mv-create__photo-add-text {
+  font-size: var(--mv-create-label-size);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  white-space: nowrap;
+}
+
+/* Whole-pixel tile sizes (product owner, 2026-11-30: no decimals). Every width above is
+   rounded to the nearest 4px with `round()`, so the 4:3 height (width x 3/4) is a whole
+   number too; the declaration before each one is the unrounded fallback for a browser
+   without `round()`. The visible count stays within a hair of the target (2.5 stays 2.5). */
