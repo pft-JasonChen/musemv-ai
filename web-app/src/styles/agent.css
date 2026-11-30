@@ -1077,13 +1077,19 @@
   gap: 10px;
 }
 
+/* The title is centred (product owner, 2026-11-30), as every other sheet's is: an
+   empty spacer the size of the close button balances it on the left. */
 .style-preview__header-spacer {
-  display: none;
+  display: block;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
 }
 
 .style-preview__title {
   flex: 1;
   margin: 0;
+  text-align: center;
   color: var(--neutral-dark-100);
   font-family: var(--font-family-primary);
   font-size: 20px;
