@@ -7628,7 +7628,16 @@ button:disabled {
   white-space: nowrap;
 }
 
+/* Phones: "Upload photo" fills the 92px tile edge to edge, so it reads "Upload" (product
+   owner, 2026-11-30). The button keeps `aria-label="Upload photo"`. */
+@media (max-width: 767px) {
+  .mv-create__tpl-row--compact .mv-create__photo-add-noun {
+    display: none;
+  }
+}
+
 /* Whole-pixel tile sizes (product owner, 2026-11-30: no decimals). Every width above is
    rounded to the nearest 4px with `round()`, so the 4:3 height (width x 3/4) is a whole
    number too; the declaration before each one is the unrounded fallback for a browser
    without `round()`. The visible count stays within a hair of the target (2.5 stays 2.5). */
+

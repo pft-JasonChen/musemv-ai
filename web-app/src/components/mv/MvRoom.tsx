@@ -720,7 +720,7 @@ export function MvRoom() {
           <div className="mv-create__section">
             <div className="mv-create__label-row">
               <p className="mv-create__label">
-                VISUAL STYLE <span className="mv-create__label-optional">(Optional)</span>
+                STYLE REFERENCE <span className="mv-create__label-optional">(Optional)</span>
               </p>
               <button
                 type="button"

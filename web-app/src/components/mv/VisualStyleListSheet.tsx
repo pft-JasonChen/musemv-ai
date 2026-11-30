@@ -44,8 +44,8 @@ export function VisualStyleListSheet({ open, onClose, selectedUrl, onApply }: Pr
     <MvSheet
       open={open}
       onClose={onClose}
-      label="All visual styles"
-      title="Visual Style"
+      label="All style references"
+      title="Style Reference"
       variant="mv-template-list"
       confirm={{ onConfirm: apply, disabled: !marked, ariaLabel: "Apply" }}
     >

@@ -103,6 +103,7 @@ export function VisualStyleRow({
           <button
             type="button"
             className="mv-create__tpl mv-create__tpl--upload mv-create__photo-add mv-create__photo-add--tertiary"
+            aria-label="Upload photo"
             onClick={(e) => {
               revealInRow(e.currentTarget);
               fileRef.current?.click();
@@ -111,7 +112,11 @@ export function VisualStyleRow({
             <span className="mv-create__photo-add-circle">
               <DpIcon name="ic_add" className="mv-create__photo-add-icon" />
             </span>
-            <span className="mv-create__photo-add-text">Upload photo</span>
+            {/* " photo" is dropped on phones (CSS) — the tile there is 92px and the full
+                label fills it edge to edge. */}
+            <span className="mv-create__photo-add-text">
+              Upload<span className="mv-create__photo-add-noun"> photo</span>
+            </span>
           </button>
         )}
         {template && (
@@ -153,7 +158,7 @@ export function VisualStyleRow({
         type="file"
         accept="image/jpeg,image/png"
         className="mv-create__file-input"
-        aria-label="Upload a visual style photo"
+        aria-label="Upload a style reference photo"
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) onUpload(f);
