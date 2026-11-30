@@ -286,6 +286,32 @@
    Figma 5559:194908 "Tab Bar" drew 32px tabs with 12px labels; CEO feedback
    (2026-11-18) asked for a more prominent switch, so 40px tabs, 14px labels
    and 18px icons — the bar 50px tall instead of 42. */
+/* Holds the tab bar and the NEW badge over its first tab. The bar scrolls
+   (`overflow-x: auto`), which would clip a badge sitting on its top edge, so the
+   badge is the wrapper's, not the bar's. */
+.agent-composer__modes-wrap {
+  position: relative;
+  align-self: center;
+  max-width: 100%;
+  display: flex;
+}
+
+.agent-composer__new {
+  position: absolute;
+  z-index: 1;
+  top: -5px;
+  /* `left` is the AI Shorts tab's centre, set by AgentComposer (it depends on the
+     bar's width and scroll); the badge centres itself on that point. */
+  left: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  /* The sidebar pill's own blur is only 2px, which barely shows over a badge this
+     small; this one straddles the bar and the hero behind it, so it is stated here
+     and stronger (product owner, 2026-11-30). Both properties, as everywhere. */
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
 .agent-composer__modes {
   display: grid;
   grid-auto-flow: column;

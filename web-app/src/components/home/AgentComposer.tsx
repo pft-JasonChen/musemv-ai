@@ -345,6 +345,31 @@ export function AgentComposer({
   /** A pill clicked while partly under the row's faded edge scrolls fully into view. */
   const revealSkill = (el: HTMLElement) => revealInRow(el, skillsRef.current);
 
+  // The NEW badge is centred over the AI Shorts tab (product owner, 2026-11-30). The
+  // tab's centre depends on the bar's width and scroll, so it is measured, not
+  // guessed in CSS; it writes `left` straight onto the element (no state to sync).
+  const newRef = useRef<HTMLSpanElement>(null);
+  const showNew = !solo && !PILL_MODES;
+  useEffect(() => {
+    const bar = modesRef.current;
+    const badge = newRef.current;
+    const tab = bar?.querySelector<HTMLElement>('[role="tab"]');
+    const wrap = bar?.parentElement;
+    if (!showNew || !bar || !badge || !tab || !wrap) return;
+    const place = () => {
+      const t = tab.getBoundingClientRect();
+      badge.style.left = `${t.left + t.width / 2 - wrap.getBoundingClientRect().left}px`;
+    };
+    place();
+    bar.addEventListener("scroll", place, { passive: true });
+    const ro = new ResizeObserver(place);
+    ro.observe(bar);
+    return () => {
+      bar.removeEventListener("scroll", place);
+      ro.disconnect();
+    };
+  }, [showNew, modesRef]);
+
   // AI Shorts sends a UGC Talking Review recipe, or — since 2026-10-30 — a free
   // prompt, which opens the Agent on it (`fromPrompt` in flows.ts). Dance
   // Video's recipe opens its own script (`dance`, 2026-11-18) with what its
@@ -446,25 +471,39 @@ export function AgentComposer({
         )}
 
         {!solo && !PILL_MODES && (
-          <div
-            ref={modesRef}
-            className="agent-composer__modes edge-fade"
-            role="tablist"
-            aria-label="Create"
-          >
-            {MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                role="tab"
-                aria-selected={mode === m.id}
-                className={`agent-composer__mode${mode === m.id ? " agent-composer__mode--on" : ""}`}
-                onClick={() => setMode(m.id)}
+          <div className="agent-composer__modes-wrap">
+            {/* "NEW" over the AI Shorts tab, as on its Sidebar item — always shown, selected
+              or not (product owner, 2026-11-30). It lives OUTSIDE the scrolling bar,
+              whose overflow would clip a badge poking over its top edge. */}
+            {showNew && (
+              <span
+                ref={newRef}
+                className="sidebar__nav-badge agent-composer__new"
+                aria-hidden="true"
               >
-                <DpIcon name={m.icon} className="agent-composer__mode-icon" />
-                {m.label}
-              </button>
-            ))}
+                NEW
+              </span>
+            )}
+            <div
+              ref={modesRef}
+              className="agent-composer__modes edge-fade"
+              role="tablist"
+              aria-label="Create"
+            >
+              {MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m.id}
+                  className={`agent-composer__mode${mode === m.id ? " agent-composer__mode--on" : ""}`}
+                  onClick={() => setMode(m.id)}
+                >
+                  <DpIcon name={m.icon} className="agent-composer__mode-icon" />
+                  {m.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
