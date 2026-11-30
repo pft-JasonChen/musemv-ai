@@ -23,6 +23,8 @@ import { ModeModal } from "./ModeModal";
 import { TemplateListSheet } from "./TemplateListSheet";
 import { TemplateTile } from "./TemplateTile";
 import { CharacterListSheet } from "./CharacterListSheet";
+import { VisualStyleRow, type VisualStyleValue } from "./VisualStyleRow";
+import { VisualStyleListSheet } from "./VisualStyleListSheet";
 import { BuyCreditsModal } from "@/components/credits/BuyCreditsModal";
 import { useMvFlow } from "@/components/providers/MvFlowProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -159,10 +161,49 @@ export function MvRoom() {
   // deselects it instead. Desktop applies on tap and previews on hover.
   const compactPick = useMediaQuery("(max-width: 1023px)");
   const [charsOpen, setCharsOpen] = useState(false);
+  const [stylesOpen, setStylesOpen] = useState(false);
+  // ── Visual Style (product owner, 2026-11-30) ──
+  // The first tile is only ever the user's OWN photo; the applied template appears as its
+  // own tile beside it (and goes when the template does), and samples follow. Exactly one
+  // of them is selected at a time. A template never touches the user's photo.
+  const [style, setStyle] = useState<VisualStyleValue | null>(null);
+  const [styleSel, setStyleSel] = useState<
+    "custom" | "template" | { name: string; url: string } | null
+  >(() => (selectedTemplate ? "template" : null));
+  const customSelected = styleSel === "custom" && style !== null;
+  const templateSelected = styleSel === "template" && selectedTemplate !== null;
+  const sampleStyle = typeof styleSel === "object" && styleSel !== null ? styleSel : null;
+  /** The uploaded photo's object URL, to release when it is removed, replaced or we unmount. */
+  const uploadUrl = useRef<string | null>(null);
+  function releaseUpload() {
+    if (uploadUrl.current) URL.revokeObjectURL(uploadUrl.current);
+    uploadUrl.current = null;
+  }
+  useEffect(() => releaseUpload, []);
+  function uploadStyle(file: File) {
+    const name = file.name.toLowerCase();
+    const ok =
+      [".jpg", ".jpeg", ".png"].some((ext) => name.endsWith(ext)) ||
+      /image\/(jpeg|png)/.test(file.type);
+    if (!ok) {
+      showToast("This image format isn't supported. Please use JPG or PNG.");
+      return;
+    }
+    releaseUpload();
+    uploadUrl.current = URL.createObjectURL(file);
+    setStyle({ url: uploadUrl.current, name: "Custom Photo" });
+    setStyleSel("custom");
+  }
+  /** Write a template's prompt; its tile appears in the Visual Style row, selected. */
+  function applyTemplate(t: TemplateOption) {
+    patchCompose({ description: t.prompt });
+    setStyleSel("template");
+  }
   /** Apply a template, or unselect it when it is the one already applied. */
   function pickTemplate(t: TemplateOption) {
     const unselecting = selectedTemplate?.id === t.id;
-    patchCompose({ description: unselecting ? "" : t.prompt });
+    if (unselecting) patchCompose({ description: "" });
+    else applyTemplate(t);
     if (!unselecting) showTemplateArea();
   }
   // Applying a template scrolls the page so the template row, the Characters section
@@ -366,7 +407,7 @@ export function MvRoom() {
                   <button
                     key={t.id}
                     type="button"
-                    className={`mv-create__style-card${active ? " mv-create__style-card--active" : ""}`}
+                    className={`mv-create__style-card${active ? " mv-create__style-card--active mv-create__tpl--checked" : ""}`}
                     onClick={() => patchCompose({ mvType: t.id as MvType })}
                     aria-pressed={active}
                   >
@@ -384,6 +425,7 @@ export function MvRoom() {
                       aria-hidden="true"
                     />
                     <div className="mv-create__style-scrim" aria-hidden="true" />
+                    <span className="mv-create__tpl-check" aria-hidden="true" />
                     <p className="mv-create__style-name">{t.name}</p>
                   </button>
                 );
@@ -552,8 +594,10 @@ export function MvRoom() {
             </div>
           </div>
 
-          <div className="mv-create__section">
-            <p className="mv-create__label">CHARACTER PHOTOS</p>
+          <div className="mv-create__section mv-create__section--chars">
+            <p className="mv-create__label">
+              CHARACTER PHOTOS <span className="mv-create__label-optional">(Optional)</span>
+            </p>
             <div className="mv-create__photos">
               {[0, 1].map((slot) => {
                 const photo = compose.photos[slot];
@@ -624,8 +668,6 @@ export function MvRoom() {
                         </span>
                         <span className="mv-create__photo-add-text">
                           {slot === 0 ? "Main Character" : "2nd Character"}
-                          <br />
-                          <span className="mv-create__photo-add-optional">(Optional)</span>
                         </span>
                       </button>
                     )}
@@ -673,6 +715,40 @@ export function MvRoom() {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="mv-create__section">
+            <div className="mv-create__label-row">
+              <p className="mv-create__label">
+                VISUAL STYLE <span className="mv-create__label-optional">(Optional)</span>
+              </p>
+              <button
+                type="button"
+                className="section-header__see-all mv-create__see-all"
+                onClick={() => setStylesOpen(true)}
+              >
+                See all
+                <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
+              </button>
+            </div>
+            <VisualStyleRow
+              value={style}
+              template={selectedTemplate}
+              customSelected={customSelected}
+              templateSelected={templateSelected}
+              sampleUrl={sampleStyle?.url ?? null}
+              onUpload={uploadStyle}
+              onToggleCustom={() => setStyleSel((cur) => (cur === "custom" ? null : "custom"))}
+              onToggleTemplate={() =>
+                setStyleSel((cur) => (cur === "template" ? null : "template"))
+              }
+              onPickSample={(sample) => setStyleSel(sample)}
+              onDelete={() => {
+                releaseUpload();
+                setStyle(null);
+                setStyleSel((cur) => (cur === "custom" ? null : cur));
+              }}
+            />
           </div>
 
           <div className="mv-create__section">
@@ -949,7 +1025,7 @@ export function MvRoom() {
         selectedId={selectedTemplateId}
         initialId={templatesFrom}
         onApply={(t) => {
-          patchCompose({ description: t.prompt });
+          applyTemplate(t);
           setTemplatesOpen(false);
           showTemplateArea();
         }}
@@ -962,6 +1038,15 @@ export function MvRoom() {
         onApply={(picks) => {
           setSampleFaces(picks);
           setCharsOpen(false);
+        }}
+      />
+      <VisualStyleListSheet
+        open={stylesOpen}
+        onClose={() => setStylesOpen(false)}
+        selectedUrl={sampleStyle?.url ?? null}
+        onApply={(sample) => {
+          setStyleSel(sample);
+          setStylesOpen(false);
         }}
       />
       {preparing && (

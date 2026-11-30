@@ -185,6 +185,29 @@ function buildPrompt(p: PromptSpec): string {
   ].join("\n\n");
 }
 
+/**
+ * Sample reference images for `/mv/room`'s "Visual Style" row (product owner,
+ * 2026-11-30): `public/assets/images/visual-style/vs_<name>.jpg`, 4:3. The names are
+ * drafts — "Hologram Stage" labels the file that came as `vs_Rectangle.jpg`.
+ */
+export const VISUAL_STYLES: { name: string; url: string }[] = [
+  ["Arena Lights", "Arena Lights"],
+  ["Celestial Bloom", "Celestial Bloom"],
+  ["Concrete Pulse", "Concrete Pulse"],
+  ["Dust & Chrome", "Dust & Chrome"],
+  ["Gilded Baroque", "Gilded Baroque"],
+  ["Golden Hour Anthem", "Golden Hour Anthem"],
+  ["Monochrome Noir", "Monochrome Noir"],
+  ["Neon Mirage", "Neon Mirage"],
+  ["Hologram Stage", "Rectangle"],
+  ["Sakura Anime Dream", "Sakura Anime Dream"],
+  ["Super 8 Nostalgia", "Super 8 Nostalgia"],
+  ["Vaporwave Static", "Vaporwave Static"],
+].map(([name, file]) => ({
+  name,
+  url: encodeURI(`/assets/images/visual-style/vs_${file}.jpg`),
+}));
+
 /** The templates (product owner, 2026-11-30): each is a cover and a 10s clip in
  *  `public/assets/videos/mv_template/<file>.jpg|.mp4`. The clip plays when the thumbnail
  *  is hovered. `file` is the base name of the pair; `name` defaults to it. */

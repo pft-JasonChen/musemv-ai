@@ -6923,6 +6923,16 @@ button:disabled {
   white-space: nowrap;
 }
 
+/* ONE corner radius for every picture, tile, card and field on /mv/room (product owner,
+   2026-11-30). It was five: 22px (MV type cards), 14px (buttons, slots, boxes), 12px
+   (template tiles, sample characters) and DP's 13.2px (My Creations). 14px is the one most
+   of the page already used. */
+.mv-create,
+.mv-sheet-overlay {
+  /* The sheets are portalled out of `.mv-create`, and their tiles use it too. */
+  --mv-create-radius: 14px;
+}
+
 /* Product owner, 2026-11-27 — /mv/room rework (wireframe: MV Feature Room).
 
    "Start from a Template" (`.mv-create__tpl*`): a row of 4:3 thumbnails; the applied
@@ -6980,7 +6990,7 @@ button:disabled {
   /* No border: a transparent one leaves a gap that reads as a stray outline. Rings
      are box-shadows drawn OUTSIDE the picture. */
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--mv-create-radius);
   object-fit: cover;
   transition: box-shadow 0.15s ease;
 }
@@ -7003,7 +7013,7 @@ button:disabled {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 12px;
+  border-radius: var(--mv-create-radius);
   object-fit: cover;
   opacity: 0;
   pointer-events: none;
@@ -7023,7 +7033,7 @@ button:disabled {
   box-sizing: border-box;
   overflow: hidden;
   padding: 20px 8px 7px;
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 var(--mv-create-radius) var(--mv-create-radius);
   background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
   color: #fff;
   font-family: var(--font-family-primary);
@@ -7264,7 +7274,7 @@ button:disabled {
   width: 100%;
   aspect-ratio: 1;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--mv-create-radius);
   object-fit: cover;
   transition: box-shadow 0.15s ease;
 }
@@ -7281,7 +7291,7 @@ button:disabled {
   box-sizing: border-box;
   overflow: hidden;
   padding: 16px 4px 5px;
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 var(--mv-create-radius) var(--mv-create-radius);
   background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
   color: #fff;
   font-family: var(--font-family-primary);
@@ -7295,10 +7305,24 @@ button:disabled {
   pointer-events: none;
 }
 
-/* Character Photo (product owner, 2026-11-27): the two face slots are smaller
-   (DP's 180px is a lot of empty box for an optional upload). */
+/* Character Photo slots (product owner, 2026-11-27 / 2026-11-30). 120px below desktop —
+   DP's 180px is a lot of empty box for an optional upload. From desktop (1024px) they are
+   as tall as the template / visual-style thumbnails, whose width there is
+   `max(156px, (row - 24px) / 3.25)`: so three quarters of that. The section is a size
+   container so `cqw` is the same row width the tile's own `%` resolves against. Tablet and
+   phone keep 120px. */
+.mv-create__section--chars {
+  container-type: inline-size;
+}
+
 .mv-create__photo-slot {
   height: 120px;
+}
+
+@media (min-width: 1024px) {
+  .mv-create__photo-slot {
+    height: max(117px, calc((100cqw - 24px) / 3.25 * 0.75));
+  }
 }
 
 /* Product owner, 2026-11-27 — the phone header's confirm check is a SOLID purple
@@ -7416,4 +7440,94 @@ button:disabled {
   .mv-create__textarea {
     min-height: 240px;
   }
+}
+
+/* Visual Style row (`VisualStyleRow`, product owner, 2026-11-30): the template row's own
+   4:3 tiles, plus an upload tile (the first one, empty) and the same tile filled with the
+   image in use and a ✕ to remove it. */
+/* The empty first tile is the 2nd Character slot's empty state — DP's `.mv-create__photo-add`
+   (dashed border, glass circle, 14px/20px medium label) at the template tile's 4:3 size.
+   The extra class beats `.mv-create__tpl`'s resets above. */
+.mv-create__tpl--upload.mv-create__photo-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  aspect-ratio: 4 / 3;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px dashed var(--white-15);
+  border-radius: 14px;
+  background: var(--neutral-dark-04);
+}
+
+/* The filled first tile: its select button covers the tile, and the delete button (the
+   Character Photo slot's own frosted circle, `.mv-create__photo-circle-btn`) sits over its
+   bottom-right corner. */
+.mv-create__tpl-main {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.mv-create__tpl-action {
+  position: absolute;
+  right: 8px;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.mv-create__tpl-action--bottom {
+  bottom: 8px;
+}
+
+/* Keep a long name clear of the delete button. */
+.mv-create__tpl--filled .mv-create__tpl-name {
+  padding-right: 48px;
+}
+
+/* Every frosted circle button on a thumbnail — the Delete / Edit buttons on a filled
+   Character Photo slot and on the Visual Style tile — blurs what is behind it (product
+   owner, 2026-11-30). DP's own blur is 2px; 4px reads on a photo. Both properties, as
+   everywhere (the build repairs the unprefixed one; see AGENTS.md). */
+.mv-create__photo-circle-btn {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* "Select MV Type" cards (product owner, 2026-11-30): the same selected signal as every
+   thumbnail below them — the purple ring drawn OUTSIDE the picture (2.5px + a 3px glow) and
+   the tick in the top-right corner — instead of DP's 4px inset border. The border goes, so
+   the video fills the card edge to edge like the template tiles. The tick is
+   `.mv-create__tpl-check`, shown by `.mv-create__tpl--checked` on the active card. */
+.mv-create__style-card {
+  border: 0;
+  border-radius: var(--mv-create-radius);
+  transition: box-shadow 0.15s ease;
+}
+
+.mv-create__style-card:hover {
+  box-shadow: 0 0 0 2px var(--white-15);
+}
+
+.mv-create__style-card.mv-create__style-card--active {
+  box-shadow:
+    0 0 0 2.5px var(--color-accent-purple),
+    0 0 0 5.5px rgba(168, 85, 247, 0.25);
+}
+
+.mv-create__style-card .mv-create__tpl-check {
+  z-index: 1;
+}
+
+/* Product owner, 2026-11-30 — a little more air between the room's sections: 28px, up from
+   DP's 24px (the selected ring now spills 5.5px into the gap, which made 24px read tight).
+   The 12px between a section's title and its content is unchanged. */
+.mv-create__panel {
+  gap: 28px;
 }
