@@ -607,6 +607,112 @@ export const TEMPLATES: TemplateOption[] = TEMPLATE_DEFS.map((d, i) => ({
   prompt: buildPrompt(d.spec),
 }));
 
+/**
+ * Home's Explore row ("Use Template" on a Music Video card) fills the prompt with one of
+ * these instead of a one-line starter (product owner, 2026-11-30): the same seven
+ * sections as the room's templates, so the two entry points read alike. Keyed by
+ * `HERO_ITEMS[].id`; each is written from what that card's cover shows. Midnight Static
+ * is also a room template, so it reuses that one.
+ */
+const HERO_SPECS: Record<string, PromptSpec> = {
+  "hero-vintage-drive": {
+    theme:
+      "A sun-baked drive down an empty coastal road. Setting: a vintage car on a golden-hour highway. Inciting Incident & Motive: the character slides behind the wheel, chasing a memory he can't shake. Development & Climax: the road opens up as the chorus hits, and he sings through the windshield glare with the wind in his hair. Resolution & Meaning: he lets the car roll to a stop, calm, at peace with where he has been.",
+    character: "Cool, introspective expression with relaxed, rhythmic movement.",
+    costume:
+      "A rumpled beige linen blazer over a white tee, a thin beaded necklace and tousled dark curls.",
+    style:
+      "1970s retro film: warm amber tones, faded colors, soft halation, visible film grain and a nostalgic, sun-drenched mood.",
+    scene:
+      "The interior of a classic car with red leather seats, a warm dusty windshield, a golden desert road and distant hills at sunset.",
+    camera: "Slow push-ins from the passenger seat and gentle drifts past the window.",
+    ending: "Golden light floods the cabin. Ending is zoom out to the car on the open road.",
+  },
+  "hero-splash-zone": {
+    theme:
+      "A burst of summer energy in the water. Setting: a bright teal pool at midday. Inciting Incident & Motive: the character dives in, wanting to shake off a heavy week. Development & Climax: he surfaces and thrashes through the spray as the beat drops, water exploding in slow motion. Resolution & Meaning: he breaks into a laugh, free and recharged.",
+    character: "Intense, exhilarated expression with powerful, explosive movement.",
+    costume: "Bare shoulders, wet dark curly hair and a thin silver chain.",
+    style:
+      "High-speed water cinematography: crisp slow-motion droplets, teal and aqua tones, bright sun glare, natural skin tones and an energetic, refreshing mood.",
+    scene:
+      "A clear turquoise pool with splashing water, sunlit ripples, flying droplets and a soft blurred poolside in the background.",
+    camera: "Close handheld-style pushes with quick whip pans on each splash.",
+    ending: "A last wave crashes over the lens. Ending is zoom out over the glittering pool.",
+  },
+  "hero-urban-runway": {
+    theme:
+      "A confident city strut at golden hour. Setting: a sunlit street in front of a neon-lit theatre. Inciting Incident & Motive: the character steps out of the shadows, ready to own the sidewalk. Development & Climax: she walks to the beat and strikes sharp poses as neon signs flicker behind her. Resolution & Meaning: she lowers her sunglasses with a smirk, the street hers.",
+    character: "Cool, confident attitude with sharp, fashion-model poses.",
+    costume:
+      "A cream faux-fur coat, retro square sunglasses, small gold earrings, red lipstick and a short tousled bob.",
+    style:
+      "Editorial street fashion: warm film tones, hard directional sunlight, deep shadows, rich reds and a stylish, cinematic mood.",
+    scene:
+      "A city sidewalk with a black storefront, a red neon script sign, torn posters and long golden shadows on the pavement.",
+    camera: "Low-angle tracking shots and slow push-ins on the face and coat.",
+    ending: "The neon sign flickers on. Ending is zoom out down the sunlit street.",
+  },
+  "hero-pastel-dreams": {
+    theme:
+      "A gentle daydream in a pastel living room. Setting: a mint-green room with a round window onto a quiet old-town street. Inciting Incident & Motive: the character sits still, lost in a tender thought. Development & Climax: the room softly comes alive as the melody blooms, a cat stretching behind her. Resolution & Meaning: she smiles, content in her calm little world.",
+    character: "Serene, dreamy expression with small, graceful gestures.",
+    costume:
+      "A dusty-rose blazer over a lilac blouse, a cream skirt, soft wavy blonde hair and natural makeup.",
+    style:
+      "Whimsical pastel film: symmetrical framing, mint, blush and lilac tones, soft even light, fine grain and a quiet, storybook mood.",
+    scene:
+      "A pink sofa with lilac cushions, a round window showing a pastel European street, a record player on a wooden table and a ginger cat.",
+    camera: "Perfectly centered, slow push-ins with gentle lateral slides.",
+    ending: "Warm window light settles on the sofa. Ending is zoom out to the whole symmetrical room.",
+  },
+  "hero-wonderland-echoes": {
+    theme:
+      "A curious step into a hidden world. Setting: a sunlit forest with beams of light through the trees. Inciting Incident & Motive: the character spots a small white rabbit slipping into a root hollow. Development & Climax: she leans in to follow as the music swells and the forest glows with magic. Resolution & Meaning: she smiles in wonder, ready to fall into the unknown.",
+    character: "Curious, wide-eyed expression with soft, quiet movement.",
+    costume:
+      "A loose white linen blouse with billowing sleeves, long straight blonde hair and a natural, fresh face.",
+    style:
+      "Storybook fantasy: golden god rays, lush greens, soft haze, a shallow depth of field, a warm and magical mood.",
+    scene:
+      "The twisted roots of an ancient tree, mossy grass, drifting dust in the light and a small white rabbit in a tiny vest.",
+    camera: "Low, ground-level tracking with slow push-ins toward the hollow.",
+    ending: "Golden light fills the trees. Ending is zoom out through the glowing forest.",
+  },
+  "hero-jpop-rush": {
+    theme:
+      "A dazzling idol debut. Setting: a round pastel stage under rainbow spotlights. Inciting Incident & Motive: the character steps into the light, nervous but determined. Development & Climax: she sings and dances as the beat kicks in, the lights and prism panels flashing with every move. Resolution & Meaning: she finishes with a bright smile, the crowd roaring.",
+    character: "Sweet, bright idol expression with crisp, cheerful choreography.",
+    costume:
+      "A silver, crystal-studded asymmetric top with a sparkling choker, a short pastel bob with pink and blue tips and glossy, fresh makeup.",
+    style:
+      "J-pop stage look: pastel lilac and pink, rainbow prism flares, glossy highlights, crisp bright lighting and a sweet, sparkling mood.",
+    scene:
+      "A round pastel stage with rainbow prism panels, tall light towers, floating crystals, soft fog and sparkling confetti.",
+    camera: "Bouncy push-ins and sweeping arcs around the stage.",
+    ending: "Rainbow light bursts across the stage. Ending is zoom out to the full pastel set.",
+  },
+  "hero-paper-wonderland": {
+    theme:
+      "A gentle journey through a handmade paper world. Setting: a pastel village of paper hills and wisteria. Inciting Incident & Motive: the character reaches out to a glowing paper butterfly. Development & Climax: she follows the butterflies across the bridge as the melody swells and the paper world unfolds around her. Resolution & Meaning: she smiles up at the wisteria, at home in the dream.",
+    character: "Gentle, wondering expression with soft, reaching gestures.",
+    costume:
+      "A cream off-the-shoulder lace dress, long wavy chestnut hair and soft natural makeup.",
+    style:
+      "Paper-craft diorama: layered cut-paper depth, pastel lavender, mint and peach, soft shadows between layers and a whimsical, handmade mood.",
+    scene:
+      "Layered paper hills, a small arched bridge under hanging wisteria, tiny paper houses with glowing windows and glowing paper butterflies.",
+    camera: "Slow parallax slides across the paper layers and soft push-ins.",
+    ending: "The wisteria sways above her. Ending is zoom out over the whole paper village.",
+  },
+};
+
+/** `HERO_ITEMS[].id` → full seven-section prompt (see `HERO_SPECS`). */
+export const HERO_PROMPTS: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(HERO_SPECS).map(([id, spec]) => [id, buildPrompt(spec)])),
+  "hero-midnight-static": TEMPLATES.find((t) => t.name === "Midnight Static")?.prompt ?? "",
+};
+
 // `IDEAS` and `SONG_IDEAS` lived here until 2026-08-06. They fed the "Idea" /
 // "Ideas" buttons on /mv/room and /song/create, which V1 does not ship — see
 // the note in `SongCompose.tsx`. Deleted rather than left dangling, because a

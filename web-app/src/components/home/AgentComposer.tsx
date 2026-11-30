@@ -34,6 +34,7 @@ import { SongInput } from "./SongInput";
 import { ExploreRow } from "./ExploreRow";
 import { ContinueRow } from "./ContinueRow";
 import { revealInRow } from "@/lib/revealInRow";
+import { HERO_PROMPTS } from "@/lib/mv/mock";
 
 /**
  * Home's Agent composer (feature/video-agent-home) — replaces the two tool
@@ -840,7 +841,13 @@ const soften = (words: string) =>
 const INSPIRATION: Record<"mv", Inspiration[]> = {
   mv: HERO_ITEMS.map((h) => {
     const mood = soften(h.subtitle.split("|")[0].trim());
-    return { ...h, starter: `${article(mood)} ${mood} music video inspired by “${h.title}”.` };
+    // The full seven-section prompt, like the room's templates (product owner,
+    // 2026-11-30); the one-liner stays as the fallback for a card with none.
+    return {
+      ...h,
+      starter:
+        HERO_PROMPTS[h.id] || `${article(mood)} ${mood} music video inspired by “${h.title}”.`,
+    };
   }),
 };
 
