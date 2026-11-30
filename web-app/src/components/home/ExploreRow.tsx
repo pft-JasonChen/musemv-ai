@@ -87,7 +87,7 @@ export function ExploreRow({
   onStyle,
   onSkill,
 }: {
-  /** "Use Style": load a Music Video style into the composer. */
+  /** "Use Template": load a Music Video template into the composer. */
   onStyle: (card: HeroCard) => void;
   onSkill: (flow: AgentFlowId) => void;
 }) {
@@ -156,8 +156,8 @@ export function ExploreRow({
   return (
     <section className="shorts-tpl home-explore">
       <SectionHeader
-        title="Explore Music Video Styles & AI Shorts Skills"
-        mobileTitle="MV Styles & Shorts Skills"
+        title="Explore Music Video Templates & AI Shorts Skills"
+        mobileTitle="MV Templates & Shorts Skills"
         seeAllHref={isGroup(product) ? "/shorts" : undefined}
       />
       <div
@@ -227,7 +227,7 @@ export function ExploreRow({
               product="mv"
               poster={t.card.thumbnail}
               video={t.card.video}
-              cta="Use Style"
+              cta="Use Template"
               live
               onUse={() => onStyle(t.card)}
               onPlay={() => setPreview({ card: t.card, kind: "mv" })}
@@ -263,7 +263,7 @@ export function ExploreRow({
       {toast}
       <StylePreviewDialog
         card={preview?.card ?? null}
-        useLabel={preview?.kind === "shorts" ? "Use this Skill" : "Use this Style"}
+        useLabel={preview?.kind === "shorts" ? "Use this Skill" : "Use this Template"}
         onClose={() => setPreview(null)}
         onUse={(c) => {
           const was = preview;

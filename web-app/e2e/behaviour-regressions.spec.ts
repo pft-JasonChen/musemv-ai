@@ -4038,14 +4038,14 @@ test("video-agent-home: Use loads the hero card into the Music Video prompt", as
   await page.getByRole("tab", { name: "Music Video" }).click();
   const prompt = page.locator(".agent-composer__input");
   await expect(page.locator(".agent-mv__templates-label")).toHaveText("Templates");
-  await page.getByRole("button", { name: "Use Style", exact: true }).nth(1).click();
+  await page.getByRole("button", { name: "Use Template", exact: true }).nth(1).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator(".agent-mv__templates-label")).not.toHaveText("Templates");
   await expect(prompt).toHaveValue(/music video inspired by “.+”\.$/);
   await expect(prompt).toBeFocused();
 
   await prompt.fill("My own idea");
-  await page.getByRole("button", { name: "Use Style", exact: true }).nth(2).click();
+  await page.getByRole("button", { name: "Use Template", exact: true }).nth(2).click();
   await expect(prompt).toHaveValue("My own idea");
 });
 
@@ -4060,7 +4060,7 @@ test("video-agent-home: an applied style's ✕ removes it, and the prompt only i
   await page.getByRole("tab", { name: "Music Video" }).click();
   const prompt = page.locator(".agent-composer__input");
   const label = page.locator(".agent-mv__templates-label");
-  const useStyle = () => page.getByRole("button", { name: "Use Style", exact: true }).nth(1).click();
+  const useStyle = () => page.getByRole("button", { name: "Use Template", exact: true }).nth(1).click();
 
   await useStyle();
   await page.getByRole("button", { name: /^Remove / }).click();
@@ -4102,7 +4102,7 @@ test("video-agent-home: the Song tab has its own inspiration strip, and each tab
   // card's genre + mood become the Song Style picks, the starter fills the box.
   const songStyle = page.locator(".agent-song__style-label");
   await expect(songStyle).toHaveText("Song Style");
-  await page.getByRole("button", { name: "Use Style", exact: true }).nth(1).click();
+  await page.getByRole("button", { name: "Use Template", exact: true }).nth(1).click();
   await expect(page.locator(".agent-song__input")).toHaveValue(/ song inspired by “.+”\.$/);
   await expect(songStyle).not.toHaveText("Song Style");
 
@@ -5772,7 +5772,7 @@ test("video-agent-home: a Song inspiration cover's ▶ plays the song in Home's 
   await expect(page.locator(".song-bar")).toContainText(song);
   await expect(page.locator(".agent-song__input")).toHaveValue("");
   // While it plays the ▶ is a ⏸, and once the pointer leaves only that stays
-  // up — the click's focus must not hold "Use Style" open.
+  // up — the click's focus must not hold "Use Template" open.
   await expect(play).toHaveAttribute("aria-label", `Pause “${song}”`);
   await page.mouse.move(0, 0);
   const card = play.locator("xpath=..");
@@ -5887,11 +5887,11 @@ test("video-agent-home: the Sidebar's AI Shorts opens /shorts — composer witho
   ).toHaveAttribute("aria-current", "page");
 });
 
-test("video-agent-home: a click anywhere on an MV inspiration card previews it, Use this Style applies it, and phones show no CTA", async ({
+test("video-agent-home: a click anywhere on an MV inspiration card previews it, Use this Template applies it, and phones show no CTA", async ({
   page,
 }) => {
   // Product owner, 2026-11-02 (it applied straight away from 2026-10-29): the
-  // card body opens a preview with sound; only "Use this Style" there, or the
+  // card body opens a preview with sound; only "Use this Template" there, or the
   // hover CTA, applies it — and it stays on Home. Phones have no hover CTA.
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
@@ -5912,7 +5912,7 @@ test("video-agent-home: a click anywhere on an MV inspiration card previews it, 
   await expect(preview).toBeVisible();
   await expect(preview.locator("video")).toHaveCount(1);
   await expect(page.locator(".agent-composer__input")).toHaveValue("");
-  await preview.getByRole("button", { name: "Use this Style" }).click();
+  await preview.getByRole("button", { name: "Use this Template" }).click();
   await expect(preview).toBeHidden();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator(".agent-composer__input")).toHaveValue(/music video inspired by “.+”\.$/);

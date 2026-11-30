@@ -8,7 +8,7 @@ import type { HeroCard } from "./HeroBannerSectionV3";
  * Preview of a Music Video inspiration card (product owner, 2026-11-02):
  * clicking the card (or its ▶) opens this instead of applying the style at
  * once — the full video plays with sound, so the user can judge it the way
- * the Trending MV row lets them, then "Use this Style" loads it into the
+ * the Trending MV row lets them, then "Use this Template" loads it into the
  * composer. It is the same file `/watch` plays, so there is no separate
  * "watch the full video" link. A bottom sheet on phones.
  *
@@ -21,7 +21,7 @@ export function StylePreviewDialog({
   card,
   onClose,
   onUse,
-  useLabel = "Use this Style",
+  useLabel = "Use this Template",
 }: {
   card: HeroCard | null;
   onClose: () => void;
