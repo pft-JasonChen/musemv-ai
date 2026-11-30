@@ -28,6 +28,7 @@ export function useEdgeFadeY<T extends HTMLElement>(active: boolean) {
     return () => {
       el.removeEventListener("scroll", update);
       ro.disconnect();
+      delete el.dataset.fade; // no stale mask if the hook is switched off
     };
   }, [active]);
   return ref;

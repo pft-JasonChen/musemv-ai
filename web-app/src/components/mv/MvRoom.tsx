@@ -18,8 +18,10 @@ import { FaceConsentDialog } from "./FaceConsentDialog";
 import { SettingsModal } from "./SettingsModal";
 import { useEdgeFade } from "@/components/agent/useEdgeFade";
 import { revealInRow } from "@/lib/revealInRow";
+import { useMediaQuery } from "@/lib/ssr";
 import { ModeModal } from "./ModeModal";
 import { TemplateListSheet } from "./TemplateListSheet";
+import { TemplateTile } from "./TemplateTile";
 import { CharacterListSheet } from "./CharacterListSheet";
 import { BuyCreditsModal } from "@/components/credits/BuyCreditsModal";
 import { useMvFlow } from "@/components/providers/MvFlowProvider";
@@ -150,6 +152,12 @@ export function MvRoom() {
   const tplFadeRef = useEdgeFade<HTMLDivElement>();
   const sampleFadeRef = useEdgeFade<HTMLDivElement>();
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  // The template whose tile opened the sheet (tablet / phone), or null for "See all".
+  const [templatesFrom, setTemplatesFrom] = useState<string | null>(null);
+  // Below desktop a tile does not apply on tap: it opens the sheet on that template, to
+  // look at and then Apply (product owner, 2026-11-30). Desktop applies on tap and
+  // previews on hover.
+  const compactPick = useMediaQuery("(max-width: 1023px)");
   const [charsOpen, setCharsOpen] = useState(false);
   /** Apply a template, or unselect it when it is the one already applied. */
   function pickTemplate(t: TemplateOption) {
@@ -494,7 +502,10 @@ export function MvRoom() {
               <button
                 type="button"
                 className="section-header__see-all mv-create__see-all"
-                onClick={() => setTemplatesOpen(true)}
+                onClick={() => {
+                  setTemplatesFrom(null);
+                  setTemplatesOpen(true);
+                }}
               >
                 See all
                 <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
@@ -505,27 +516,26 @@ export function MvRoom() {
                 the description itself — the rule Home's MV input uses — so editing
                 the text by hand also deselects, with no second state to drift. */}
             <div ref={tplFadeRef} className="mv-create__tpl-row edge-fade">
-              {TEMPLATES.map((t) => {
-                const on = selectedTemplate?.id === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`mv-create__tpl${on ? " mv-create__tpl--active mv-create__tpl--checked" : ""}`}
-                    aria-pressed={on}
-                    onClick={() => pickTemplate(t)}
-                  >
-                    <img src={t.cover} alt="" className="mv-create__tpl-thumb" />
-                    <span className="mv-create__tpl-check" aria-hidden="true" />
-                    <span className="mv-create__tpl-name">{t.name}</span>
-                  </button>
-                );
-              })}
+              {TEMPLATES.map((t) => (
+                <TemplateTile
+                  key={t.id}
+                  template={t}
+                  on={selectedTemplate?.id === t.id}
+                  onClick={() => {
+                    if (compactPick) {
+                      setTemplatesFrom(t.id);
+                      setTemplatesOpen(true);
+                    } else {
+                      pickTemplate(t);
+                    }
+                  }}
+                />
+              ))}
             </div>
           </div>
 
           <div className="mv-create__section">
-            <p className="mv-create__label">CHARACTERS</p>
+            <p className="mv-create__label">CHARACTER PHOTOS</p>
             <div className="mv-create__photos">
               {[0, 1].map((slot) => {
                 const photo = compose.photos[slot];
@@ -595,7 +605,7 @@ export function MvRoom() {
                           <DpIcon name="ic_add" className="mv-create__photo-add-icon" />
                         </span>
                         <span className="mv-create__photo-add-text">
-                          Character {slot + 1}
+                          {slot === 0 ? "Main Character" : "2nd Character"}
                           <br />
                           <span className="mv-create__photo-add-optional">(Optional)</span>
                         </span>
@@ -919,6 +929,7 @@ export function MvRoom() {
         open={templatesOpen}
         onClose={() => setTemplatesOpen(false)}
         selectedId={selectedTemplateId}
+        initialId={templatesFrom}
         onApply={(t) => {
           patchCompose({ description: t.prompt });
           setTemplatesOpen(false);

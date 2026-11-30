@@ -6995,6 +6995,25 @@ button:disabled {
     0 0 0 5.5px rgba(168, 85, 247, 0.25);
 }
 
+/* The hover preview (`TemplateTile`): the clip sits exactly over the cover and fades in
+   once it is playing. It is under the tick and the name, which come later in the DOM. */
+.mv-create__tpl-video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.mv-create__tpl-video--playing {
+  opacity: 1;
+}
+
 /* The name sits ON the bottom of the picture over a black fade. */
 .mv-create__tpl-name {
   position: absolute;
@@ -7160,6 +7179,59 @@ button:disabled {
 
 .mv-template-list .mv-sheet__footer {
   display: none;
+}
+
+/* Tablet / phone layout (`TemplateListSheet`, product owner, 2026-11-30): a main display
+   of the template last tapped, over a single row of the same 4:3 tiles. The covers are
+   16:9, so the display shows them whole. */
+/* The compact body is not a scroller: its row bleeds sideways into the sheet's padding,
+   which inside a scroll container made a stray horizontal scrollbar. */
+.mv-template-list .mv-template-list__body--compact {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.mv-template-list__stage {
+  flex-shrink: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+}
+
+.mv-template-list__stage-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The row bleeds to the sheet's edges (its padding is 20px on a phone, 32px on a
+   tablet), so the next tiles peek in; the sheet's body scrolls vertically only if the
+   window is too short for display + row. */
+.mv-template-list__row {
+  flex-shrink: 0;
+  margin: 4px -20px -6px;
+  padding: 6px 20px;
+}
+
+.mv-template-list__row .mv-create__tpl {
+  width: 112px;
+}
+
+@media (min-width: 768px) {
+  .mv-template-list__row {
+    margin-right: -32px;
+    margin-left: -32px;
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+
+  .mv-template-list__row .mv-create__tpl {
+    width: 144px;
+  }
 }
 
 .mv-template-list__grid .mv-create__tpl {
