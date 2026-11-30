@@ -155,8 +155,8 @@ export function MvRoom() {
   // The template whose tile opened the sheet (tablet / phone), or null for "See all".
   const [templatesFrom, setTemplatesFrom] = useState<string | null>(null);
   // Below desktop a tile does not apply on tap: it opens the sheet on that template, to
-  // look at and then Apply (product owner, 2026-11-30). Desktop applies on tap and
-  // previews on hover.
+  // look at and then Apply (product owner, 2026-11-30); a tap on the APPLIED tile
+  // deselects it instead. Desktop applies on tap and previews on hover.
   const compactPick = useMediaQuery("(max-width: 1023px)");
   const [charsOpen, setCharsOpen] = useState(false);
   /** Apply a template, or unselect it when it is the one already applied. */
@@ -286,6 +286,22 @@ export function MvRoom() {
     }));
     setCompose((c) => ({ ...c, photos: [...c.photos, ...photos].slice(0, 2) }));
     setCharacterNames((names) => names.map((n, i) => (room[i - start] ? room[i - start].name : n)));
+  }
+  /** The "See all" sheet's Apply: the picked characters REPLACE the sample characters in
+   *  the slots, in pick order, with their names. Photos the user uploaded stay, and keep
+   *  their names and the first slots; the picks take what is left. */
+  function setSampleFaces(picks: { url: string; name: string }[]) {
+    const kept = compose.photos
+      .map((photo, i) => ({ photo, name: characterNames[i] ?? "" }))
+      .filter((x) => !x.photo.fromSample);
+    const room = picks.slice(0, Math.max(0, 2 - kept.length));
+    const photos: CharacterPhoto[] = [
+      ...kept.map((x) => x.photo),
+      ...room.map((p) => ({ id: crypto.randomUUID(), url: p.url, fromSample: true })),
+    ];
+    const names = [...kept.map((x) => x.name), ...room.map((p) => p.name)];
+    setCompose((c) => ({ ...c, photos }));
+    setCharacterNames([names[0] ?? "", names[1] ?? ""]);
   }
   function setPhotoName(index: number, name: string) {
     setCharacterNames((names) => names.map((n, i) => (i === index ? name : n)));
@@ -522,7 +538,9 @@ export function MvRoom() {
                   template={t}
                   on={selectedTemplate?.id === t.id}
                   onClick={() => {
-                    if (compactPick) {
+                    // Below desktop a tap opens the sheet — except on the applied tile,
+                    // where a second tap deselects it (product owner, 2026-11-30).
+                    if (compactPick && selectedTemplate?.id !== t.id) {
                       setTemplatesFrom(t.id);
                       setTemplatesOpen(true);
                     } else {
@@ -631,7 +649,7 @@ export function MvRoom() {
               <button
                 type="button"
                 className="section-header__see-all mv-create__see-all"
-                disabled={compose.photos.length >= 2}
+                disabled={compose.photos.filter((p) => !p.fromSample).length >= 2}
                 onClick={() => setCharsOpen(true)}
               >
                 See all
@@ -939,10 +957,10 @@ export function MvRoom() {
       <CharacterListSheet
         open={charsOpen}
         onClose={() => setCharsOpen(false)}
-        usedUrls={compose.photos.filter((p) => p.fromSample).map((p) => p.url)}
-        maxPick={Math.max(0, 2 - compose.photos.length)}
+        initialPicked={compose.photos.filter((p) => p.fromSample).map((p) => p.url)}
+        maxPick={2 - compose.photos.filter((p) => !p.fromSample).length}
         onApply={(picks) => {
-          addSampleFaces(picks);
+          setSampleFaces(picks);
           setCharsOpen(false);
         }}
       />

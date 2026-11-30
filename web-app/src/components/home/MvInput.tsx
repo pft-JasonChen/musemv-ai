@@ -7,7 +7,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useMvFlow } from "@/components/providers/MvFlowProvider";
 import { ChooseSongModal } from "@/components/mv/ChooseSongModal";
-import { TemplateSheet } from "@/components/mv/TemplateSheet";
+import { TemplateListSheet } from "@/components/mv/TemplateListSheet";
 import { TrimAudioModal } from "@/components/mv/TrimAudioModal";
 import { importAudioFile } from "@/components/mv/importAudio";
 import { useToastTimer } from "@/components/ui/useToastTimer";
@@ -192,9 +192,7 @@ export function MvInput({
 
       {/* Same grid as the Song tab (`.agent-song__bar`): Templates beside Idea
           on desktop / tablet, on its own row above on phones (Figma). */}
-      <div
-        className={`agent-composer__bar agent-song__bar agent-song__bar--style`}
-      >
+      <div className={`agent-composer__bar agent-song__bar agent-song__bar--style`}>
         <button
           type="button"
           className="agent-song__idea"
@@ -285,9 +283,15 @@ export function MvInput({
           {toast}
         </div>
       )}
-      <TemplateSheet
+      {/* The room's Templates picker, in its main-display layout at every width (product
+          owner, 2026-11-30): look at a template, mark it, Apply. Apply writes the template's
+          COMPLETE prompt — all seven sections — into the box. It opens on the applied
+          template, found the way the room finds it: the prompt still reads exactly as written. */}
+      <TemplateListSheet
         open={templatesOpen}
         onClose={() => setTemplatesOpen(false)}
+        layout="compact"
+        selectedId={TEMPLATES.find((t) => t.prompt === text)?.id ?? null}
         onApply={(t) => {
           patchCompose({ description: t.prompt });
           onPick({ cover: t.cover, name: t.name, prompt: t.prompt });

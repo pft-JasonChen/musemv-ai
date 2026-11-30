@@ -20,6 +20,9 @@ interface Props {
   /** A template tapped on the page row (tablet / phone) to open the sheet ON: marked
    *  and shown. Null when it was opened with "See all", which starts from `selectedId`. */
   initialId?: string | null;
+  /** `"compact"` forces the main-display layout at every width (Home's picker, product
+   *  owner 2026-11-30); the default switches by width — grid on desktop. */
+  layout?: "auto" | "compact";
   /** Apply confirmed with the marked template. Only fires on Apply (which is
    *  disabled while nothing is marked); closing the sheet discards. */
   onApply: (template: TemplateOption) => void;
@@ -45,8 +48,16 @@ interface Props {
  * whether that tap marked or cleared a tile. Sizing: `.mv-template-list*` in
  * `designer-overrides.css`; the tiles are the row's own `.mv-create__tpl*`.
  */
-export function TemplateListSheet({ open, onClose, selectedId, initialId = null, onApply }: Props) {
-  const compact = useMediaQuery(COMPACT_QUERY);
+export function TemplateListSheet({
+  open,
+  onClose,
+  selectedId,
+  initialId = null,
+  layout = "auto",
+  onApply,
+}: Props) {
+  const narrow = useMediaQuery(COMPACT_QUERY);
+  const compact = layout === "compact" || narrow;
 
   // The mark starts as whatever is applied each time the sheet opens, and the main
   // display on that template (or the first). Adjusted during render, not in an effect

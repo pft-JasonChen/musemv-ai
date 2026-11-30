@@ -2572,13 +2572,14 @@ async function forEachSheet(page: Page, fn: (name: string) => Promise<void>) {
     .getByRole("button", { name: "Cancel" })
     .click();
 
-  await page.getByRole("button", { name: "Templates" }).click();
-  await expect(page.getByRole("dialog", { name: "Select a Template" })).toBeVisible();
+  // The room's Templates sheet — opened with "See all" on the template row (the first one).
+  await page.getByRole("button", { name: "See all" }).first().click();
+  await expect(page.getByRole("dialog", { name: "All templates" })).toBeVisible();
   await sheetSettled(page);
-  await fn("Select a Template");
+  await fn("All templates");
   await page
-    .getByRole("dialog", { name: "Select a Template" })
-    .getByRole("button", { name: "Cancel" })
+    .getByRole("dialog", { name: "All templates" })
+    .getByRole("button", { name: "Close" })
     .click();
 
   // Face Picker: a sample photo skips the file input, which Playwright cannot fill.
@@ -4145,11 +4146,14 @@ test("video-agent-home: the MV tab — Song slot → Choose Song → Trim, Templ
     .replace(/\. Change trim$/, "");
 
   await card.getByRole("button", { name: /Templates/ }).click();
-  const sheet = page.getByRole("dialog", { name: "Select a Template" });
-  const template = sheet.locator(".mv-template-sheet__item").nth(2);
-  const templateName = (await template.locator(".mv-template-sheet__label").textContent())!;
+  // Home opens the room's Templates picker (main display + thumbnail row at every width):
+  // mark a template, then Apply (disabled until one is marked).
+  const sheet = page.getByRole("dialog", { name: "All templates" });
+  const template = sheet.locator(".mv-create__tpl").nth(2);
+  const templateName = (await template.locator(".mv-create__tpl-name").textContent())!;
+  await expect(sheet.getByRole("button", { name: "Apply", exact: true })).toBeDisabled();
   await template.click();
-  await sheet.getByRole("button", { name: "Confirm", exact: true }).click();
+  await sheet.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(page.locator(".agent-mv__templates-label")).toHaveText(templateName);
   await expect(card.getByRole("button", { name: "Enhance" })).toBeVisible();
 

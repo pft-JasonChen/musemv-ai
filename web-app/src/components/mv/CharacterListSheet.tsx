@@ -11,9 +11,11 @@ type Character = (typeof SAMPLE_CHARACTERS)[number];
 interface Props {
   open: boolean;
   onClose: () => void;
-  /** Photos already in a character slot — those cannot be picked again. */
-  usedUrls: string[];
-  /** How many more characters the room has space for (1 or 2). */
+  /** The sample characters already in the slots, in slot order: the sheet opens with
+   *  them picked, so it edits the characters instead of only adding to them. */
+  initialPicked: string[];
+  /** How many characters the slots can take: two, less one for each photo the user
+   *  uploaded themselves (those are never replaced from here). */
   maxPick: number;
   /** Apply confirmed with the picks, in the order they were chosen. */
   onApply: (picks: Character[]) => void;
@@ -23,20 +25,21 @@ interface Props {
  * "See all" for `/mv/room`'s Sample Characters row (product owner, 2026-11-27):
  * pick up to two characters at once.
  *
- * Each pick shows its order as a number badge — (1), (2). The numbers are derived
+ * It opens with the characters already in the slots picked, so changing one is the same
+ * gesture as adding one. Each pick shows its order as a number badge — (1), (2). The numbers are derived
  * from the order of `picked`, so un-picking (1) promotes (2) to (1) with nothing to
  * renumber. Nothing reaches the slots until the Add button (disabled while nothing is
  * picked); closing the sheet discards the picks. Shares the Templates sheet's
  * shell, Apply button and bottom fade (`.mv-template-list*`).
  */
-export function CharacterListSheet({ open, onClose, usedUrls, maxPick, onApply }: Props) {
+export function CharacterListSheet({ open, onClose, initialPicked, maxPick, onApply }: Props) {
   // Reset on every open — adjusted during render, not in an effect
   // (`react-hooks/set-state-in-effect`).
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(() => initialPicked.slice(0, maxPick));
   const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
     setPrevOpen(open);
-    if (open) setPicked([]);
+    if (open) setPicked(initialPicked.slice(0, maxPick));
   }
 
   const bodyRef = useEdgeFadeY<HTMLDivElement>(open);
@@ -74,8 +77,7 @@ export function CharacterListSheet({ open, onClose, usedUrls, maxPick, onApply }
         <div className="mv-character-list__grid">
           {SAMPLE_CHARACTERS.map((c) => {
             const order = picked.indexOf(c.url) + 1; // 0 when not picked
-            const used = usedUrls.includes(c.url);
-            const blocked = used || (full && order === 0);
+            const blocked = full && order === 0;
             return (
               <button
                 key={c.url}
@@ -84,9 +86,7 @@ export function CharacterListSheet({ open, onClose, usedUrls, maxPick, onApply }
                 aria-pressed={order > 0}
                 aria-disabled={blocked || undefined}
                 aria-label={order ? `${c.name}, pick ${order}` : c.name}
-                onClick={() => {
-                  if (!used) toggle(c.url);
-                }}
+                onClick={() => toggle(c.url)}
               >
                 <img src={c.url} alt="" className="mv-create__face-thumb" />
                 {order > 0 && (
