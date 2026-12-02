@@ -7641,3 +7641,57 @@ button:disabled {
    number too; the declaration before each one is the unrounded fallback for a browser
    without `round()`. The visible count stays within a hair of the target (2.5 stays 2.5). */
 
+
+/* /mv/room — Previous / Next on the Template, Sample Characters and Style
+   Reference rows (product owner, 2026-12-02; `RowArrows.tsx`). Same treatment
+   as Home's rails: a ghost IconButton at Home's 46px size, centred on the row,
+   revealed while the row is hovered, and only rendered while the row can still
+   scroll that way. Touch-only devices swipe, so the buttons are not shown there. */
+.mv-create__row-wrap {
+  position: relative;
+}
+
+.mv-create__row-prev,
+.mv-create__row-next {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.mv-create__row-prev {
+  left: 8px;
+}
+
+.mv-create__row-next {
+  right: 8px;
+}
+
+.mv-create__row-wrap:hover :is(.mv-create__row-prev, .mv-create__row-next),
+.mv-create__row-wrap:focus-within :is(.mv-create__row-prev, .mv-create__row-next) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mv-create__row-wrap :is(.mv-create__row-prev, .mv-create__row-next) .icon-button--large {
+  width: 46px;
+  height: 46px;
+}
+
+.mv-create__row-wrap
+  :is(.mv-create__row-prev, .mv-create__row-next)
+  .icon-button--large
+  .icon-button__icon {
+  width: 26px;
+  height: 26px;
+}
+
+@media (hover: none) {
+  .mv-create__row-prev,
+  .mv-create__row-next {
+    display: none;
+  }
+}

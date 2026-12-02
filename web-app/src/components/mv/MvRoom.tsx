@@ -17,6 +17,7 @@ import { FacePickerModal } from "./FacePickerModal";
 import { FaceConsentDialog } from "./FaceConsentDialog";
 import { SettingsModal } from "./SettingsModal";
 import { useEdgeFade } from "@/components/agent/useEdgeFade";
+import { RowArrows } from "./RowArrows";
 import { revealInRow } from "@/lib/revealInRow";
 import { useMediaQuery } from "@/lib/ssr";
 import { ModeModal } from "./ModeModal";
@@ -573,24 +574,27 @@ export function MvRoom() {
                 preview popup). Nothing is preselected. "Applied" is derived from
                 the description itself — the rule Home's MV input uses — so editing
                 the text by hand also deselects, with no second state to drift. */}
-            <div ref={tplFadeRef} className="mv-create__tpl-row edge-fade">
-              {TEMPLATES.map((t) => (
-                <TemplateTile
-                  key={t.id}
-                  template={t}
-                  on={selectedTemplate?.id === t.id}
-                  onClick={() => {
-                    // Below desktop a tap opens the sheet — except on the applied tile,
-                    // where a second tap deselects it (product owner, 2026-11-30).
-                    if (compactPick && selectedTemplate?.id !== t.id) {
-                      setTemplatesFrom(t.id);
-                      setTemplatesOpen(true);
-                    } else {
-                      pickTemplate(t);
-                    }
-                  }}
-                />
-              ))}
+            <div className="mv-create__row-wrap">
+              <div ref={tplFadeRef} className="mv-create__tpl-row edge-fade">
+                {TEMPLATES.map((t) => (
+                  <TemplateTile
+                    key={t.id}
+                    template={t}
+                    on={selectedTemplate?.id === t.id}
+                    onClick={() => {
+                      // Below desktop a tap opens the sheet — except on the applied tile,
+                      // where a second tap deselects it (product owner, 2026-11-30).
+                      if (compactPick && selectedTemplate?.id !== t.id) {
+                        setTemplatesFrom(t.id);
+                        setTemplatesOpen(true);
+                      } else {
+                        pickTemplate(t);
+                      }
+                    }}
+                  />
+                ))}
+              </div>
+              <RowArrows rowRef={tplFadeRef} />
             </div>
           </div>
 
@@ -698,22 +702,25 @@ export function MvRoom() {
                 <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
               </button>
             </div>
-            <div ref={sampleFadeRef} className="mv-create__face-row edge-fade">
-              {SAMPLE_CHARACTERS.map((c) => (
-                <button
-                  key={c.url}
-                  type="button"
-                  className="mv-create__face"
-                  onClick={(e) => {
-                    revealInRow(e.currentTarget);
-                    addSampleFaces([c]);
-                  }}
-                  aria-label={`Use ${c.name}`}
-                >
-                  <img src={c.url} alt="" className="mv-create__face-thumb" />
-                  <span className="mv-create__face-name">{c.name}</span>
-                </button>
-              ))}
+            <div className="mv-create__row-wrap">
+              <div ref={sampleFadeRef} className="mv-create__face-row edge-fade">
+                {SAMPLE_CHARACTERS.map((c) => (
+                  <button
+                    key={c.url}
+                    type="button"
+                    className="mv-create__face"
+                    onClick={(e) => {
+                      revealInRow(e.currentTarget);
+                      addSampleFaces([c]);
+                    }}
+                    aria-label={`Use ${c.name}`}
+                  >
+                    <img src={c.url} alt="" className="mv-create__face-thumb" />
+                    <span className="mv-create__face-name">{c.name}</span>
+                  </button>
+                ))}
+              </div>
+              <RowArrows rowRef={sampleFadeRef} />
             </div>
           </div>
 

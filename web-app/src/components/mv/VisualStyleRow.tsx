@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import { DpIcon } from "@/components/ui/DpIcon";
 import { useEdgeFade } from "@/components/agent/useEdgeFade";
+import { RowArrows } from "./RowArrows";
 import { revealInRow } from "@/lib/revealInRow";
 import { VISUAL_STYLES, type TemplateOption } from "@/lib/mv/mock";
 import { TemplateTile } from "./TemplateTile";
@@ -63,95 +64,98 @@ export function VisualStyleRow({
 
   return (
     <>
-      <div ref={fadeRef} className="mv-create__tpl-row mv-create__tpl-row--compact edge-fade">
-        {value ? (
-          <div
-            className={`mv-create__tpl mv-create__tpl--filled${
-              customSelected ? " mv-create__tpl--active mv-create__tpl--checked" : ""
-            }`}
-          >
-            {/* The tile is one button (select / deselect) and the ✕ a sibling over it —
-                never a button inside a button. */}
-            <button
-              type="button"
-              className="mv-create__tpl-main"
-              aria-pressed={customSelected}
-              onClick={(e) => {
-                // The button sits inside the tile; the tile is the row's child.
-                const tile = e.currentTarget.parentElement;
-                if (tile) revealInRow(tile);
-                onToggleCustom();
-              }}
+      <div className="mv-create__row-wrap">
+        <div ref={fadeRef} className="mv-create__tpl-row mv-create__tpl-row--compact edge-fade">
+          {value ? (
+            <div
+              className={`mv-create__tpl mv-create__tpl--filled${
+                customSelected ? " mv-create__tpl--active mv-create__tpl--checked" : ""
+              }`}
             >
-              <img src={value.url} alt="" className="mv-create__tpl-thumb" />
-              <span className="mv-create__tpl-check" aria-hidden="true" />
-              <span className="mv-create__tpl-name">{value.name}</span>
-            </button>
-            {/* The frosted circle button of a filled Character Photo slot. */}
+              {/* The tile is one button (select / deselect) and the ✕ a sibling over it —
+                  never a button inside a button. */}
+              <button
+                type="button"
+                className="mv-create__tpl-main"
+                aria-pressed={customSelected}
+                onClick={(e) => {
+                  // The button sits inside the tile; the tile is the row's child.
+                  const tile = e.currentTarget.parentElement;
+                  if (tile) revealInRow(tile);
+                  onToggleCustom();
+                }}
+              >
+                <img src={value.url} alt="" className="mv-create__tpl-thumb" />
+                <span className="mv-create__tpl-check" aria-hidden="true" />
+                <span className="mv-create__tpl-name">{value.name}</span>
+              </button>
+              {/* The frosted circle button of a filled Character Photo slot. */}
+              <button
+                type="button"
+                className="mv-create__photo-circle-btn mv-create__tpl-action mv-create__tpl-action--bottom"
+                aria-label={`Delete ${value.name}`}
+                onClick={onDelete}
+              >
+                <DpIcon name="ic_close" className="mv-create__photo-circle-icon" />
+              </button>
+            </div>
+          ) : (
+            // Dressed as the 2nd Character slot's empty state: the frosted circle with the
+            // plus, and the same type, so the two upload affordances read as one.
             <button
               type="button"
-              className="mv-create__photo-circle-btn mv-create__tpl-action mv-create__tpl-action--bottom"
-              aria-label={`Delete ${value.name}`}
-              onClick={onDelete}
-            >
-              <DpIcon name="ic_close" className="mv-create__photo-circle-icon" />
-            </button>
-          </div>
-        ) : (
-          // Dressed as the 2nd Character slot's empty state: the frosted circle with the
-          // plus, and the same type, so the two upload affordances read as one.
-          <button
-            type="button"
-            className="mv-create__tpl mv-create__tpl--upload mv-create__photo-add mv-create__photo-add--tertiary"
-            aria-label="Upload photo"
-            onClick={(e) => {
-              revealInRow(e.currentTarget);
-              fileRef.current?.click();
-            }}
-          >
-            <span className="mv-create__photo-add-circle">
-              <DpIcon name="ic_add" className="mv-create__photo-add-icon" />
-            </span>
-            {/* " photo" is dropped on phones (CSS) — the tile there is 92px and the full
-                label fills it edge to edge. */}
-            <span className="mv-create__photo-add-text">
-              Upload<span className="mv-create__photo-add-noun"> photo</span>
-            </span>
-          </button>
-        )}
-        {template && (
-          <TemplateTile
-            template={template}
-            on={templateSelected}
-            onClick={(e) => {
-              revealInRow(e.currentTarget);
-              onToggleTemplate();
-            }}
-            // A plain image here (product owner, 2026-11-30): no ▶ badge, no autoplay, and no
-            // hover preview either — the row is for stills.
-            previewOnHover={false}
-            motion={false}
-          />
-        )}
-        {VISUAL_STYLES.map((s) => {
-          const on = sampleUrl === s.url;
-          return (
-            <button
-              key={s.url}
-              type="button"
-              className={`mv-create__tpl${on ? " mv-create__tpl--active mv-create__tpl--checked" : ""}`}
-              aria-pressed={on}
+              className="mv-create__tpl mv-create__tpl--upload mv-create__photo-add mv-create__photo-add--tertiary"
+              aria-label="Upload photo"
               onClick={(e) => {
                 revealInRow(e.currentTarget);
-                onPickSample(on ? null : s);
+                fileRef.current?.click();
               }}
             >
-              <img src={s.url} alt="" className="mv-create__tpl-thumb" />
-              <span className="mv-create__tpl-check" aria-hidden="true" />
-              <span className="mv-create__tpl-name">{s.name}</span>
+              <span className="mv-create__photo-add-circle">
+                <DpIcon name="ic_add" className="mv-create__photo-add-icon" />
+              </span>
+              {/* " photo" is dropped on phones (CSS) — the tile there is 92px and the full
+                  label fills it edge to edge. */}
+              <span className="mv-create__photo-add-text">
+                Upload<span className="mv-create__photo-add-noun"> photo</span>
+              </span>
             </button>
-          );
-        })}
+          )}
+          {template && (
+            <TemplateTile
+              template={template}
+              on={templateSelected}
+              onClick={(e) => {
+                revealInRow(e.currentTarget);
+                onToggleTemplate();
+              }}
+              // A plain image here (product owner, 2026-11-30): no ▶ badge, no autoplay, and no
+              // hover preview either — the row is for stills.
+              previewOnHover={false}
+              motion={false}
+            />
+          )}
+          {VISUAL_STYLES.map((s) => {
+            const on = sampleUrl === s.url;
+            return (
+              <button
+                key={s.url}
+                type="button"
+                className={`mv-create__tpl${on ? " mv-create__tpl--active mv-create__tpl--checked" : ""}`}
+                aria-pressed={on}
+                onClick={(e) => {
+                  revealInRow(e.currentTarget);
+                  onPickSample(on ? null : s);
+                }}
+              >
+                <img src={s.url} alt="" className="mv-create__tpl-thumb" />
+                <span className="mv-create__tpl-check" aria-hidden="true" />
+                <span className="mv-create__tpl-name">{s.name}</span>
+              </button>
+            );
+          })}
+        </div>
+        <RowArrows rowRef={fadeRef} />
       </div>
       <input
         ref={fileRef}
