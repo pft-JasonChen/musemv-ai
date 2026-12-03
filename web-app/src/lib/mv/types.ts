@@ -182,6 +182,12 @@ export const DEFAULT_SETTINGS: MvSettings = {
   watermark: false,
 };
 
+/** How many character photos an MV takes (product owner, 2026-12-03: four slots, was two). */
+export const MAX_CHARACTERS = 4;
+
+/** One empty name per character slot. */
+export const emptyCharacterNames = (): string[] => Array<string>(MAX_CHARACTERS).fill("");
+
 export const DEFAULT_COMPOSE: ComposeState = {
   mvType: "singing",
   song: null,

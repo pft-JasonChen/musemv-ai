@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 import { MvSheet } from "./MvSheet";
 import { DpIcon } from "@/components/ui/DpIcon";
 import { useAudioPlayer } from "@/components/audio/useAudioPlayer";
-import { MY_SONGS, SAMPLE_SONGS, formatDuration } from "@/lib/mv/mock";
+import { GENRES, MY_SONGS, SAMPLE_SONGS, SAMPLE_SONG_GENRE, formatDuration } from "@/lib/mv/mock";
+import { useEdgeFade } from "@/components/agent/useEdgeFade";
+import { revealInRow } from "@/lib/revealInRow";
 import type { Song } from "@/lib/mv/types";
 import { useDemoFlag } from "@/components/demo/useDemo";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -66,6 +68,13 @@ interface Props {
  * `durationSec` instead of DP's eight hidden `<audio preload="metadata">`
  * probes — the data already has them, so the probes buy nothing.
  */
+/** Sample Songs' genre tabs (product owner, 2026-12-03): All, then every genre
+ *  that has a sample song, in `GENRES` order — never a tab with nothing under it. */
+const GENRE_TABS = [
+  "All",
+  ...GENRES.filter((g) => SAMPLE_SONGS.some((s) => SAMPLE_SONG_GENRE[s.id] === g)),
+];
+
 export function ChooseSongModal({ open, onClose, onPick }: Props) {
   const { locale } = useLocale();
   const openCreation = useOpenCreation();
@@ -77,7 +86,16 @@ export function ChooseSongModal({ open, onClose, onPick }: Props) {
   // /song/create — so the flag exists purely to let an account that already
   // has songs reproduce it. Last render-time branch, per `demoStore.ts`.
   const demoMySongsEmpty = useDemoFlag("mySongsEmpty");
-  const songs = tab === "my" ? (demoMySongsEmpty ? [] : MY_SONGS) : SAMPLE_SONGS;
+  const [genre, setGenre] = useState("All");
+  const genresRef = useEdgeFade<HTMLDivElement>(tab);
+  const songs =
+    tab === "my"
+      ? demoMySongsEmpty
+        ? []
+        : MY_SONGS
+      : genre === "All"
+        ? SAMPLE_SONGS
+        : SAMPLE_SONGS.filter((s) => SAMPLE_SONG_GENRE[s.id] === genre);
 
   const preview = useAudioPlayer({
     src: songs.find((s) => s.id === activeId)?.url,
@@ -97,6 +115,13 @@ export function ChooseSongModal({ open, onClose, onPick }: Props) {
     preview.pause();
     setActiveId(null);
     setTab(next);
+    setGenre("All");
+  }
+
+  function switchGenre(next: string) {
+    preview.pause();
+    setActiveId(null);
+    setGenre(next);
   }
 
   function togglePreview(song: Song) {
@@ -118,18 +143,49 @@ export function ChooseSongModal({ open, onClose, onPick }: Props) {
       title="Choose Song"
       variant="mv-song-picker"
     >
-      <div className="mv-song-picker__tabs">
+      {/* Home Quick Start's main tabs (DP `.tabs__tab`, glass when unselected — see
+          agent.css), so the inactive tab shows on the sheet's dark fill
+          (product owner, 2026-12-03). */}
+      <div className="tabs mv-song-picker__tabs">
         {(["my", "sample"] as const).map((t) => (
           <button
             key={t}
             type="button"
-            className={`mv-song-picker__tab${t === tab ? " mv-song-picker__tab--active" : ""}`}
+            className={`tabs__tab${t === tab ? " tabs__tab--active" : ""}`}
             onClick={() => switchTab(t)}
           >
             {t === "my" ? "My Songs" : "Sample Songs"}
           </button>
         ))}
       </div>
+
+      {/* Sample Songs only: a second, quieter row of genre chips under the
+          source tabs — the filter sits under what it filters. Styled as Home
+          Quick Start's category chips (`.home-explore__sub*`, agent.css), so the
+          app has one look for a second-level filter (product owner, 2026-12-03). */}
+      {tab === "sample" && (
+        <div
+          ref={genresRef}
+          className="mv-song-picker__genres home-explore__sub edge-fade"
+          role="group"
+          aria-label="Genre"
+        >
+          {GENRE_TABS.map((g) => (
+            <button
+              key={g}
+              type="button"
+              className={`home-explore__sub-tab${g === genre ? " home-explore__sub-tab--on" : ""}`}
+              aria-pressed={g === genre}
+              onClick={(e) => {
+                revealInRow(e.currentTarget);
+                switchGenre(g);
+              }}
+            >
+              {g}
+            </button>
+          ))}
+        </div>
+      )}
 
       {tab === "my" && songs.length === 0 ? (
         // MV-11: an empty My Songs tab prompts creation instead of a blank list.

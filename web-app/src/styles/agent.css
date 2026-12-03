@@ -1314,7 +1314,10 @@
    blur — instead of Tabs.css's flat dark fill (product owner, 2026-10-29),
    with Tabs.css's own white-60 label (Figma 5559:195043, 2026-10-30).
    Scoped to this row; History's tabs keep the component default. */
-.shorts-tpl__cats .tabs__tab:not(.tabs__tab--active) {
+.shorts-tpl__cats .tabs__tab:not(.tabs__tab--active),
+/* Choose Song's My Songs / Sample Songs (product owner, 2026-12-03): the same
+   main-tab look; on the sheet's dark fill DP's flat fill could not be seen. */
+.mv-song-picker__tabs .tabs__tab:not(.tabs__tab--active) {
   background: var(--white-15);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);

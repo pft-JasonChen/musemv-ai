@@ -1582,33 +1582,9 @@ a.mv-song-picker__info:focus-visible .mv-song-picker__title {
   color: var(--color-accent-purple);
 }
 
-/* Figma's tab pill: 13px bold (was 11px medium), 60% white for the inactive
-   label (was 40%), 16/8 padding (was 10/5), and a fixed 20px radius rather
-   than the full pill the ported class used — close at this height (~17px)
-   but not identical, and Figma states 20 explicitly.
-
-   Bug fix, 2026-08-13 — `:not(.mv-song-picker__tab--active)` on the color
-   line is load-bearing, the exact A1 shape from earlier in this file: DP's
-   `.mv-song-picker__tab--active` sets the active tab's text fully white
-   with the SAME (0,1,0) specificity a bare `.mv-song-picker__tab` has, and
-   this file loads after `designer.css`, so the bare rule below was winning
-   the tie and silently dimming the ACTIVE tab's white text to 60% too —
-   confirmed live (My Songs, the active tab: background correctly purple,
-   color wrongly `rgba(255,255,255,0.6)` instead of white). The inactive
-   tab's own background (`--neutral-dark-14`, #212127) was never touched by
-   this rule and already matches Figma — no fix needed there, only the
-   color leak onto `--active`. */
-.mv-song-picker__tab {
-  padding: 8px 16px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: var(--font-weight-bold);
-}
-
-.mv-song-picker__tab:not(.mv-song-picker__tab--active) {
-  color: rgba(255, 255, 255, 0.6);
-}
-
+/* (Choose Song's My Songs / Sample Songs tabs used DP's `.mv-song-picker__tab`
+   with local fixes here until 2026-12-03; they are now DP's shared
+   `.tabs__tab`, styled like Home Quick Start's — agent.css.) */
 /* Figma's "Use" pill: 5px/6px padding (was 6px/12px), a 16px radius (was a
    full pill), and a 48px min-width so the label doesn't hug the padding on
    its own — a visibly tighter, less rounded chip than shipped. */
@@ -7693,5 +7669,136 @@ button:disabled {
   .mv-create__row-prev,
   .mv-create__row-next {
     display: none;
+  }
+}
+
+/* Product owner, 2026-12-03 — /mv/room restructure.
+
+   1. The templates are desktop's right rail (`TemplateRail`), in place of My
+      Creations; the panel's own template row shows only below 1024px, where the
+      rail (`.mv-create__side`) is already hidden. The rail stays sticky (DP's
+      `top: 100px`) and is capped to the viewport, so its list scrolls inside it
+      and the whole catalogue is always one scroll away from the form.
+   2. Four character slots, not two: one row of squares (see below). */
+@media (min-width: 1024px) {
+  .mv-create__section--template {
+    display: none;
+  }
+
+  .mv-tpl-rail {
+    max-height: calc(100dvh - 124px);
+  }
+}
+
+/* Two per row at 4:3. The negative margin + padding leaves room for the applied
+   tile's 5.5px ring, which the scroller would otherwise clip (as `.mv-create__tpl-row`). */
+.mv-tpl-rail__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.mv-tpl-rail__list::-webkit-scrollbar {
+  display: none;
+}
+
+.mv-tpl-rail .mv-create__tpl {
+  width: 100%;
+}
+
+/* The vertical twin of `.edge-fade`: fade the end that has more to scroll to. */
+.mv-tpl-rail__list[data-fade="t"] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 48px);
+  mask-image: linear-gradient(to bottom, transparent, #000 48px);
+}
+
+.mv-tpl-rail__list[data-fade="b"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+}
+
+.mv-tpl-rail__list[data-fade="tb"] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 48px,
+    #000 calc(100% - 48px),
+    transparent
+  );
+  mask-image: linear-gradient(to bottom, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
+
+/* One row of square slots at every width. Phones show 2.6 of them and scroll
+   sideways (product owner, 2026-12-03), with the rows' `.edge-fade`; from 768px
+   all four fit. */
+.mv-create__photos {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mv-create__photos::-webkit-scrollbar {
+  display: none;
+}
+
+.mv-create__photos .mv-create__photo-slot {
+  flex: 0 0 auto;
+  width: calc((100% - 24px) / 2.6); /* fallback */
+  width: round(calc((100% - 24px) / 2.6), 4px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* Phones: 2.6 slots per row (120px at 375, product owner 2026-12-03 — was 2.2,
+   140px), so the empty slot's padding and label step down to fit. */
+@media (max-width: 767px) {
+  .mv-create__photos .mv-create__photo-add {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .mv-create__photos .mv-create__photo-add-text {
+    font-size: var(--font-label-m);
+  }
+}
+
+@media (min-width: 768px) {
+  .mv-create__photos .mv-create__photo-slot {
+    flex: 1 1 0;
+    width: auto;
+  }
+}
+
+/* The Idea box is brought into view after a template is applied from the rail
+   (`showTemplateArea`, `block: "nearest"`): the margins keep it clear of the top
+   bar and of the floating Create button docked at the bottom. */
+.mv-create__section--idea {
+  scroll-margin: 100px 0 120px;
+}
+
+/* Product owner, 2026-12-03 — Choose Song's genre tabs under Sample Songs
+   (`ChooseSongModal`). The chips themselves are Home Quick Start's category
+   chips (`.home-explore__sub*` in agent.css); only the spacing under the source
+   tabs is set here. */
+.mv-song-picker__genres {
+  flex-shrink: 0;
+  margin: 0 0 8px;
+}
+
+/* Product owner, 2026-12-03 — Song Library / Import Audio read too big in their
+   stacked (icon over label) layout below desktop: Label/M 13px instead of DP's
+   Title/XS 15px. Desktop's side-by-side buttons keep 15px. */
+@media (max-width: 1023px) {
+  .mv-create__song-option {
+    font-size: var(--font-label-m);
   }
 }

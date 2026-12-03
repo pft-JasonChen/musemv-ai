@@ -3,12 +3,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useToastTimer } from "@/components/ui/useToastTimer";
 import { EnhanceButton } from "@/components/ui/EnhanceButton";
 import { DpIcon } from "@/components/ui/DpIcon";
 import { FloatingCTA } from "@/components/ui/FloatingCTA";
-import { ListItem } from "@/components/ui/ListItem";
 import { RoomNavbar } from "@/components/shell/RoomNavbar";
 import { ChooseSongModal } from "./ChooseSongModal";
 import { TrimAudioModal } from "./TrimAudioModal";
@@ -23,6 +21,7 @@ import { useMediaQuery } from "@/lib/ssr";
 import { ModeModal } from "./ModeModal";
 import { TemplateListSheet } from "./TemplateListSheet";
 import { TemplateTile } from "./TemplateTile";
+import { TemplateRail } from "./TemplateRail";
 import { CharacterListSheet } from "./CharacterListSheet";
 import { VisualStyleRow, type VisualStyleValue } from "./VisualStyleRow";
 import { VisualStyleListSheet } from "./VisualStyleListSheet";
@@ -30,8 +29,6 @@ import { BuyCreditsModal } from "@/components/credits/BuyCreditsModal";
 import { useMvFlow } from "@/components/providers/MvFlowProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCredits } from "@/components/providers/CreditsProvider";
-import { creationHref, useOpenCreation } from "@/components/history/useOpenCreation";
-import { useMyCreations } from "@/components/history/useMyCreations";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { localePath } from "@/lib/i18n/config";
 import { useAudioPlayer } from "@/components/audio/useAudioPlayer";
@@ -42,7 +39,6 @@ import {
   formatDuration,
   type TemplateOption,
 } from "@/lib/mv/mock";
-import { NEW_MVS } from "@/lib/mv/community";
 import { grantFaceConsent, hasFaceConsent } from "@/lib/mv/faceConsent";
 import { consumeSpentCompose } from "@/lib/mv/composeSpent";
 import {
@@ -52,6 +48,8 @@ import {
   scriptCost,
   DESCRIPTION_MAX,
   effectiveDurationSec,
+  emptyCharacterNames,
+  MAX_CHARACTERS,
   isComposeReady,
   MV_AUTHOR_MAX,
   type CharacterPhoto,
@@ -111,6 +109,9 @@ import {
  * Lifting it to the provider (rather than the photo) keeps it out of C2 while
  * still surviving the navigation DP's page-local approach could not.
  */
+/** The character slots' empty labels, one per `MAX_CHARACTERS` slot. */
+const SLOT_LABELS = ["Main Character", "2nd Character", "3rd Character", "4th Character"];
+
 export function MvRoom() {
   const router = useRouter();
   const { compose, setCompose, patchCompose, resetForNewMv, characterNames, setCharacterNames } =
@@ -121,28 +122,14 @@ export function MvRoom() {
   useLayoutEffect(() => {
     if (!consumeSpentCompose(compose)) return;
     setCompose(DEFAULT_COMPOSE);
-    setCharacterNames(["", ""]);
+    setCharacterNames(emptyCharacterNames());
     // Arrival only: `compose` is read once, here, on purpose.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const { loggedIn, profile, requireLogin } = useAuth();
-  const openCreation = useOpenCreation();
   const { credits } = useCredits();
   const { locale } = useLocale();
 
-  // Live session jobs MERGED WITH THE SAME SEEDED CREATIONS `/history` SHOWS
-  // (YMW260902P0013, 2026-09-09) — see `useMyCreations` for why the rails
-  // reading only the empty session provider was the bug. `loggedIn` is folded
-  // into the hook.
-  const myMvs = useMyCreations("mv");
-  // Designer decision, 2026-08-07 (revised same day): keep items 4/5's
-  // original `loggedIn && myMvs.length > 0` — a visitor with zero finished MVs
-  // sees Trending, same as before signing in. The brief `loggedIn` alone +
-  // empty-state attempt (matching DP's `isSignedIn` exactly) was tried and
-  // reverted: seeing "My Creations" over a blank card read as broken, not
-  // empty. The guard stays for the signed-OUT case; the signed-in branch is
-  // simply no longer empty by default.
-  const showMine = myMvs.length > 0;
   const [songOpen, setSongOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The applied template is DERIVED from the description: a template is "on"
@@ -154,6 +141,10 @@ export function MvRoom() {
   // 2026-11-27) — the same `.edge-fade` mask the Home Explore row uses.
   const tplFadeRef = useEdgeFade<HTMLDivElement>();
   const sampleFadeRef = useEdgeFade<HTMLDivElement>();
+  // The four character slots are one row at every width; on phones it scrolls
+  // sideways (product owner, 2026-12-03), so it fades like the other rows and
+  // brings a newly filled slot into view.
+  const photosFadeRef = useEdgeFade<HTMLDivElement>();
   const [templatesOpen, setTemplatesOpen] = useState(false);
   // The template whose tile opened the sheet (tablet / phone), or null for "See all".
   const [templatesFrom, setTemplatesFrom] = useState<string | null>(null);
@@ -207,13 +198,32 @@ export function MvRoom() {
     else applyTemplate(t);
     if (!unselecting) showTemplateArea();
   }
-  // Applying a template scrolls the page so the template row, the Characters section
-  // and the prompt box it just filled are all in view (product owner, 2026-11-27) —
-  // only on a pick the user makes, never on mount (a template carried in from Home).
+  // Applying a template scrolls the page so the template row and the prompt box it just
+  // filled are in view (product owner, 2026-11-27) — only on a pick the user makes, never
+  // on mount (a template carried in from Home). On desktop the templates are the sticky
+  // right rail (2026-12-03), so there is no row to show: the Idea box comes into view
+  // instead (only as far as it has to), and glows once so the change is seen.
   const tplSectionRef = useRef<HTMLDivElement>(null);
+  const descSectionRef = useRef<HTMLDivElement>(null);
   function showTemplateArea() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    tplSectionRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    const behavior = reduce ? "auto" : "smooth";
+    if (compactPick) {
+      tplSectionRef.current?.scrollIntoView({ behavior, block: "start" });
+      return;
+    }
+    const desc = descSectionRef.current;
+    desc?.scrollIntoView({ behavior, block: "nearest" });
+    if (!reduce)
+      desc
+        ?.querySelector(".mv-create__input-box")
+        ?.animate(
+          [
+            { boxShadow: "0 0 0 2px rgba(168, 85, 247, 0.7)" },
+            { boxShadow: "0 0 0 2px rgba(168, 85, 247, 0)" },
+          ],
+          { duration: 1200, easing: "ease-out" },
+        );
   }
   // However a template gets picked (the row, or the See all sheet), the row scrolls
   // so its tile is fully in view, clear of the faded edge (product owner, 2026-11-27).
@@ -223,6 +233,15 @@ export function MvRoom() {
     const tile = tplFadeRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (tile) revealInRow(tile);
   }, [selectedTemplateId, tplFadeRef]);
+  const photoCount = compose.photos.length;
+  const prevPhotoCount = useRef(photoCount);
+  useEffect(() => {
+    const grew = photoCount > prevPhotoCount.current;
+    prevPhotoCount.current = photoCount;
+    if (!grew) return;
+    const slot = photosFadeRef.current?.children[photoCount - 1];
+    if (slot instanceof HTMLElement) revealInRow(slot);
+  }, [photoCount, photosFadeRef]);
   const [modeOpen, setModeOpen] = useState(false);
   const [buyOpen, setBuyOpen] = useState(false);
   const { toast, show: showToast, hold: toastHold } = useToastTimer(2600);
@@ -313,20 +332,20 @@ export function MvRoom() {
   }
   function addCroppedPhoto(url: string) {
     const photo: CharacterPhoto = { id: crypto.randomUUID(), url };
-    setCompose((c) => ({ ...c, photos: [...c.photos, photo].slice(0, 2) }));
+    setCompose((c) => ({ ...c, photos: [...c.photos, photo].slice(0, MAX_CHARACTERS) }));
   }
   /** Sample Characters fill the next free slots, in order, AND carry their names into
    *  those slots' Name labels (product owner, 2026-11-27); the user can still edit them. */
   function addSampleFaces(picks: { url: string; name: string }[]) {
     const start = compose.photos.length;
-    const room = picks.slice(0, Math.max(0, 2 - start));
+    const room = picks.slice(0, Math.max(0, MAX_CHARACTERS - start));
     if (room.length === 0) return;
     const photos: CharacterPhoto[] = room.map((p) => ({
       id: crypto.randomUUID(),
       url: p.url,
       fromSample: true,
     }));
-    setCompose((c) => ({ ...c, photos: [...c.photos, ...photos].slice(0, 2) }));
+    setCompose((c) => ({ ...c, photos: [...c.photos, ...photos].slice(0, MAX_CHARACTERS) }));
     setCharacterNames((names) => names.map((n, i) => (room[i - start] ? room[i - start].name : n)));
   }
   /** The "See all" sheet's Apply: the picked characters REPLACE the sample characters in
@@ -336,14 +355,14 @@ export function MvRoom() {
     const kept = compose.photos
       .map((photo, i) => ({ photo, name: characterNames[i] ?? "" }))
       .filter((x) => !x.photo.fromSample);
-    const room = picks.slice(0, Math.max(0, 2 - kept.length));
+    const room = picks.slice(0, Math.max(0, MAX_CHARACTERS - kept.length));
     const photos: CharacterPhoto[] = [
       ...kept.map((x) => x.photo),
       ...room.map((p) => ({ id: crypto.randomUUID(), url: p.url, fromSample: true })),
     ];
     const names = [...kept.map((x) => x.name), ...room.map((p) => p.name)];
     setCompose((c) => ({ ...c, photos }));
-    setCharacterNames([names[0] ?? "", names[1] ?? ""]);
+    setCharacterNames(emptyCharacterNames().map((n, i) => names[i] ?? n));
   }
   function setPhotoName(index: number, name: string) {
     setCharacterNames((names) => names.map((n, i) => (i === index ? name : n)));
@@ -553,6 +572,10 @@ export function MvRoom() {
             />
           </div>
 
+          {/* Order (product owner, 2026-12-03): MV type → Song → Idea → Characters →
+              Style Reference → Settings. The template row sits right above the Idea
+              it fills, and only below desktop — on desktop the templates are the
+              right rail (`TemplateRail`). */}
           <div ref={tplSectionRef} className="mv-create__section mv-create__section--template">
             <div className="mv-create__label-row">
               <p className="mv-create__label">
@@ -598,167 +621,7 @@ export function MvRoom() {
             </div>
           </div>
 
-          <div className="mv-create__section mv-create__section--chars">
-            <p className="mv-create__label">
-              CHARACTER PHOTOS <span className="mv-create__label-optional">(Optional)</span>
-            </p>
-            <div className="mv-create__photos">
-              {[0, 1].map((slot) => {
-                const photo = compose.photos[slot];
-                return (
-                  <div key={slot} className="mv-create__photo-slot">
-                    {photo ? (
-                      <div className="mv-create__photo-filled">
-                        <img src={photo.url} alt="" className="mv-create__photo-preview" />
-                        <div className="mv-create__photo-top">
-                          <button
-                            type="button"
-                            className="mv-create__photo-circle-btn"
-                            onClick={() => {
-                              setCompose((c) => ({
-                                ...c,
-                                photos: c.photos.filter((p) => p.id !== photo.id),
-                              }));
-                              // Names are held by slot index, so they shift up with the
-                              // photos; otherwise a removed sample's name would stay and
-                              // land on the next photo added to that slot.
-                              setCharacterNames((names) => [
-                                ...names.filter((_, i) => i !== slot),
-                                "",
-                              ]);
-                            }}
-                            aria-label="Remove photo"
-                          >
-                            <DpIcon name="ic_close" className="mv-create__photo-circle-icon" />
-                          </button>
-                        </div>
-                        <div className="mv-create__photo-bottom">
-                          {editingName === slot ? (
-                            <input
-                              type="text"
-                              className="mv-create__photo-name-input"
-                              placeholder="Name"
-                              value={characterNames[slot] ?? ""}
-                              autoFocus
-                              onChange={(e) => setPhotoName(slot, e.target.value)}
-                              onBlur={() => setEditingName(null)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") setEditingName(null);
-                              }}
-                            />
-                          ) : (
-                            <p className="mv-create__photo-name">
-                              {characterNames[slot] || "Name"}
-                            </p>
-                          )}
-                          <button
-                            type="button"
-                            className="mv-create__photo-circle-btn"
-                            onClick={() => setEditingName(slot)}
-                            aria-label="Edit name"
-                          >
-                            <DpIcon name="ic_edit" className="mv-create__photo-circle-icon" />
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className={`mv-create__photo-add mv-create__photo-add--${slot === 0 ? "primary" : "tertiary"}`}
-                        onClick={openPhotoPicker}
-                      >
-                        <span className="mv-create__photo-add-circle">
-                          <DpIcon name="ic_add" className="mv-create__photo-add-icon" />
-                        </span>
-                        <span className="mv-create__photo-add-text">
-                          {slot === 0 ? "Main Character" : "2nd Character"}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/jpeg,image/png"
-              className="mv-create__file-input"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) addPhotoFromFile(f);
-                e.target.value = "";
-              }}
-            />
-            <div className="mv-create__label-row">
-              <p className="mv-create__sample-label">Sample Characters</p>
-              <button
-                type="button"
-                className="section-header__see-all mv-create__see-all"
-                disabled={compose.photos.filter((p) => !p.fromSample).length >= 2}
-                onClick={() => setCharsOpen(true)}
-              >
-                See all
-                <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
-              </button>
-            </div>
-            <div className="mv-create__row-wrap">
-              <div ref={sampleFadeRef} className="mv-create__face-row edge-fade">
-                {SAMPLE_CHARACTERS.map((c) => (
-                  <button
-                    key={c.url}
-                    type="button"
-                    className="mv-create__face"
-                    onClick={(e) => {
-                      revealInRow(e.currentTarget);
-                      addSampleFaces([c]);
-                    }}
-                    aria-label={`Use ${c.name}`}
-                  >
-                    <img src={c.url} alt="" className="mv-create__face-thumb" />
-                    <span className="mv-create__face-name">{c.name}</span>
-                  </button>
-                ))}
-              </div>
-              <RowArrows rowRef={sampleFadeRef} />
-            </div>
-          </div>
-
-          <div className="mv-create__section">
-            <div className="mv-create__label-row">
-              <p className="mv-create__label">
-                STYLE REFERENCE <span className="mv-create__label-optional">(Optional)</span>
-              </p>
-              <button
-                type="button"
-                className="section-header__see-all mv-create__see-all"
-                onClick={() => setStylesOpen(true)}
-              >
-                See all
-                <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
-              </button>
-            </div>
-            <VisualStyleRow
-              value={style}
-              template={selectedTemplate}
-              customSelected={customSelected}
-              templateSelected={templateSelected}
-              sampleUrl={sampleStyle?.url ?? null}
-              onUpload={uploadStyle}
-              onToggleCustom={() => setStyleSel((cur) => (cur === "custom" ? null : "custom"))}
-              onToggleTemplate={() =>
-                setStyleSel((cur) => (cur === "template" ? null : "template"))
-              }
-              onPickSample={(sample) => setStyleSel(sample)}
-              onDelete={() => {
-                releaseUpload();
-                setStyle(null);
-                setStyleSel((cur) => (cur === "custom" ? null : cur));
-              }}
-            />
-          </div>
-
-          <div className="mv-create__section">
+          <div ref={descSectionRef} className="mv-create__section mv-create__section--idea">
             <p className="mv-create__label">
               DESCRIBE YOUR VIDEO IDEA <span className="mv-create__label-optional">(Required)</span>
             </p>
@@ -829,6 +692,164 @@ export function MvRoom() {
             </div>
           </div>
 
+          <div className="mv-create__section mv-create__section--chars">
+            <p className="mv-create__label">
+              CHARACTER PHOTOS <span className="mv-create__label-optional">(Optional)</span>
+            </p>
+            <div ref={photosFadeRef} className="mv-create__photos edge-fade">
+              {SLOT_LABELS.map((slotLabel, slot) => {
+                const photo = compose.photos[slot];
+                return (
+                  <div key={slot} className="mv-create__photo-slot">
+                    {photo ? (
+                      <div className="mv-create__photo-filled">
+                        <img src={photo.url} alt="" className="mv-create__photo-preview" />
+                        <div className="mv-create__photo-top">
+                          <button
+                            type="button"
+                            className="mv-create__photo-circle-btn"
+                            onClick={() => {
+                              setCompose((c) => ({
+                                ...c,
+                                photos: c.photos.filter((p) => p.id !== photo.id),
+                              }));
+                              // Names are held by slot index, so they shift up with the
+                              // photos; otherwise a removed sample's name would stay and
+                              // land on the next photo added to that slot.
+                              setCharacterNames((names) => [
+                                ...names.filter((_, i) => i !== slot),
+                                "",
+                              ]);
+                            }}
+                            aria-label="Remove photo"
+                          >
+                            <DpIcon name="ic_close" className="mv-create__photo-circle-icon" />
+                          </button>
+                        </div>
+                        <div className="mv-create__photo-bottom">
+                          {editingName === slot ? (
+                            <input
+                              type="text"
+                              className="mv-create__photo-name-input"
+                              placeholder="Name"
+                              value={characterNames[slot] ?? ""}
+                              autoFocus
+                              onChange={(e) => setPhotoName(slot, e.target.value)}
+                              onBlur={() => setEditingName(null)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") setEditingName(null);
+                              }}
+                            />
+                          ) : (
+                            <p className="mv-create__photo-name">
+                              {characterNames[slot] || "Name"}
+                            </p>
+                          )}
+                          <button
+                            type="button"
+                            className="mv-create__photo-circle-btn"
+                            onClick={() => setEditingName(slot)}
+                            aria-label="Edit name"
+                          >
+                            <DpIcon name="ic_edit" className="mv-create__photo-circle-icon" />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`mv-create__photo-add mv-create__photo-add--${slot === 0 ? "primary" : "tertiary"}`}
+                        onClick={openPhotoPicker}
+                      >
+                        <span className="mv-create__photo-add-circle">
+                          <DpIcon name="ic_add" className="mv-create__photo-add-icon" />
+                        </span>
+                        <span className="mv-create__photo-add-text">{slotLabel}</span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/jpeg,image/png"
+              className="mv-create__file-input"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) addPhotoFromFile(f);
+                e.target.value = "";
+              }}
+            />
+            <div className="mv-create__label-row">
+              <p className="mv-create__sample-label">Sample Characters</p>
+              <button
+                type="button"
+                className="section-header__see-all mv-create__see-all"
+                disabled={compose.photos.filter((p) => !p.fromSample).length >= MAX_CHARACTERS}
+                onClick={() => setCharsOpen(true)}
+              >
+                See all
+                <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
+              </button>
+            </div>
+            <div className="mv-create__row-wrap">
+              <div ref={sampleFadeRef} className="mv-create__face-row edge-fade">
+                {SAMPLE_CHARACTERS.map((c) => (
+                  <button
+                    key={c.url}
+                    type="button"
+                    className="mv-create__face"
+                    onClick={(e) => {
+                      revealInRow(e.currentTarget);
+                      addSampleFaces([c]);
+                    }}
+                    aria-label={`Use ${c.name}`}
+                  >
+                    <img src={c.url} alt="" className="mv-create__face-thumb" />
+                    <span className="mv-create__face-name">{c.name}</span>
+                  </button>
+                ))}
+              </div>
+              <RowArrows rowRef={sampleFadeRef} />
+            </div>
+          </div>
+
+          <div className="mv-create__section">
+            <div className="mv-create__label-row">
+              <p className="mv-create__label">
+                STYLE REFERENCE <span className="mv-create__label-optional">(Optional)</span>
+              </p>
+              <button
+                type="button"
+                className="section-header__see-all mv-create__see-all"
+                onClick={() => setStylesOpen(true)}
+              >
+                See all
+                <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
+              </button>
+            </div>
+            <VisualStyleRow
+              value={style}
+              template={selectedTemplate}
+              customSelected={customSelected}
+              templateSelected={templateSelected}
+              sampleUrl={sampleStyle?.url ?? null}
+              onUpload={uploadStyle}
+              onToggleCustom={() => setStyleSel((cur) => (cur === "custom" ? null : "custom"))}
+              onToggleTemplate={() =>
+                setStyleSel((cur) => (cur === "template" ? null : "template"))
+              }
+              onPickSample={(sample) => setStyleSel(sample)}
+              onDelete={() => {
+                releaseUpload();
+                setStyle(null);
+                setStyleSel((cur) => (cur === "custom" ? null : cur));
+              }}
+            />
+          </div>
+
           <div className="mv-create__section">
             <p className="mv-create__label">SETTINGS</p>
             <button
@@ -878,106 +899,17 @@ export function MvRoom() {
           </FloatingCTA>
         </div>
 
-        {/*
-          ── THE SIDE RAIL HAS TWO MODES, AND THE DATA SWITCHES WITH THE TITLE ──
-
-          DP: `{isSignedIn ? 'My Creations' : 'Trending MVs'}`, with "See all"
-          rendered only in the signed-out branch.
-
-          G7 finding 3g-3 was that WA had the title switching and the DATA not:
-          it said "My Creations" over `NEW_MVS`, community fixtures with other
-          creators' names. That was fixed by pinning the title to "Trending MVs",
-          which was honest but lost DP's signed-in state entirely. This restores
-          it properly — the title, the rows and the "See all" all switch
-          together (product owner, 2026-08-06).
-
-          **The condition is `loggedIn` AND "has actually made something".** DP
-          can say `isSignedIn` alone because its `MY_CREATIONS` is a fixture that
-          is never empty. WA's used to come from the session-local History ALONE,
-          so a user who had just signed in had none — and since 2026-09-09
-          (YMW260902P0013) it comes from `useMyCreations`, which merges that with
-          the same seeded creations `/history` shows. So the signed-in branch is
-          no longer empty by default, and this screen no longer disagrees with
-          `/song/create` purely because of which flow the user happened to run.
-
-          The guard itself stays, for the signed-OUT case and because the
-          alternative was tried: an empty-state card (designer request,
-          2026-08-07) was reverted the same day — seeing it right after signing
-          in read as broken, not empty.
-        */}
-        <div className="mv-create__side">
-          <div className="mv-create__side-header">
-            <p className="mv-create__side-title">{showMine ? "My Creations" : "Trending MVs"}</p>
-            {!showMine && (
-              <Link href={localePath(locale, "/explore/mvs")} className="mv-create__side-see-all">
-                See all
-                <DpIcon name="ic_chevron-right" className="mv-create__side-see-all-icon" />
-              </Link>
-            )}
-          </div>
-          <div className="mv-create__side-list">
-            {showMine
-              ? myMvs.slice(0, 7).map((mv) => (
-                  <Link
-                    key={mv.id}
-                    href={localePath(locale, creationHref({ id: mv.id, kind: "mv" }))}
-                    className="mv-create__side-item"
-                    onClick={(e) => {
-                      // Seed-then-navigate, exactly as /history does — the
-                      // result screen guards on flow state. Consequence, and it
-                      // is the same one /history's "Edit MV" has always had:
-                      // this replaces the compose draft being edited above.
-                      e.preventDefault();
-                      openCreation({
-                        id: mv.id,
-                        kind: "mv",
-                        title: mv.title,
-                        thumb: mv.thumb,
-                        resultUrl: mv.resultUrl,
-                        date: mv.date,
-                      });
-                    }}
-                  >
-                    {/* Figma node 1762:38446 (2311:58208, "My Creations") —
-                        same community-style row as Trending MVs below.
-                        Stats come from `useMyCreations`: real numbers for a
-                        seeded creation, and genuinely 0 for a just-created
-                        unpublished one (`HistoryItem` carries no stats, see
-                        HistoryProvider.tsx) — not a fabricated stand-in. */}
-                    <ListItem
-                      variant="community"
-                      title={mv.title}
-                      coverImage={mv.thumb}
-                      // My own creations: no username (it is always me) and
-                      // the date it was made instead (Figma 1367:34073, product
-                      // owner 2026-11-26). A just-made one has no stored date —
-                      // `/mv/result` calls it "just now" and so does this.
-                      date={mv.date ?? "Just now"}
-                      plays={mv.plays}
-                      likes={mv.likes}
-                      shares={mv.shares}
-                    />
-                  </Link>
-                ))
-              : NEW_MVS.slice(0, 7).map((mv) => (
-                  <Link
-                    key={mv.id}
-                    href={localePath(locale, `/watch?id=${mv.id}`)}
-                    className="mv-create__side-item"
-                  >
-                    <ListItem
-                      variant="community"
-                      title={mv.title}
-                      coverImage={mv.thumb}
-                      username={mv.creator}
-                      plays={mv.plays}
-                      likes={mv.likes}
-                      shares={mv.shares}
-                    />
-                  </Link>
-                ))}
-          </div>
-        </div>
+        {/* Desktop's right rail is the templates (product owner, 2026-12-03); it
+            replaced My Creations, which `/history` lists. Hidden below 1024px,
+            where the panel's own template row is shown instead. */}
+        <TemplateRail
+          selectedId={selectedTemplateId}
+          onPick={pickTemplate}
+          onSeeAll={() => {
+            setTemplatesFrom(selectedTemplateId);
+            setTemplatesOpen(true);
+          }}
+        />
       </div>
 
       <ChooseSongModal open={songOpen} onClose={() => setSongOpen(false)} onPick={pickSong} />
@@ -1041,7 +973,7 @@ export function MvRoom() {
         open={charsOpen}
         onClose={() => setCharsOpen(false)}
         initialPicked={compose.photos.filter((p) => p.fromSample).map((p) => p.url)}
-        maxPick={2 - compose.photos.filter((p) => !p.fromSample).length}
+        maxPick={MAX_CHARACTERS - compose.photos.filter((p) => !p.fromSample).length}
         onApply={(picks) => {
           setSampleFaces(picks);
           setCharsOpen(false);

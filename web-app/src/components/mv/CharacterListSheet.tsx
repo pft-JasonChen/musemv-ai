@@ -23,7 +23,7 @@ interface Props {
 
 /**
  * "See all" for `/mv/room`'s Sample Characters row (product owner, 2026-11-27):
- * pick up to two characters at once.
+ * pick up to four characters at once (`MAX_CHARACTERS`).
  *
  * It opens with the characters already in the slots picked, so changing one is the same
  * gesture as adding one. Each pick shows its order as a number badge — (1), (2). The numbers are derived

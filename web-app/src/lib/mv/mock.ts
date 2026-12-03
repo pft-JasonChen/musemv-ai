@@ -101,6 +101,22 @@ export const SAMPLE_SONGS: Song[] = [
   },
 ];
 
+/**
+ * Each Sample Song's genre, for Choose Song's genre tabs (product owner,
+ * 2026-12-03). PLACEHOLDER picks from `GENRES`. Kept beside the songs rather
+ * than on them: `Song` is `SongSchema` (C2 contract surface), and a genre on it
+ * would be a wire change for a picker filter.
+ */
+export const SAMPLE_SONG_GENRE: Record<string, (typeof GENRES)[number]> = {
+  s1: "Hip-Hop",
+  s2: "Electronic",
+  s3: "Country",
+  s4: "Pop",
+  s5: "Electronic",
+  s6: "R&B",
+  s7: "Classical",
+};
+
 export const MY_SONGS: Song[] = [
   {
     id: "m1",
@@ -664,7 +680,8 @@ const HERO_SPECS: Record<string, PromptSpec> = {
     scene:
       "A pink sofa with lilac cushions, a round window showing a pastel European street, a record player on a wooden table and a ginger cat.",
     camera: "Perfectly centered, slow push-ins with gentle lateral slides.",
-    ending: "Warm window light settles on the sofa. Ending is zoom out to the whole symmetrical room.",
+    ending:
+      "Warm window light settles on the sofa. Ending is zoom out to the whole symmetrical room.",
   },
   "hero-wonderland-echoes": {
     theme:

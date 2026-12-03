@@ -16,6 +16,7 @@ import {
   scriptCost,
   COST_MERGE,
   DEFAULT_COMPOSE,
+  emptyCharacterNames,
   GENERATING_MV_TITLE,
   type ComposeState,
   type MvJob,
@@ -101,7 +102,7 @@ export function MvFlowProvider({ children }: { children: React.ReactNode }) {
   const renderIntent = useRef<RenderIntent>("create");
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultDate, setResultDate] = useState<string | null>(null);
-  const [characterNames, setCharacterNames] = useState<string[]>(["", ""]);
+  const [characterNames, setCharacterNames] = useState<string[]>(emptyCharacterNames);
   const [savedJson, setSavedJson] = useState<string | null>(null);
   const jobId = useRef<string | null>(null);
   // Merge re-renders a CREATION, which is not the same thing as a job.
