@@ -200,20 +200,17 @@ export function MvRoom() {
   }
   // Applying a template scrolls the page so the template row and the prompt box it just
   // filled are in view (product owner, 2026-11-27) — only on a pick the user makes, never
-  // on mount (a template carried in from Home). On desktop the templates are the sticky
-  // right rail (2026-12-03), so there is no row to show: the Idea box comes into view
-  // instead (only as far as it has to), and glows once so the change is seen.
-  const tplSectionRef = useRef<HTMLDivElement>(null);
+  // on mount (a template carried in from Home). Either way the Idea box it filled comes
+  // into view and glows once so the change is seen. Below desktop the row sits right
+  // under that box (2026-12-03), so the box goes to the top and the row follows it; on
+  // desktop the templates are the sticky right rail, so the box moves only as far as
+  // it has to.
   const descSectionRef = useRef<HTMLDivElement>(null);
   function showTemplateArea() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const behavior = reduce ? "auto" : "smooth";
-    if (compactPick) {
-      tplSectionRef.current?.scrollIntoView({ behavior, block: "start" });
-      return;
-    }
     const desc = descSectionRef.current;
-    desc?.scrollIntoView({ behavior, block: "nearest" });
+    desc?.scrollIntoView({ behavior, block: compactPick ? "start" : "nearest" });
     if (!reduce)
       desc
         ?.querySelector(".mv-create__input-box")
@@ -572,55 +569,6 @@ export function MvRoom() {
             />
           </div>
 
-          {/* Order (product owner, 2026-12-03): MV type → Song → Idea → Characters →
-              Style Reference → Settings. The template row sits right above the Idea
-              it fills, and only below desktop — on desktop the templates are the
-              right rail (`TemplateRail`). */}
-          <div ref={tplSectionRef} className="mv-create__section mv-create__section--template">
-            <div className="mv-create__label-row">
-              <p className="mv-create__label">
-                START FROM A TEMPLATE <span className="mv-create__label-optional">(Optional)</span>
-              </p>
-              <button
-                type="button"
-                className="section-header__see-all mv-create__see-all"
-                onClick={() => {
-                  setTemplatesFrom(null);
-                  setTemplatesOpen(true);
-                }}
-              >
-                See all
-                <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
-              </button>
-            </div>
-            {/* Tap to apply, tap again to unselect (product owner, 2026-11-27: no
-                preview popup). Nothing is preselected. "Applied" is derived from
-                the description itself — the rule Home's MV input uses — so editing
-                the text by hand also deselects, with no second state to drift. */}
-            <div className="mv-create__row-wrap">
-              <div ref={tplFadeRef} className="mv-create__tpl-row edge-fade">
-                {TEMPLATES.map((t) => (
-                  <TemplateTile
-                    key={t.id}
-                    template={t}
-                    on={selectedTemplate?.id === t.id}
-                    onClick={() => {
-                      // Below desktop a tap opens the sheet — except on the applied tile,
-                      // where a second tap deselects it (product owner, 2026-11-30).
-                      if (compactPick && selectedTemplate?.id !== t.id) {
-                        setTemplatesFrom(t.id);
-                        setTemplatesOpen(true);
-                      } else {
-                        pickTemplate(t);
-                      }
-                    }}
-                  />
-                ))}
-              </div>
-              <RowArrows rowRef={tplFadeRef} />
-            </div>
-          </div>
-
           <div ref={descSectionRef} className="mv-create__section mv-create__section--idea">
             <p className="mv-create__label">
               DESCRIBE YOUR VIDEO IDEA <span className="mv-create__label-optional">(Required)</span>
@@ -689,6 +637,55 @@ export function MvRoom() {
                   )}
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Order (product owner, 2026-12-03): MV type → Song → Idea → Characters →
+              Style Reference → Settings. Below desktop the template row sits right
+              under the Idea box it fills (product owner, 2026-12-03); on desktop the
+              templates are the right rail (`TemplateRail`) and this row is hidden. */}
+          <div className="mv-create__section mv-create__section--template">
+            <div className="mv-create__label-row">
+              <p className="mv-create__label">
+                START FROM A TEMPLATE <span className="mv-create__label-optional">(Optional)</span>
+              </p>
+              <button
+                type="button"
+                className="section-header__see-all mv-create__see-all"
+                onClick={() => {
+                  setTemplatesFrom(null);
+                  setTemplatesOpen(true);
+                }}
+              >
+                See all
+                <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
+              </button>
+            </div>
+            {/* Tap to apply, tap again to unselect (product owner, 2026-11-27: no
+                preview popup). Nothing is preselected. "Applied" is derived from
+                the description itself — the rule Home's MV input uses — so editing
+                the text by hand also deselects, with no second state to drift. */}
+            <div className="mv-create__row-wrap">
+              <div ref={tplFadeRef} className="mv-create__tpl-row edge-fade">
+                {TEMPLATES.map((t) => (
+                  <TemplateTile
+                    key={t.id}
+                    template={t}
+                    on={selectedTemplate?.id === t.id}
+                    onClick={() => {
+                      // Below desktop a tap opens the sheet — except on the applied tile,
+                      // where a second tap deselects it (product owner, 2026-11-30).
+                      if (compactPick && selectedTemplate?.id !== t.id) {
+                        setTemplatesFrom(t.id);
+                        setTemplatesOpen(true);
+                      } else {
+                        pickTemplate(t);
+                      }
+                    }}
+                  />
+                ))}
+              </div>
+              <RowArrows rowRef={tplFadeRef} />
             </div>
           </div>
 

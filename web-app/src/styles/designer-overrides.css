@@ -7420,17 +7420,14 @@ button:disabled {
   -webkit-mask-size: contain;
 }
 
-/* Where "scroll to the template area" lands: clear of the sticky page header. */
-.mv-create__section--template {
-  scroll-margin-top: 84px;
-}
-
 /* Product owner, 2026-11-30 — the description box is taller on desktop and tablet. A
    template now writes a ~1,500-1,900 character, seven-section prompt, and DP's 84px
-   (four lines) showed the first sentence of it. Phones keep DP's height. */
+   (four lines) showed the first sentence of it. Phones keep DP's height. Lowered from
+   240px to 160px on 2026-12-03 (product owner): the box was taller than it needed to be,
+   and a template's full prompt scrolls inside it. */
 @media (min-width: 768px) {
   .mv-create__textarea {
-    min-height: 240px;
+    min-height: 160px;
   }
 }
 

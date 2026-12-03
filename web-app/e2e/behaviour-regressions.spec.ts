@@ -2510,10 +2510,19 @@ test("2026-12-03: /mv/room's desktop rail is the template picker", async ({ page
   await expect(tile).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".mv-create__textarea")).toHaveValue("");
 
-  // Below desktop: no rail, the panel's row is back, above the Idea.
+  // Below desktop: no rail, the panel's row is back, right under the Idea.
   await page.setViewportSize({ width: 768, height: 900 });
   await expect(rail).toBeHidden();
   await expect(page.locator(".mv-create__section--template")).toBeVisible();
+  await expect(page.locator(".mv-create__panel .mv-create__label:visible")).toHaveText([
+    "SELECT MV TYPE",
+    /^CHOOSE A SONG/,
+    /^DESCRIBE YOUR VIDEO IDEA/,
+    /^START FROM A TEMPLATE/,
+    /^CHARACTER PHOTOS/,
+    /^STYLE REFERENCE/,
+    "SETTINGS",
+  ]);
 });
 
 // ════════════════════════════════════════════════════════════════════════════
