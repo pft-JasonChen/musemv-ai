@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { AgentComposer } from "./AgentComposer";
-import { HomeLayoutToggle } from "./HomeLayoutToggle";
 import { NewMVsSection } from "./NewMVsSection";
+import { TrendingShortsSection } from "./TrendingShortsSection";
 import { TopPicksSection } from "./TopPicksSection";
 import { NewSongsSection } from "./NewSongsSection";
 
@@ -88,7 +88,7 @@ import { NewSongsSection } from "./NewSongsSection";
  * needs to know that regardless of which section's bar is actually showing.
  *
  * The home redesign (2026-11-26) briefly dropped `NewSongsSection`; the product
- * owner asked for it back under both layouts on 2026-12-01.
+ * owner asked for it back on 2026-12-01.
  */
 export function HomeView() {
   const [activeSongSection, setActiveSongSection] = useState<"top-picks" | "new-songs" | null>(
@@ -114,10 +114,11 @@ export function HomeView() {
           `HeroBannerSection` stay in the tree until the design is signed off,
           so reverting is a small change. */}
       <AgentComposer onModeChange={() => setTabSwitches((n) => n + 1)} />
-      <HomeLayoutToggle />
-      {/* Shelves: MVs, then the two Songs shelves (Top Picks, New Songs).
+      {/* Shelves: Made with AI Shorts (2026-12-03), MVs, then the two Songs
+          shelves (Top Picks, New Songs).
           New Songs was dropped by the 2026-11-26 redesign and restored on
-          2026-12-01 at the product owner's request, under both layouts. */}
+          2026-12-01 at the product owner's request. */}
+      <TrendingShortsSection />
       <NewMVsSection />
       <TopPicksSection
         suspend={activeSongSection === "new-songs"}

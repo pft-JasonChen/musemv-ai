@@ -427,6 +427,7 @@ exports[`C7 — route map (src/app/**/page.tsx) > the URL shapes RD deep-links a
   "/[locale]/agent",
   "/[locale]/creator",
   "/[locale]/explore/mvs",
+  "/[locale]/explore/shorts",
   "/[locale]/explore/songs",
   "/[locale]/faq",
   "/[locale]/history",

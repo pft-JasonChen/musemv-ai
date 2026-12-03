@@ -18,33 +18,39 @@ export type AgentFlowId = "ugc" | "pet" | "bag" | "dance";
 /* ── Launcher ─────────────────────────────────────────────────────────────── */
 
 /** Input-card skills (handoff §1.1; names from the product owner, 2026-11-18,
- *  when "UGC Review" became "UGC Talking Review"), in three groups
- *  (Figma 6096:93403, 2026-11-18): the row shows the group pills, and opening
- *  one shows only its skills until it is closed. Only UGC Talking Review does
+ *  when "UGC Review" became "UGC Talking Review"), in groups (Figma
+ *  6096:93403, 2026-11-18): the row shows the group pills, and opening one
+ *  shows only its skills until it is closed. Only UGC Talking Review does
  *  anything — the other eight are on screen as the planned catalogue and are
  *  deliberately inert. */
-/*  Labels are "type + format" so each says what you get (product owner,
- *  2026-11-18; were "Creative" / "UGC"). `hint` is the prompt's placeholder
- *  while that group is open — it says what the group is for, at the moment of
+/*  TWO groups since 2026-12-03 (CEO, with Home layout A): the old three —
+ *  Creative Clips · UGC Reviews · Product Ads — became AI Shorts' own Creator /
+ *  Marketer split, the one its catalogue and Home's Quick Start row already
+ *  use (with the same two names on its chips). Each label ends in "Shorts" so
+ *  the pill says it is an AI Shorts category, sitting beside the Music Video
+ *  and Song pills. UGC Reviews and Product Ads are both "for your product",
+ *  so they merged into Marketing. `hint` is the prompt's placeholder while
+ *  that group is open — it says what the group is for, at the moment of
  *  choosing. */
 export const SHORTS_SKILL_GROUPS = [
   {
-    id: "creative",
-    label: "Creative Clips",
+    id: "creator",
+    label: "Creator Shorts",
     hint: "Turn your photo into a dance, sport or action scene…",
     skills: ["Dance Video", "Sport Video", "Action Video"],
   },
   {
-    id: "ugc",
-    label: "UGC Reviews",
-    hint: "Have a real person review, demo or unbox your product…",
-    skills: ["UGC Talking Review", "UGC Demo Video", "Unboxing Video"],
-  },
-  {
-    id: "ads",
-    label: "Product Ads",
-    hint: "Describe the polished ad you want for your product…",
-    skills: ["Cinematic Brand Ad", "Product Demo & Solution Ad", "Product Showcase Ad"],
+    id: "marketing",
+    label: "Marketing Shorts",
+    hint: "Have a real person review your product, or make a polished ad for it…",
+    skills: [
+      "UGC Talking Review",
+      "UGC Demo Video",
+      "Unboxing Video",
+      "Cinematic Brand Ad",
+      "Product Demo & Solution Ad",
+      "Product Showcase Ad",
+    ],
   },
 ] as const;
 
@@ -274,6 +280,167 @@ export const HOT_SKILLS: TemplateSection = {
     "beauty-natalie",
   ]).map((s, i) => card(s, i < 2)),
 };
+
+/** The notice a skill without a demo flow shows when "Use this Skill" is
+ *  pressed — names the skills that do start one. Shared by Home's Explore row
+ *  (the Made with AI Shorts rail has its own, `SHORTS_NOT_IN_DEMO`). */
+export const NOT_IN_DEMO = `This skill is not part of the demo. Try ${Array.from(
+  new Set(
+    [HOT_SKILLS, ...TEMPLATE_TABS.flatMap((t) => t.rows)]
+      .flatMap((c) => c.cards)
+      .filter((c) => c.flow)
+      .map((c) => c.label),
+  ),
+).join(" or ")}.`;
+
+/* ── Made with AI Shorts (product owner, 2026-12-03) ──────────────────────────
+   AI Shorts for Home's "Made with AI Shorts" rail and its See all page
+   (`/explore/shorts`) — brand and user work mixed, so the copy never says who
+   made them. Each card's subtitle is the composer skill that made it (one of
+   `SHORTS_SKILL_GROUPS`' nine). PLACEHOLDER: titles, creators and like counts
+   are invented, and each item borrows a sample clip that fits its skill. */
+
+export type ShortsSkillName = (typeof SHORTS_SKILL_GROUPS)[number]["skills"][number];
+
+/** The skills a demo chat exists for — "Use this Skill" starts these; the
+ *  rest show `SHORTS_NOT_IN_DEMO`. Product Showcase Ad runs the handbag demo. */
+const SKILL_FLOW: Partial<Record<ShortsSkillName, AgentFlowId>> = {
+  "Dance Video": "dance",
+  "UGC Talking Review": "ugc",
+  "Product Showcase Ad": "bag",
+};
+
+export const SHORTS_NOT_IN_DEMO = `This skill is not part of the demo. Try ${Object.keys(SKILL_FLOW)
+  .join(", ")
+  .replace(/, ([^,]*)$/, " or $1")}.`;
+
+export interface CommunityShort {
+  id: string;
+  title: string;
+  creator: string;
+  likes: number;
+  badge: "NEW" | null;
+  /** The composer skill it was made with — the card's subtitle. */
+  type: ShortsSkillName;
+  /** Its clip (`poster` / `video`) and, when its skill has a demo, `flow`. */
+  skill: TemplateCard;
+}
+
+const short = (
+  id: string,
+  title: string,
+  creator: string,
+  likes: number,
+  type: ShortsSkillName,
+  clip: string,
+  badge: "NEW" | null = null,
+): CommunityShort => ({
+  id,
+  title,
+  creator,
+  likes,
+  badge,
+  type,
+  skill: { ...card(clip, false), flow: SKILL_FLOW[type] },
+});
+
+export const COMMUNITY_SHORTS: CommunityShort[] = [
+  short("cs-rooftop", "Rooftop Cypher", "BboyKai", 18400, "Dance Video", "breaking", "NEW"),
+  short(
+    "cs-handbag",
+    "My Everyday Tote",
+    "StyleByMia",
+    15200,
+    "Product Showcase Ad",
+    "product-detail-demo",
+  ),
+  short("cs-glam", "5-Minute Glam", "GlamByNat", 13900, "UGC Talking Review", "beauty-natalie"),
+  short(
+    "cs-spirit-blade",
+    "Spirit Blade Awakens",
+    "InkStorm",
+    12700,
+    "Action Video",
+    "fantasy-anime",
+  ),
+  short(
+    "cs-velvet",
+    "Midnight Velvet",
+    "LuxeLab",
+    11300,
+    "Cinematic Brand Ad",
+    "luxe-product-reveal",
+    "NEW",
+  ),
+  short("cs-swan-lake", "Swan Lake at Dusk", "TutuTales", 9800, "Dance Video", "ballet"),
+  short(
+    "cs-glow",
+    "Glow Serum, Day 7",
+    "SkinDiaryJo",
+    9100,
+    "UGC Demo Video",
+    "skin-renewal-effect",
+  ),
+  short(
+    "cs-unbox",
+    "Holiday Bundle Unboxed",
+    "BoxDay",
+    8600,
+    "Unboxing Video",
+    "themed-sale-unbox",
+  ),
+  short(
+    "cs-street-food",
+    "Street Food Night",
+    "HungryKev",
+    7900,
+    "UGC Talking Review",
+    "foodie-kevin",
+  ),
+  short("cs-surf", "Surf Pup", "SaltyPaws", 7400, "Sport Video", "surf-pup-glam"),
+  short(
+    "cs-spotless",
+    "One Tap, Spotless",
+    "CleanCo",
+    6900,
+    "Product Demo & Solution Ad",
+    "product-feature-demo",
+  ),
+  short(
+    "cs-neon-chase",
+    "Neon Alley Chase",
+    "RiftRunner",
+    6200,
+    "Action Video",
+    "supernatural-action",
+  ),
+  short(
+    "cs-first-look",
+    "Honest First Impressions",
+    "RealTalkRay",
+    5800,
+    "UGC Talking Review",
+    "ugc-hand-gesture",
+  ),
+  short(
+    "cs-wrist",
+    "Timeless on the Wrist",
+    "HourHand",
+    5100,
+    "Product Showcase Ad",
+    "product-demo-watch",
+  ),
+  short("cs-pawbeats", "Corgi on the Beat", "BiscuitTheCorgi", 4700, "Dance Video", "pawbeats"),
+  short(
+    "cs-kitchen",
+    "Kitchen Gadget Test",
+    "HomeHackHana",
+    4200,
+    "UGC Demo Video",
+    "home-shopping-demo",
+  ),
+  short("cs-bloom", "Spring in Bloom", "FloraStudio", 3600, "Cinematic Brand Ad", "nature-bloom"),
+];
 
 /* ── /shorts catalogue copy ───────────────────────────────────────────────────
    PLACEHOLDER (product owner, 2026-10-29: "you write it for now, we replace it

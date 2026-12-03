@@ -9,7 +9,6 @@ import { localePath } from "@/lib/i18n/config";
 import { DpIcon } from "@/components/ui/DpIcon";
 import { EnhanceButton } from "@/components/ui/EnhanceButton";
 import { GuideHint } from "@/components/agent/GuideHint";
-import { useHomeLayout } from "@/lib/homeLayout";
 import { DanceStyleSheet } from "@/components/agent/DanceStyleSheet";
 import { LinkSheet } from "@/components/agent/LinkSheet";
 import { PhotoPicker } from "@/components/agent/PhotoPicker";
@@ -49,8 +48,8 @@ import { HERO_PROMPTS } from "@/lib/mv/mock";
  *   a Create that starts the real generation. Its "Use" sets the Song Style
  *   picks and the starter in `songCompose` rather than this file's own state.
  * · Video Shorts is the YCA launcher (handoff §1): skill pills sit under the
- *   input in three groups — Creative, UGC, Product Ads (2026-11-18) — and
- *   `UGC Talking Review` (in UGC) turns the input into its recipe — Model /
+ *   input in two groups — Creator Shorts, Marketing Shorts (2026-12-03; three
+ *   before) — and `UGC Talking Review` (in Marketing) turns the input into its recipe — Model /
  *   Product slots plus "Create a UGC before-and-after video for … featuring …".
  *   Send lights up as soon as the recipe is on, whatever is still missing; the
  *   Agent asks for it in chat. The other eight skills are deliberately inert.
@@ -83,13 +82,12 @@ import { HERO_PROMPTS } from "@/lib/mv/mock";
 type Mode = "mv" | "song" | "shorts";
 export type HomeMode = Mode;
 
-/** What Home opens on before the user has picked anything, per layout (see
- *  `lib/homeLayout`). B, the tab bar: Music Video, not the first tab (home
- *  redesign, 2026-11-26) — CEO feedback was that Home leaned on AI Shorts and
- *  the MV is the flagship; the tab ORDER is unchanged. A, Music Video and Song
- *  as pills: nothing selected (product owner, 2026-11-27) — AI Shorts' own
- *  prompt, with no pill filled. */
-const FIRST_VISIT_MODE: Record<"A" | "B", Mode> = { A: "shorts", B: "mv" };
+/** What Home opens on before the user has picked anything: nothing selected
+ *  — AI Shorts' own prompt, with no pill filled (product owner, 2026-11-27).
+ *  Music Video and Song are pills in the skills row under the card, beside
+ *  the AI Shorts groups; the tab bar that used to sit above the card is gone
+ *  (CEO chose this layout, "A", over the tab bar, 2026-12-03). */
+const FIRST_VISIT_MODE: Mode = "shorts";
 
 /**
  * The Home composer tab last picked, for the lifetime of the document
@@ -105,20 +103,18 @@ const rememberMode = (m: Mode) => {
 };
 type Product = { type: "photo" } | { type: "url"; url: string } | null;
 
-const MODES: { id: Mode; label: string; icon: string; placeholder: string; href?: string }[] = [
+const MODES: { id: Mode; label: string; placeholder: string; href?: string }[] = [
   // AI Shorts first (product owner, 2026-10-30).
-  { id: "shorts", label: "AI Shorts", icon: "ic_video_shorts", placeholder: SHORTS_PLACEHOLDER },
+  { id: "shorts", label: "AI Shorts", placeholder: SHORTS_PLACEHOLDER },
   {
     id: "mv",
     label: "Music Video",
-    icon: "ic_video_ai",
     placeholder: "Describe the mood, story, characters, or visuals you want for your MV...",
     href: "/mv/room",
   },
   {
     id: "song",
     label: "Song",
-    icon: "ic_song_ai",
     placeholder: "Describe your lyrics or song idea here...",
     href: "/song/create",
   },
@@ -140,16 +136,9 @@ export function AgentComposer({
   const { requireLogin } = useAuth();
   // Home resumes the tab the user left it on (see `rememberedMode`); /shorts
   // only ever does AI Shorts.
-  // Layout A (pills) or B (tab bar) — see `lib/homeLayout`.
-  const layout = useHomeLayout();
-  const PILL_MODES = layout === "A";
-  // The mode the user picked; null until they do. Until then Home follows the
-  // layout's own default (A: nothing selected; B: Music Video), including when
-  // the layout is switched — derived, not copied into state, so a stored B is
-  // picked up after hydration without a mismatch. The server and the first
-  // client render are layout A.
+  // The mode the user picked; null until they do, when Home is on AI Shorts.
   const [picked, setPicked] = useState<Mode | null>(() => (solo ? "shorts" : rememberedMode));
-  const mode: Mode = picked ?? FIRST_VISIT_MODE[layout];
+  const mode: Mode = picked ?? FIRST_VISIT_MODE;
   const setMode = (m: Mode) => {
     if (m === mode) return;
     if (!solo) rememberMode(m);
@@ -182,7 +171,6 @@ export function AgentComposer({
   });
   const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const modesRef = useEdgeFade<HTMLDivElement>();
   const skillsRef = useEdgeFade<HTMLDivElement>();
 
   // The card's height follows its content — a tab with a song slot, a photo
@@ -241,9 +229,6 @@ export function AgentComposer({
   }, []);
 
   const current = MODES.find((m) => m.id === mode)!;
-  // The skills row is open on the AI Shorts tab — and on every tab when Music
-  // Video and Song are pills in it.
-  const skillsOpen = solo || PILL_MODES || mode === "shorts";
 
   // Music Video inspiration (2026-10-28): a style's "Use Style" loads it into
   // the prompt and brings the composer back into view, instead of leaving Home.
@@ -346,31 +331,6 @@ export function AgentComposer({
   /** A pill clicked while partly under the row's faded edge scrolls fully into view. */
   const revealSkill = (el: HTMLElement) => revealInRow(el, skillsRef.current);
 
-  // The NEW badge is centred over the AI Shorts tab (product owner, 2026-11-30). The
-  // tab's centre depends on the bar's width and scroll, so it is measured, not
-  // guessed in CSS; it writes `left` straight onto the element (no state to sync).
-  const newRef = useRef<HTMLSpanElement>(null);
-  const showNew = !solo && !PILL_MODES;
-  useEffect(() => {
-    const bar = modesRef.current;
-    const badge = newRef.current;
-    const tab = bar?.querySelector<HTMLElement>('[role="tab"]');
-    const wrap = bar?.parentElement;
-    if (!showNew || !bar || !badge || !tab || !wrap) return;
-    const place = () => {
-      const t = tab.getBoundingClientRect();
-      badge.style.left = `${t.left + t.width / 2 - wrap.getBoundingClientRect().left}px`;
-    };
-    place();
-    bar.addEventListener("scroll", place, { passive: true });
-    const ro = new ResizeObserver(place);
-    ro.observe(bar);
-    return () => {
-      bar.removeEventListener("scroll", place);
-      ro.disconnect();
-    };
-  }, [showNew, modesRef]);
-
   // AI Shorts sends a UGC Talking Review recipe, or — since 2026-10-30 — a free
   // prompt, which opens the Agent on it (`fromPrompt` in flows.ts). Dance
   // Video's recipe opens its own script (`dance`, 2026-11-18) with what its
@@ -469,43 +429,6 @@ export function AgentComposer({
               </span>
             </span>
           </h1>
-        )}
-
-        {!solo && !PILL_MODES && (
-          <div className="agent-composer__modes-wrap">
-            {/* "NEW" over the AI Shorts tab, as on its Sidebar item — always shown, selected
-              or not (product owner, 2026-11-30). It lives OUTSIDE the scrolling bar,
-              whose overflow would clip a badge poking over its top edge. */}
-            {showNew && (
-              <span
-                ref={newRef}
-                className="sidebar__nav-badge agent-composer__new"
-                aria-hidden="true"
-              >
-                NEW
-              </span>
-            )}
-            <div
-              ref={modesRef}
-              className="agent-composer__modes edge-fade"
-              role="tablist"
-              aria-label="Create"
-            >
-              {MODES.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === m.id}
-                  className={`agent-composer__mode${mode === m.id ? " agent-composer__mode--on" : ""}`}
-                  onClick={() => setMode(m.id)}
-                >
-                  <DpIcon name={m.icon} className="agent-composer__mode-icon" />
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
         )}
 
         <div
@@ -702,10 +625,7 @@ export function AgentComposer({
           )}
         </div>
 
-        {/* Collapses, not unmounts, off the AI Shorts tab so the composer's height
-            animates (see the card animation above). `inert` keeps the hidden
-            pills out of the tab order and the accessibility tree. */}
-        <div className="agent-composer__skills-collapse" data-open={skillsOpen} inert={!skillsOpen}>
+        <div className="agent-composer__skills-collapse">
           <div className="agent-composer__skills-clip">
             <div
               ref={skillsRef}
@@ -718,7 +638,6 @@ export function AgentComposer({
                   bar, puts the composer back on AI Shorts. Like the groups, they
                   step aside while a group is open. */}
               {!solo &&
-                PILL_MODES &&
                 !skillGroup &&
                 MODES.filter((m) => m.id !== "shorts").map((m) => (
                   <button
@@ -732,8 +651,9 @@ export function AgentComposer({
                     {m.label}
                   </button>
                 ))}
-              {/* Three group pills (Figma 6096:93403, 2026-11-18). Opening one
-                hides the other two and lists its skills after it; the open
+              {/* Two group pills, Creator / Marketing Shorts (CEO, 2026-12-03;
+                three until then, Figma 6096:93403). Opening one hides the
+                other and lists its skills after it; the open
                 pill wears the MV gradient as a border and an ✕, and a second
                 click closes it. Same button either way, so focus stays put. */}
               {SHORTS_SKILL_GROUPS.map((g) =>
@@ -768,7 +688,7 @@ export function AgentComposer({
                             key={name}
                             type="button"
                             data-skill={`skill:${name}`}
-                            className={`agent-composer__skill${kind && recipe === kind ? " agent-composer__skill--on" : ""}`}
+                            className={`agent-composer__skill agent-composer__skill--sub${kind && recipe === kind ? " agent-composer__skill--on" : ""}`}
                             aria-pressed={kind ? recipe === kind : undefined}
                             onClick={(e) => {
                               revealSkill(e.currentTarget);

@@ -12,6 +12,7 @@ import { useEdgeFade } from "@/components/agent/useEdgeFade";
 import { revealInRow } from "@/lib/revealInRow";
 import {
   HOT_SKILLS,
+  NOT_IN_DEMO,
   TEMPLATE_TABS,
   type AgentFlowId,
   type TemplateCard,
@@ -27,10 +28,14 @@ import { RailFrame } from "./ShortsTemplates";
  * It no longer follows the composer's tab.
  *
  * TWO LEVELS OF CHIPS (design critique, 2026-11-27). Level 1 names what you
- * get: Featured · Music Video · Creator Video · Marketing Video — AI Shorts'
- * two groups (the Creator / Marketer split its catalogue already has) named
- * like "Music Video" (product owner, 2026-11-27). Level 2 — that group's own
- * categories, "All" first — shows only under Creator Video / Marketing Video.
+ * get: Featured · Music Video · Creator Shorts · Marketing Shorts (product
+ * owner, 2026-12-03; were "… Video") — the same names as the composer's
+ * pills, so a group is called one thing in both places. "… Templates" /
+ * "… Skills" suffixes were tried the same day and dropped as too long; each
+ * card's product icon already says which kind it is. Featured stays as the
+ * default: it is the only cross-product chip. The two Shorts chips are AI Shorts' two groups (the
+ * Creator / Marketer split its catalogue already has). Level 2 — that group's own
+ * categories, "All" first — shows only under the two Shorts chips.
  * A single flat row had 12 of its 14 chips from one product and mixed products
  * with categories. "Featured" is the cross-product mix (Music Video styles +
  * the Hot skills), so there is no "Hot" chip and no "All" at level 1.
@@ -51,8 +56,8 @@ type Product = "featured" | "mv" | "creator" | "marketing";
 const PRODUCTS: { id: Product; label: string }[] = [
   { id: "featured", label: "Featured" },
   { id: "mv", label: "Music Video" },
-  { id: "creator", label: "Creator Video" },
-  { id: "marketing", label: "Marketing Video" },
+  { id: "creator", label: "Creator Shorts" },
+  { id: "marketing", label: "Marketing Shorts" },
 ];
 /** AI Shorts' two groups and their categories, as `/shorts` lists them. */
 const GROUP_ROWS = {
@@ -61,23 +66,12 @@ const GROUP_ROWS = {
 };
 const isGroup = (p: Product): p is "creator" | "marketing" => p === "creator" || p === "marketing";
 const ALL = "all";
-/** Every card's category lookup and the live-demo list read the whole catalogue. */
-const CATEGORIES = [HOT_SKILLS, ...TEMPLATE_TABS.flatMap((t) => t.rows)];
 /** A skill's own category — what its card's subtitle says ("Drama", "Luxury
  *  Ads", …). `Hot` is a pick list, so it is skipped. */
 const CATEGORY_OF = new Map(
   TEMPLATE_TABS.flatMap((t) => t.rows).flatMap((r) => r.cards.map((c) => [c.slug, r.title])),
 );
 
-/** The skills that start a demo today, by name — for the tester notice below. */
-const LIVE_SKILLS = Array.from(
-  new Set(
-    CATEGORIES.flatMap((c) => c.cards)
-      .filter((c) => c.flow)
-      .map((c) => c.label),
-  ),
-);
-const NOT_IN_DEMO = `This skill is not part of the demo. Try ${LIVE_SKILLS.join(" or ")}.`;
 
 type Tile =
   | { kind: "mv"; key: string; card: HeroCard; mood: string }
@@ -156,8 +150,8 @@ export function ExploreRow({
   return (
     <section className="shorts-tpl home-explore">
       <SectionHeader
-        title="Explore Music Video Templates & AI Shorts Skills"
-        mobileTitle="MV Templates & Shorts Skills"
+        title="Quick Start"
+        mobileTitle="Quick Start"
         seeAllHref={isGroup(product) ? "/shorts" : undefined}
       />
       <div

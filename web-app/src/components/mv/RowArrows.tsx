@@ -16,7 +16,16 @@ import { IconButton } from "@/components/ui/IconButton";
  * mask. Shown on hover, like Home's rails; hidden on touch-only devices, where
  * the row is swiped (designer-overrides.css).
  */
-export function RowArrows({ rowRef }: { rowRef: RefObject<HTMLElement | null> }) {
+export function RowArrows({
+  rowRef,
+  prevClass = "mv-create__row-prev",
+  nextClass = "mv-create__row-next",
+}: {
+  rowRef: RefObject<HTMLElement | null>;
+  /** Wrapper classes — another block's own arrow skin (e.g. Home's `.new-mvs__previous`). */
+  prevClass?: string;
+  nextClass?: string;
+}) {
   const [edges, setEdges] = useState({ back: false, forward: false });
 
   useEffect(() => {
@@ -61,7 +70,7 @@ export function RowArrows({ rowRef }: { rowRef: RefObject<HTMLElement | null> })
   return (
     <>
       {edges.back && (
-        <div className="mv-create__row-prev">
+        <div className={prevClass}>
           <IconButton
             size="large"
             variant="ghost"
@@ -72,7 +81,7 @@ export function RowArrows({ rowRef }: { rowRef: RefObject<HTMLElement | null> })
         </div>
       )}
       {edges.forward && (
-        <div className="mv-create__row-next">
+        <div className={nextClass}>
           <IconButton
             size="large"
             variant="ghost"

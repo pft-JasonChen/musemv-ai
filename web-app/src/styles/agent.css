@@ -281,121 +281,6 @@
   }
 }
 
-/* Equal-width tabs (product owner, 2026-10-30), 136px at least: the pill sizes
-   to its content, so the `1fr` columns all resolve to the widest label.
-   Figma 5559:194908 "Tab Bar" drew 32px tabs with 12px labels; CEO feedback
-   (2026-11-18) asked for a more prominent switch, so 40px tabs, 14px labels
-   and 18px icons — the bar 50px tall instead of 42. */
-/* Holds the tab bar and the NEW badge over its first tab. The bar scrolls
-   (`overflow-x: auto`), which would clip a badge sitting on its top edge, so the
-   badge is the wrapper's, not the bar's. */
-.agent-composer__modes-wrap {
-  position: relative;
-  align-self: center;
-  max-width: 100%;
-  display: flex;
-}
-
-.agent-composer__new {
-  position: absolute;
-  z-index: 1;
-  top: -5px;
-  /* `left` is the AI Shorts tab's centre, set by AgentComposer (it depends on the
-     bar's width and scroll); the badge centres itself on that point. */
-  left: 0;
-  transform: translateX(-50%);
-  pointer-events: none;
-  /* The sidebar pill's own blur is only 2px, which barely shows over a badge this
-     small; this one straddles the bar and the hero behind it, so it is stated here
-     and stronger (product owner, 2026-11-30). Both properties, as everywhere. */
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-}
-
-.agent-composer__modes {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(136px, 1fr);
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--white-15);
-  background: var(--black-40);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.agent-composer__mode {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  white-space: nowrap;
-  height: 40px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--white-80);
-  font-family: var(--font-family-primary);
-  font-size: var(--font-body-m);
-  font-weight: var(--font-weight-semibold);
-  line-height: 18px;
-  letter-spacing: -0.14px;
-  cursor: pointer;
-}
-
-/* Selected: white fill, near-black icon + label — the Upgrade button's own
-   pairing (UpgradeButton.css), so the two white pills read as one family.
-   The icon is a mask painted with currentColor, so it follows the label. */
-.agent-composer__mode--on {
-  background: var(--neutral-dark-100);
-  color: var(--neutral-dark-04);
-}
-
-.agent-composer__mode-icon {
-  width: 18px;
-  height: 18px;
-  background-color: currentColor;
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
-}
-
-@media (max-width: 767px) {
-  /* Phones use the desktop look (product owner, 2026-10-30): one bordered dark
-     pill holding the tabs, the selected one white — only smaller. It spans the
-     column, as wide as the input card below, split in three equal tabs. `1fr`
-     keeps its content minimum, so at 320px, too narrow for three equal tabs,
-     "Music Video" keeps its one line and the other two share the rest. */
-  /* Figma 5582:200917 "Bar/Segment Control": centred, equal tabs at least
-     80px wide (they grow together if a label needs more), 2px inside,
-     27px tall with 11px labels and no icons. No gap between tabs (product
-     owner, 2026-11-02): the tabs take Figma's 4px gaps instead, so the bar
-     keeps its width and each tab is ~83px. CEO feedback (2026-11-18): a
-     little bigger — 88px x 32px tabs (wider where a label needs it), 12px
-     labels; three still fit at 320, even beside a desktop scrollbar. */
-  .agent-composer__modes {
-    align-self: center;
-    grid-auto-columns: minmax(88px, 1fr);
-    gap: 0;
-    padding: 2px;
-  }
-  .agent-composer__mode {
-    height: 32px;
-    padding: 0 4px;
-    font-size: var(--font-label-s);
-    line-height: 15px;
-    letter-spacing: -0.12px;
-  }
-  .agent-composer__mode-icon {
-    display: none;
-  }
-}
-
 .agent-composer__card {
   position: relative;
   width: 100%;
@@ -639,6 +524,59 @@
   }
 }
 
+/* An open group's skills (product owner, 2026-12-03: "sub buttons visually a
+   little different"): Figma's Skill Pill in its Hover look (Agent Input/Skill
+   Pill, 6453:92782) — a `white-15` fill under a `white-15` stroke, which is
+   what makes the edge read a shade lighter than the fill. The group pill is
+   dark glass, so the two levels part by fill. The label stays full white for
+   legibility — a dimmed label and a purple tint were tried first and read
+   poorly, and the product owner turned down a divider. A picked skill still
+   wears the MV gradient (`--on`, below). */
+.agent-composer__skill--sub {
+  border-color: var(--white-15);
+  background: var(--white-15);
+}
+
+/* Hover and press for every pill in the row (product owner, 2026-12-03).
+   The glass pill's hover is Figma's Hover state (6453:92782: `white-15`
+   fill and stroke; the open group keeps its purple stroke). A sub-skill —
+   already that look at rest — steps up to a stronger fill and stroke, a
+   picked one to a brighter gradient. Press goes one step further; the 0.97
+   squeeze is globals.css' own. Hover only where there is a pointer, so a tap
+   on a phone doesn't leave it stuck on. */
+@media (hover: hover) {
+  .agent-composer__skill:not(.agent-composer__skill--on):not(.agent-composer__skill--sub):hover {
+    background: var(--white-15);
+  }
+
+  .agent-composer__skill:not(.agent-composer__skill--on):not(.agent-composer__skill--sub):not(
+      .agent-composer__skill--open
+    ):hover {
+    border-color: var(--white-15);
+  }
+
+  .agent-composer__skill--sub:not(.agent-composer__skill--on):hover {
+    background: color-mix(in srgb, #fff 24%, transparent);
+    border-color: var(--white-40);
+  }
+
+  .agent-composer__skill--on:hover {
+    filter: brightness(1.1);
+  }
+}
+
+.agent-composer__skill:not(.agent-composer__skill--on):not(.agent-composer__skill--sub):active {
+  background: color-mix(in srgb, #fff 24%, transparent);
+}
+
+.agent-composer__skill--sub:not(.agent-composer__skill--on):active {
+  background: color-mix(in srgb, #fff 32%, transparent);
+}
+
+.agent-composer__skill--on:active {
+  filter: brightness(0.9);
+}
+
 /* `border-box`: the 1px border stays (transparent) so the chip keeps its size,
    and a gradient sized to the padding box would REPEAT under it — a sliver of
    blue at the left edge and pink at the right. Sized to the border box, the
@@ -669,9 +607,9 @@
   .home-page > .new-songs {
     margin-top: -4px;
   }
-  /* 8px sides (was 10): the three group pills — "Creative Clips · UGC
-     Reviews · Product Ads" since 2026-11-18 — still fit side by side at
-     320px with room to spare. */
+  /* 8px sides (was 10): the group pills — Music Video · Song · Creator
+     Shorts · Marketing Shorts since 2026-12-03 — in one row that scrolls
+     sideways when it runs out of room. */
   .agent-composer__skill {
     height: 28px;
     padding: 0 8px;
@@ -4613,26 +4551,15 @@ a.shorts-recent__item {
   }
 }
 
-/* Composer height changes (a tab switch, a photo, Custom ↔ Simple) animate
-   instead of jumping (AgentComposer measures the card and runs the animation).
-   The AI Shorts skills row is part of that height: it collapses, rather than
-   unmounting, when another tab is open. `overflow-y: clip` keeps the row's
-   phone bleed to the screen edges, which `hidden` would cut off. */
+/* The skills row under the card: Music Video · Song · the AI Shorts groups.
+   `overflow-y: clip` keeps the row's phone bleed to the screen edges, which
+   `hidden` would cut off. (It collapsed off the AI Shorts tab while Home had a
+   tab bar — layout B, removed 2026-12-03 — hence the wrapper.) */
 .agent-composer__skills-collapse {
   display: grid;
   grid-template-rows: 1fr;
   width: 100%;
   margin-top: -8px;
-  transition:
-    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    margin-top 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 200ms ease;
-}
-
-.agent-composer__skills-collapse[data-open="false"] {
-  grid-template-rows: 0fr;
-  margin-top: -16px;
-  opacity: 0;
 }
 
 .agent-composer__skills-clip {
@@ -4645,78 +4572,125 @@ a.shorts-recent__item {
   margin-top: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .agent-composer__skills-collapse {
-    transition: none;
-  }
-}
-
 /* Phones: the section's gap is 10px and the row has no negative top margin. */
 @media (max-width: 767px) {
   .agent-composer__skills-collapse {
     margin-top: 0;
   }
-
-  .agent-composer__skills-collapse[data-open="false"] {
-    margin-top: -10px;
-  }
 }
 
-/* ── Home layout A/B switch (`HomeLayoutToggle`), 2026-11-27 ─────────────────
-   Temporary, for UX testing: a small segmented control fixed top-left, on the navbar row.
-   Below the dialogs (z-index) and clear of the phone tab bar. */
-.home-layout-toggle {
-  position: fixed;
-  /* Top-left of the page, on the navbar's row, just past the sidebar (240px, or
-     76px collapsed) — the credit / Upgrade buttons are at the other end. */
-  left: 256px;
-  top: 22px;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(24, 24, 27, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+/* ── Made with AI Shorts (TrendingShortsSection, 2026-12-03) ─────────────────
+   The `.new-mvs` rail with buttons for cards (a Short opens a preview, not a
+   page): strip the button chrome so the card reads exactly like a Trending MV. */
+.new-mvs--shorts .new-mvs__item {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.home-layout-toggle__label {
-  padding: 0 8px 0 10px;
-  font-size: 11px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.72);
+/* `/explore/shorts` (ShortsExplore, 2026-12-03): one 3:4 card size, so a plain
+   auto-fill grid — five across at 1440, two on phones. The full-card
+   button opens the preview; the creator link stays clickable above it. */
+.shorts-explore__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 20px;
 }
 
-.home-layout-toggle__opt {
-  min-width: 32px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: transparent;
+.shorts-explore__item {
+  position: relative;
+  min-width: 0;
 }
 
-.home-layout-toggle__opt--on {
-  background: #fff;
-  color: #09090b;
+.shorts-explore__open {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  cursor: pointer;
 }
 
-body:has(.sidebar--collapsed) .home-layout-toggle {
-  left: 92px;
+.shorts-explore__item .card__user-link {
+  position: relative;
+  z-index: 2;
 }
 
-/* Phones have no sidebar and the top row is the app header: sit above the tab bar. */
+.shorts-explore__item:hover .card__title {
+  text-decoration: underline;
+}
+
+/* Phones: `.mv-detail__mobile-grid` (on the same element) brings the MV
+   grid's card type. The columns are restated (the auto-fill above would win
+   and leave one 180px column), and the row gap matches the MV grid's
+   columns, which are 14px apart vertically. */
 @media (max-width: 767px) {
-  .home-layout-toggle,
-  body:has(.sidebar--collapsed) .home-layout-toggle {
-    left: 16px;
-    top: auto;
-    bottom: 84px;
+  .shorts-explore__grid.mv-detail__mobile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
   }
+}
+
+/* `/explore/shorts`' skill filter (2026-12-03): DP's pill `Tabs`, wrapping on
+   desktop like `/explore/songs`' genres; on phones ten long labels would wrap
+   into four rows, so it becomes one swiped row with faded edges. */
+@media (max-width: 767px) {
+  .shorts-explore__tabs {
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .shorts-explore__tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shorts-explore__tabs .tabs {
+    flex-wrap: nowrap;
+    width: max-content;
+  }
+}
+
+/* `/explore/shorts`' title + tab bar as one sticky heading (2026-12-03), the
+   `/explore/songs` treatment: `top` is the measured top bar (inline), the
+   opaque page background hides the cards scrolling under it, and z-index 5
+   clears the cards while staying under `.detail-navbar`'s 20. Same spacing
+   as the songs heading: 16px title-to-tabs, and a 16px opaque strip under the
+   tabs, so the grid starts 16 + the section's gap below them. */
+.shorts-explore__heading {
+  position: sticky;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: -16px;
+  background: var(--color-bg-primary);
+}
+
+@media (max-width: 767px) {
+  .shorts-explore__heading {
+    gap: 12px;
+    padding-bottom: 10px;
+    margin-bottom: -10px;
+  }
+}
+
+/* Behind `/explore/shorts`' transparent-fading navbar (z-index 20) and above
+   the scrolling grid — `.song-detail-page__navbar-mask`'s rule. Fixed, so it
+   takes no space in the flow. */
+.shorts-explore__navbar-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: var(--color-bg-primary);
 }

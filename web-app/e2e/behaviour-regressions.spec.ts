@@ -4021,7 +4021,7 @@ test("landing page: the Agent composer leads, and the hero is the Music Video ta
     await expect(page.locator(".shorts-tpl")).toBeVisible();
     await expect(page.locator(".hero-banner-v3")).toHaveCount(0);
 
-    await page.getByRole("tab", { name: "Music Video" }).click();
+    await page.locator(".agent-composer__skills").getByRole("button", { name: "Music Video", exact: true }).click();
     await expect(page.locator(".hero-banner-v3--compact")).toBeVisible();
     await expect(page.locator(".shorts-tpl")).toHaveCount(0);
   }
@@ -4036,7 +4036,7 @@ test("video-agent-home: Use loads the hero card into the Music Video prompt", as
   // themselves is never overwritten.
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Music Video" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Music Video", exact: true }).click();
   const prompt = page.locator(".agent-composer__input");
   await expect(page.locator(".agent-mv__templates-label")).toHaveText("Templates");
   await page.getByRole("button", { name: "Use Template", exact: true }).nth(1).click();
@@ -4058,7 +4058,7 @@ test("video-agent-home: an applied style's ✕ removes it, and the prompt only i
   // wrote — never text the user changed — and hands focus back to the chip.
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Music Video" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Music Video", exact: true }).click();
   const prompt = page.locator(".agent-composer__input");
   const label = page.locator(".agent-mv__templates-label");
   const useStyle = () => page.getByRole("button", { name: "Use Template", exact: true }).nth(1).click();
@@ -4079,7 +4079,7 @@ test("video-agent-home: an applied style's ✕ removes it, and the prompt only i
   await expect(prompt).toHaveValue(/ With rain\.$/);
 
   await prompt.fill("");
-  await page.getByRole("tab", { name: "Song" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Song", exact: true }).click();
   await useStyle();
   await page.getByRole("button", { name: "Remove song style" }).click();
   await expect(page.locator(".agent-song__style-label")).toHaveText("Song Style");
@@ -4094,7 +4094,7 @@ test("video-agent-home: the Song tab has its own inspiration strip, and each tab
   // instead of navigating. A style picked on one tab must not leak into the other.
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Song" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Song", exact: true }).click();
   const strip = page.locator(".hero-banner-v3--compact");
   await expect(strip).toBeVisible();
   await expect(strip.locator("a")).toHaveCount(0);
@@ -4107,9 +4107,9 @@ test("video-agent-home: the Song tab has its own inspiration strip, and each tab
   await expect(page.locator(".agent-song__input")).toHaveValue(/ song inspired by “.+”\.$/);
   await expect(songStyle).not.toHaveText("Song Style");
 
-  await page.getByRole("tab", { name: "Music Video" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Music Video", exact: true }).click();
   await expect(page.locator(".agent-composer__style")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Song" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Song", exact: true }).click();
   await expect(songStyle).not.toHaveText("Song Style");
 });
 
@@ -4122,7 +4122,7 @@ test("video-agent-home: the MV tab — Song slot → Choose Song → Trim, Templ
   await page.addInitScript(() => localStorage.setItem("muse_auth", "1"));
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Music Video" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Music Video", exact: true }).click();
   const card = page.locator(".agent-composer__card");
   await expect(card.getByRole("button", { name: "Add photo" })).toHaveCount(0);
   const create = card.getByRole("button", { name: "Create", exact: true });
@@ -4174,7 +4174,7 @@ test("video-agent-home: the Song tab — Song Style sheet, Idea → Enhance, Cre
   await page.addInitScript(() => localStorage.setItem("muse_auth", "1"));
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Song" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Song", exact: true }).click();
   const card = page.locator(".agent-composer__card");
   await expect(card.getByRole("button", { name: "Add photo" })).toHaveCount(0);
   await expect(card.getByRole("tab", { name: "Custom" })).toHaveAttribute("aria-selected", "true");
@@ -4228,20 +4228,20 @@ test("video-agent-home: the AI Shorts tab — Idea writes a prompt, Enhance rewr
   await card.getByRole("button", { name: "Enhance" }).click();
   await expect(prompt).not.toHaveValue(idea);
 
-  // The skills sit in three groups (Figma 6096:93403, 2026-11-18): only the
-  // group pills show until one is opened, which hides the other two and lists
+  // The skills sit in two groups (CEO, 2026-12-03; three until then): only
+  // the group pills show until one is opened, which hides the other and lists
   // its skills; a second click closes it.
   const skills = page.getByLabel("AI Shorts skills");
-  await expect(skills.getByRole("button")).toHaveText(["Creative Clips", "UGC Reviews", "Product Ads"]);
-  await skills.getByRole("button", { name: "Creative Clips" }).click();
-  await expect(skills.getByRole("button")).toHaveText(["Creative Clips", "Dance Video", "Sport Video", "Action Video"]);
+  await expect(skills.getByRole("button")).toHaveText(["Creator Shorts", "Marketing Shorts"]);
+  await skills.getByRole("button", { name: "Creator Shorts" }).click();
+  await expect(skills.getByRole("button")).toHaveText(["Creator Shorts", "Dance Video", "Sport Video", "Action Video"]);
   // The open group says what it is for in the prompt (2026-11-18).
   await expect(prompt).toHaveAttribute("placeholder", /dance, sport or action scene/);
-  await skills.getByRole("button", { name: "Creative Clips" }).click();
-  await expect(skills.getByRole("button")).toHaveText(["Creative Clips", "UGC Reviews", "Product Ads"]);
-  await skills.getByRole("button", { name: "UGC Reviews" }).click();
-  await expect(skills.getByRole("button", { name: "UGC Reviews" })).toHaveAttribute("aria-expanded", "true");
-  await expect(skills.getByRole("button", { name: "Product Ads" })).toHaveCount(0);
+  await skills.getByRole("button", { name: "Creator Shorts" }).click();
+  await expect(skills.getByRole("button")).toHaveText(["Creator Shorts", "Marketing Shorts"]);
+  await skills.getByRole("button", { name: "Marketing Shorts" }).click();
+  await expect(skills.getByRole("button", { name: "Marketing Shorts" })).toHaveAttribute("aria-expanded", "true");
+  await expect(skills.getByRole("button", { name: "Creator Shorts" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "UGC Talking Review" }).click();
   await expect(card.getByRole("button", { name: "Add photo" })).toBeVisible();
@@ -4268,7 +4268,7 @@ test("landing page: the composer's Create requires login", async ({ page }) => {
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    await page.getByRole("tab", { name: "Music Video" }).click();
+    await page.locator(".agent-composer__skills").getByRole("button", { name: "Music Video", exact: true }).click();
     // MV's Create waits for a song or a prompt (MvInput, 2026-10-30).
     await page.getByRole("textbox", { name: "Describe your MV" }).fill("A night drive");
     await page.locator(".agent-composer").getByRole("button", { name: "Create", exact: true }).click();
@@ -4276,8 +4276,8 @@ test("landing page: the composer's Create requires login", async ({ page }) => {
     await expect(page).not.toHaveURL(/\/mv\/room/);
 
     await page.goto("/");
-    await page.getByRole("tab", { name: "AI Shorts" }).click();
-    await page.getByRole("button", { name: "UGC Reviews" }).click();
+    // AI Shorts is what Home opens on: no pill to press (layout A, 2026-12-03).
+    await page.getByRole("button", { name: "Marketing Shorts" }).click();
     await page.getByRole("button", { name: "UGC Talking Review" }).click();
     await page.locator(".agent-composer").getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByRole("dialog", { name: /sign in/i })).toBeVisible();
@@ -5626,7 +5626,7 @@ test("video-agent-home: Dance Video loads its recipe — a Character photo and a
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
   const skills = page.getByLabel("AI Shorts skills");
-  await skills.getByRole("button", { name: "Creative Clips" }).click();
+  await skills.getByRole("button", { name: "Creator Shorts" }).click();
   await skills.getByRole("button", { name: "Dance Video" }).click();
   await expect(skills.getByRole("button", { name: "Dance Video" })).toHaveAttribute("aria-pressed", "true");
   const prompt = page.locator(".agent-recipe__text");
@@ -5670,7 +5670,7 @@ test("video-agent-home: Dance Video's Create opens the Agent's dance script — 
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
   const skills = page.getByLabel("AI Shorts skills");
-  await skills.getByRole("button", { name: "Creative Clips" }).click();
+  await skills.getByRole("button", { name: "Creator Shorts" }).click();
   await skills.getByRole("button", { name: "Dance Video" }).click();
   const prompt = page.locator(".agent-recipe__text");
   await prompt.getByRole("button", { name: "Dance Style" }).click();
@@ -5694,8 +5694,8 @@ test("video-agent-home: UGC Talking Review → Product URL → Create opens the 
   await page.addInitScript(() => localStorage.setItem("muse_auth", "1"));
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "AI Shorts" }).click();
-  await page.getByRole("button", { name: "UGC Reviews" }).click();
+  // AI Shorts is what Home opens on: no pill to press (layout A, 2026-12-03).
+  await page.getByRole("button", { name: "Marketing Shorts" }).click();
   await page.getByRole("button", { name: "UGC Talking Review" }).click();
   await page.getByRole("button", { name: "Product URL", exact: true }).click();
   await page.getByRole("dialog", { name: "Product URL" }).getByRole("button", { name: "Send" }).click();
@@ -5768,7 +5768,7 @@ test("video-agent-home: a Song inspiration cover's ▶ plays the song in Home's 
   // (`songPreviewBus`); the prompt is left alone.
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Song" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Song", exact: true }).click();
   const play = page.locator(".hero-banner-v3--square button.hero-banner-v3__play").nth(5);
   const label = (await play.getAttribute("aria-label"))!;
   const song = label.replace(/^Play “|”$/g, "");
@@ -5859,7 +5859,7 @@ test("video-agent-home: the Sidebar's AI Shorts opens /shorts — composer witho
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "AI Shorts" }).click();
   await expect(page).toHaveURL(/\/shorts$/);
   await expect(page.getByRole("heading", { level: 1, name: "AI Shorts Agent" })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Music Video" })).toHaveCount(0);
+  await expect(page.locator(".agent-composer__skills").getByRole("button", { name: "Music Video", exact: true })).toHaveCount(0);
   await expect(page.locator(".shorts-recent__item")).toHaveCount(2);
   await expect(page.getByRole("link", { name: "View all in History" })).toHaveAttribute(
     "href",
@@ -5899,7 +5899,7 @@ test("video-agent-home: a click anywhere on an MV inspiration card previews it, 
   // hover CTA, applies it — and it stays on Home. Phones have no hover CTA.
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Music Video" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Music Video", exact: true }).click();
   const strip = page.locator(".hero-banner-v3--compact");
   // The strip plays silent and has no sound button; sound is the dialog's.
   await expect(strip.locator(".hero-banner-v3__card")).not.toHaveCount(0);
@@ -5924,6 +5924,6 @@ test("video-agent-home: a click anywhere on an MV inspiration card previews it, 
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  await page.getByRole("tab", { name: "Music Video" }).click();
+  await page.locator(".agent-composer__skills").getByRole("button", { name: "Music Video", exact: true }).click();
   await expect(strip.locator(".hover-cta").first()).toBeHidden();
 });
