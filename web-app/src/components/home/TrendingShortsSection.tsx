@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { COMMUNITY_SHORTS } from "@/lib/agent/content";
 import { useDemoFlag } from "@/components/demo/useDemo";
 import { FeedEmpty } from "@/components/community/FeedEmpty";
@@ -7,21 +8,24 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Card } from "@/components/ui/Card";
 import { useEdgeFade } from "@/components/agent/useEdgeFade";
 import { RowArrows } from "@/components/mv/RowArrows";
-import { useShortPreview } from "@/components/shorts/useShortPreview";
+import { shortHref } from "@/components/shorts/ShortsGrid";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { localePath } from "@/lib/i18n/config";
 
 /**
  * Home's "Made with AI Shorts" rail (product owner, 2026-12-03): brand and
  * user AI Shorts mixed — so the title names the tool, not who made them —
  * above Trending Music Videos. Each card's subtitle is the skill that made it.
- * See all → `/explore/shorts`, like the MV and Song rails. Dressed as `NewMVsSection` — the same `.new-mvs`
- * block, card and 46px hover arrows — so the two rails read as one family;
- * `--shorts` only resets the card, which is a button here: a Short has no
- * `/watch` page, so a card opens its preview (`useShortPreview`).
+ * See all → `/explore/shorts`, like the MV and Song rails. Dressed as
+ * `NewMVsSection` — the same `.new-mvs` block, card and 46px hover arrows — so
+ * the two rails read as one family. A card opens the Short's own page
+ * (`/watch/shorts`), as a Trending MV opens `/watch` (2026-12-03; it was a
+ * preview dialog).
  */
 export function TrendingShortsSection() {
   const demoEmpty = useDemoFlag("feedEmpty");
   const rowRef = useEdgeFade<HTMLDivElement>();
-  const { open, dialog } = useShortPreview();
+  const { locale } = useLocale();
 
   return (
     <section className="new-mvs new-mvs--shorts">
@@ -36,12 +40,11 @@ export function TrendingShortsSection() {
         <div className="new-mvs__row-wrapper">
           <div className="new-mvs__row edge-fade" ref={rowRef}>
             {COMMUNITY_SHORTS.map((s) => (
-              <button
+              <Link
                 key={s.id}
-                type="button"
+                href={localePath(locale, shortHref(s.id))}
                 className="new-mvs__item"
                 aria-label={`${s.title} by ${s.creator}`}
-                onClick={() => open(s)}
               >
                 <Card
                   type="Video"
@@ -50,13 +53,12 @@ export function TrendingShortsSection() {
                   badge={s.badge ?? undefined}
                   coverImage={s.skill.poster}
                 />
-              </button>
+              </Link>
             ))}
           </div>
           <RowArrows rowRef={rowRef} prevClass="new-mvs__previous" nextClass="new-mvs__next" />
         </div>
       )}
-      {dialog}
     </section>
   );
 }

@@ -3833,7 +3833,10 @@
     font-size: 11px;
   }
 
-  .agent-song__style {
+  /* A loaded skill's name (Dance Video, UGC Talking Review) sits in the same
+     spot as Song Style and steps down with it (product owner, 2026-12-03). */
+  .agent-song__style,
+  .agent-composer__skill-name {
     font-size: var(--font-body-s);
   }
 
@@ -4579,22 +4582,11 @@ a.shorts-recent__item {
   }
 }
 
-/* ── Made with AI Shorts (TrendingShortsSection, 2026-12-03) ─────────────────
-   The `.new-mvs` rail with buttons for cards (a Short opens a preview, not a
-   page): strip the button chrome so the card reads exactly like a Trending MV. */
-.new-mvs--shorts .new-mvs__item {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-/* `/explore/shorts` (ShortsExplore, 2026-12-03): one 3:4 card size, so a plain
-   auto-fill grid — five across at 1440, two on phones. The full-card
-   button opens the preview; the creator link stays clickable above it. */
+/* ── Made with AI Shorts grid (`ShortsGrid`, 2026-12-03) ──────────────────────
+   On `/explore/shorts` and under a Short's player: one 3:4 card size, so a
+   plain auto-fill grid — five across at 1440, two on phones. A full-card
+   link opens the Short's page; the creator link stays clickable above it.
+   (Home's rail is `.new-mvs` as-is: its cards are links, like Trending MV's.) */
 .shorts-explore__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -4610,11 +4602,7 @@ a.shorts-recent__item {
   position: absolute;
   z-index: 1;
   inset: 0;
-  padding: 0;
-  border: 0;
   border-radius: var(--radius-lg);
-  background: none;
-  cursor: pointer;
 }
 
 .shorts-explore__item .card__user-link {
@@ -4665,11 +4653,17 @@ a.shorts-recent__item {
    as the songs heading: 16px title-to-tabs, and a 16px opaque strip under the
    tabs, so the grid starts 16 + the section's gap below them. */
 .shorts-explore__heading {
-  position: sticky;
-  z-index: 5;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* See all pins it under the top bar (`top` is set inline, measured); the
+   opaque fill and the bottom padding keep scrolled cards from showing
+   through, and the negative margin gives that padding back to the layout. */
+.shorts-explore__heading--sticky {
+  position: sticky;
+  z-index: 5;
   padding-bottom: 16px;
   margin-bottom: -16px;
   background: var(--color-bg-primary);
@@ -4678,6 +4672,9 @@ a.shorts-recent__item {
 @media (max-width: 767px) {
   .shorts-explore__heading {
     gap: 12px;
+  }
+
+  .shorts-explore__heading--sticky {
     padding-bottom: 10px;
     margin-bottom: -10px;
   }

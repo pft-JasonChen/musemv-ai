@@ -157,7 +157,7 @@ export function AgentComposer({
   const [character, setCharacter] = useState(false);
   const [danceStyle, setDanceStyle] = useState<string | null>(null);
   const [styleOpen, setStyleOpen] = useState(false);
-  /** The skill group opened under the card; null shows the three group pills. */
+  /** The skill group opened under the card; null shows the group pills. */
   const [skillGroup, setSkillGroup] = useState<ShortsSkillGroupId | null>(null);
   const [product, setProduct] = useState<Product>(null);
   const [model, setModel] = useState(false);

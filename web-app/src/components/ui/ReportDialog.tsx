@@ -22,6 +22,7 @@ export type ReportChoice = ReportReason | typeof REPORT_OTHER;
 const TITLE: Record<ReportKind, string> = {
   song: "Report Song",
   mv: "Report Music Video",
+  short: "Report AI Short",
 };
 
 export const ALREADY_REPORTED = "You already reported this content.";

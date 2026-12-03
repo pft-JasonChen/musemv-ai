@@ -282,8 +282,7 @@ export const HOT_SKILLS: TemplateSection = {
 };
 
 /** The notice a skill without a demo flow shows when "Use this Skill" is
- *  pressed — names the skills that do start one. Shared by Home's Explore row
- *  (the Made with AI Shorts rail has its own, `SHORTS_NOT_IN_DEMO`). */
+ *  pressed — names the skills that do start one. Home's Quick Start row. */
 export const NOT_IN_DEMO = `This skill is not part of the demo. Try ${Array.from(
   new Set(
     [HOT_SKILLS, ...TEMPLATE_TABS.flatMap((t) => t.rows)]
@@ -294,25 +293,15 @@ export const NOT_IN_DEMO = `This skill is not part of the demo. Try ${Array.from
 ).join(" or ")}.`;
 
 /* ── Made with AI Shorts (product owner, 2026-12-03) ──────────────────────────
-   AI Shorts for Home's "Made with AI Shorts" rail and its See all page
-   (`/explore/shorts`) — brand and user work mixed, so the copy never says who
-   made them. Each card's subtitle is the composer skill that made it (one of
-   `SHORTS_SKILL_GROUPS`' nine). PLACEHOLDER: titles, creators and like counts
-   are invented, and each item borrows a sample clip that fits its skill. */
+   AI Shorts for Home's "Made with AI Shorts" rail, its See all page
+   (`/explore/shorts`) and each Short's own page (`/watch/shorts?id=`) — brand
+   and user work mixed, so the copy never says who made them. Each card's
+   subtitle is the composer skill that made it (one of `SHORTS_SKILL_GROUPS`'
+   nine). PLACEHOLDER: titles, creators, like counts and prompts are invented,
+   and each item borrows a sample clip that fits its skill. */
 
 export type ShortsSkillName = (typeof SHORTS_SKILL_GROUPS)[number]["skills"][number];
-
-/** The skills a demo chat exists for — "Use this Skill" starts these; the
- *  rest show `SHORTS_NOT_IN_DEMO`. Product Showcase Ad runs the handbag demo. */
-const SKILL_FLOW: Partial<Record<ShortsSkillName, AgentFlowId>> = {
-  "Dance Video": "dance",
-  "UGC Talking Review": "ugc",
-  "Product Showcase Ad": "bag",
-};
-
-export const SHORTS_NOT_IN_DEMO = `This skill is not part of the demo. Try ${Object.keys(SKILL_FLOW)
-  .join(", ")
-  .replace(/, ([^,]*)$/, " or $1")}.`;
+export type DanceStyle = (typeof DANCE_STYLES)[number];
 
 export interface CommunityShort {
   id: string;
@@ -322,8 +311,13 @@ export interface CommunityShort {
   badge: "NEW" | null;
   /** The composer skill it was made with — the card's subtitle. */
   type: ShortsSkillName;
-  /** Its clip (`poster` / `video`) and, when its skill has a demo, `flow`. */
+  /** Its clip: `poster` / `video` (4:3). */
   skill: TemplateCard;
+  /** What it was made from, for Recreate (`lib/agent/recreate`): the prompt
+   *  goes into the composer for a skill with no recipe; Dance Video's recipe
+   *  takes `danceStyle` instead. */
+  prompt: string;
+  danceStyle?: DanceStyle;
 }
 
 const short = (
@@ -333,6 +327,7 @@ const short = (
   likes: number,
   type: ShortsSkillName,
   clip: string,
+  made: { prompt: string; danceStyle?: DanceStyle },
   badge: "NEW" | null = null,
 ): CommunityShort => ({
   id,
@@ -341,11 +336,24 @@ const short = (
   likes,
   badge,
   type,
-  skill: { ...card(clip, false), flow: SKILL_FLOW[type] },
+  skill: card(clip, false),
+  ...made,
 });
 
 export const COMMUNITY_SHORTS: CommunityShort[] = [
-  short("cs-rooftop", "Rooftop Cypher", "BboyKai", 18400, "Dance Video", "breaking", "NEW"),
+  short(
+    "cs-rooftop",
+    "Rooftop Cypher",
+    "BboyKai",
+    18400,
+    "Dance Video",
+    "breaking",
+    {
+      prompt: "A crew battles on a city rooftop at night, power moves under blue neon.",
+      danceStyle: "Breakdance",
+    },
+    "NEW",
+  ),
   short(
     "cs-handbag",
     "My Everyday Tote",
@@ -353,8 +361,14 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     15200,
     "Product Showcase Ad",
     "product-detail-demo",
+    {
+      prompt:
+        "Show off my everyday leather tote in a bright, airy studio — close-ups of the stitching and the clasp.",
+    },
   ),
-  short("cs-glam", "5-Minute Glam", "GlamByNat", 13900, "UGC Talking Review", "beauty-natalie"),
+  short("cs-glam", "5-Minute Glam", "GlamByNat", 13900, "UGC Talking Review", "beauty-natalie", {
+    prompt: "A beauty creator reviews a five-minute glam routine, talking to camera at her vanity.",
+  }),
   short(
     "cs-spirit-blade",
     "Spirit Blade Awakens",
@@ -362,6 +376,7 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     12700,
     "Action Video",
     "fantasy-anime",
+    { prompt: "An anime swordsman awakens a glowing spirit blade in a storm of cherry blossoms." },
   ),
   short(
     "cs-velvet",
@@ -370,9 +385,13 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     11300,
     "Cinematic Brand Ad",
     "luxe-product-reveal",
+    { prompt: "A slow, moody reveal of a velvet perfume bottle under a single warm spotlight." },
     "NEW",
   ),
-  short("cs-swan-lake", "Swan Lake at Dusk", "TutuTales", 9800, "Dance Video", "ballet"),
+  short("cs-swan-lake", "Swan Lake at Dusk", "TutuTales", 9800, "Dance Video", "ballet", {
+    prompt: "A dancer performs Swan Lake on a lakeside stage as the sun goes down.",
+    danceStyle: "Ballet",
+  }),
   short(
     "cs-glow",
     "Glow Serum, Day 7",
@@ -380,6 +399,10 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     9100,
     "UGC Demo Video",
     "skin-renewal-effect",
+    {
+      prompt:
+        "Day 7 with the glow serum: apply it, then show the before-and-after in natural light.",
+    },
   ),
   short(
     "cs-unbox",
@@ -388,6 +411,7 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     8600,
     "Unboxing Video",
     "themed-sale-unbox",
+    { prompt: "Unbox a holiday gift bundle on a cosy table, revealing each product one by one." },
   ),
   short(
     "cs-street-food",
@@ -396,8 +420,11 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     7900,
     "UGC Talking Review",
     "foodie-kevin",
+    { prompt: "A foodie reviews three night-market dishes, tasting each one on camera." },
   ),
-  short("cs-surf", "Surf Pup", "SaltyPaws", 7400, "Sport Video", "surf-pup-glam"),
+  short("cs-surf", "Surf Pup", "SaltyPaws", 7400, "Sport Video", "surf-pup-glam", {
+    prompt: "A dog surfs a sunny wave in slow motion, spray flying off the board.",
+  }),
   short(
     "cs-spotless",
     "One Tap, Spotless",
@@ -405,6 +432,7 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     6900,
     "Product Demo & Solution Ad",
     "product-feature-demo",
+    { prompt: "Show how one tap of the cleaner wipes a messy counter spotless." },
   ),
   short(
     "cs-neon-chase",
@@ -413,6 +441,10 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     6200,
     "Action Video",
     "supernatural-action",
+    {
+      prompt:
+        "A chase through a rain-soaked neon alley with supernatural sparks and a wild camera.",
+    },
   ),
   short(
     "cs-first-look",
@@ -421,6 +453,7 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     5800,
     "UGC Talking Review",
     "ugc-hand-gesture",
+    { prompt: "An honest first-impressions review of a new gadget, talking with his hands." },
   ),
   short(
     "cs-wrist",
@@ -429,8 +462,12 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     5100,
     "Product Showcase Ad",
     "product-demo-watch",
+    { prompt: "A timeless watch turns on the wrist, light catching the dial in slow close-ups." },
   ),
-  short("cs-pawbeats", "Corgi on the Beat", "BiscuitTheCorgi", 4700, "Dance Video", "pawbeats"),
+  short("cs-pawbeats", "Corgi on the Beat", "BiscuitTheCorgi", 4700, "Dance Video", "pawbeats", {
+    prompt: "A corgi grooves to a hip-hop beat in a living room, bouncing right on the drop.",
+    danceStyle: "Hip-hop",
+  }),
   short(
     "cs-kitchen",
     "Kitchen Gadget Test",
@@ -438,9 +475,17 @@ export const COMMUNITY_SHORTS: CommunityShort[] = [
     4200,
     "UGC Demo Video",
     "home-shopping-demo",
+    { prompt: "Test a new kitchen gadget live: unpack it, use it, and show the result." },
   ),
-  short("cs-bloom", "Spring in Bloom", "FloraStudio", 3600, "Cinematic Brand Ad", "nature-bloom"),
+  short("cs-bloom", "Spring in Bloom", "FloraStudio", 3600, "Cinematic Brand Ad", "nature-bloom", {
+    prompt: "A spring campaign film — flowers opening in slow motion around the product.",
+  }),
 ];
+
+/** A Short by id; null for anything else (the page shows its not-found state). */
+export function getCommunityShort(id: string | null): CommunityShort | null {
+  return COMMUNITY_SHORTS.find((s) => s.id === id) ?? null;
+}
 
 /* ── /shorts catalogue copy ───────────────────────────────────────────────────
    PLACEHOLDER (product owner, 2026-10-29: "you write it for now, we replace it

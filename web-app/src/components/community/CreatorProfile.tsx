@@ -32,6 +32,7 @@ import {
 } from "@/lib/mv/community";
 import { MOCK_USER } from "@/lib/user";
 import { MvPreviewCard } from "@/components/community/MvPreviewCard";
+import { COMMUNITY_SHORTS } from "@/lib/agent/content";
 import { useDemoFlag } from "@/components/demo/useDemo";
 
 /**
@@ -91,11 +92,25 @@ import { useDemoFlag } from "@/components/demo/useDemo";
  * own compact mobile bar unless a caller passes `hideMobileBar`.
  */
 
-type ProfileTab = "mv" | "songs";
+/* AI Shorts is the FIRST tab, and the one the page opens on (product owner,
+   2026-12-03). Its rows are laid out exactly like Music Videos' — the same
+   `MvPreviewCard`, at the clips' 4:3 — and open the Short's own page. */
+type ProfileTab = "shorts" | "mv" | "songs";
 const PROFILE_TABS = [
+  { id: "shorts" as const, label: "AI Shorts" },
   { id: "mv" as const, label: "Music Videos" },
   { id: "songs" as const, label: "Songs" },
 ];
+
+/** This profile's AI Shorts — a slice of the community seed (PLACEHOLDER). */
+const CREATOR_SHORTS = COMMUNITY_SHORTS.slice(0, 6);
+
+/** The empty state's create button, per tab (own profile only). */
+const EMPTY_CTA: Record<ProfileTab, { href: string; label: string }> = {
+  shorts: { href: "/shorts", label: "Create AI Shorts" },
+  mv: { href: "/mv/room", label: "Create Music Video" },
+  songs: { href: "/song/create", label: "Create Song" },
+};
 
 interface ProfileItem {
   id: string;
@@ -105,14 +120,14 @@ interface ProfileItem {
   likes: number;
   shares: number;
   date: string;
-  kind: "mv" | "song";
+  kind: "mv" | "song" | "short";
   /** Where the row's cover/title goes — WA's own routes (D3), not DP's `?from=`. */
   href: string;
   /** What Download saves. MVs carry a real clip; songs share the demo track. */
   downloadUrl: string;
   downloadName: string;
-  /** MVs only — the real clip the new preview card plays (2026-08-07). Empty
-   *  for songs, which keep the small `.community-profile__item` row. */
+  /** MVs and AI Shorts — the real clip the preview card plays (2026-08-07).
+   *  Empty for songs, which keep the small `.community-profile__item` row. */
   video: string;
 }
 
@@ -168,7 +183,6 @@ interface ProfileMenuProps {
  */
 function ProfileMenu(p: ProfileMenuProps) {
   const { item } = p;
-  const isMv = item.kind === "mv";
 
   const btnRef = useRef<HTMLButtonElement>(null);
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -223,7 +237,7 @@ function ProfileMenu(p: ProfileMenuProps) {
             {/* A song has no "Edit" here — same as History's own menu, a song
                 row offers "Create MV" instead (gradient purple), spinning the
                 song off into a NEW music video rather than editing it. */}
-            {!isMv && (
+            {item.kind === "song" && (
               <button
                 type="button"
                 role="menuitem"
@@ -293,7 +307,10 @@ export function CreatorProfile() {
 
   const self = params.get("self") === "1";
   // Seeded from the URL, then owned by the component — see note 1 above.
-  const [tab, setTab] = useState<ProfileTab>(params.get("tab") === "songs" ? "songs" : "mv");
+  const [tab, setTab] = useState<ProfileTab>(() => {
+    const t = params.get("tab");
+    return t === "songs" || t === "mv" ? t : "shorts";
+  });
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [liked, setLiked] = useState<ReadonlySet<string>>(() => new Set());
   // Rows the owner unpublished this session — they leave the public page
@@ -315,35 +332,52 @@ export function CreatorProfile() {
 
   const items = useMemo<ProfileItem[]>(() => {
     const rows: ProfileItem[] =
-      tab === "mv"
-        ? CREATOR_MVS.map((m: CommunityMv) => ({
-            id: m.id,
-            title: m.title,
-            cover: m.thumb,
-            plays: m.plays,
-            likes: m.likes,
-            shares: m.shares,
-            date: m.date,
-            kind: "mv",
-            href: `/watch?id=${m.id}`,
-            downloadUrl: m.video,
-            downloadName: `${m.title}.mp4`,
-            video: m.video,
+      tab === "shorts"
+        ? // PLACEHOLDER: a Short has likes only, so plays / shares / date are
+          // invented from it, like the rest of this mock profile.
+          CREATOR_SHORTS.map((c, i) => ({
+            id: c.id,
+            title: c.title,
+            cover: c.skill.poster,
+            plays: c.likes * 7,
+            likes: c.likes,
+            shares: Math.round(c.likes / 9),
+            date: CREATOR_MVS[i % CREATOR_MVS.length].date,
+            kind: "short",
+            href: `/watch/shorts?id=${c.id}`,
+            downloadUrl: c.skill.video,
+            downloadName: `${c.title}.mp4`,
+            video: c.skill.video,
           }))
-        : CREATOR_SONGS.map((s: CommunitySong) => ({
-            id: s.id,
-            title: s.title,
-            cover: s.cover,
-            plays: s.plays,
-            likes: s.likes,
-            shares: s.shares,
-            date: s.date,
-            kind: "song",
-            href: `/song/play?id=${s.id}`,
-            downloadUrl: SAMPLE_AUDIO,
-            downloadName: `${s.title}.mp3`,
-            video: "",
-          }));
+        : tab === "mv"
+          ? CREATOR_MVS.map((m: CommunityMv) => ({
+              id: m.id,
+              title: m.title,
+              cover: m.thumb,
+              plays: m.plays,
+              likes: m.likes,
+              shares: m.shares,
+              date: m.date,
+              kind: "mv",
+              href: `/watch?id=${m.id}`,
+              downloadUrl: m.video,
+              downloadName: `${m.title}.mp4`,
+              video: m.video,
+            }))
+          : CREATOR_SONGS.map((s: CommunitySong) => ({
+              id: s.id,
+              title: s.title,
+              cover: s.cover,
+              plays: s.plays,
+              likes: s.likes,
+              shares: s.shares,
+              date: s.date,
+              kind: "song",
+              href: `/song/play?id=${s.id}`,
+              downloadUrl: SAMPLE_AUDIO,
+              downloadName: `${s.title}.mp3`,
+              video: "",
+            }));
     return demoEmpty ? [] : rows.filter((r) => !removed.has(r.id) && !unpublished.has(r.id));
   }, [tab, removed, unpublished, demoEmpty]);
 
@@ -452,11 +486,9 @@ export function CreatorProfile() {
                   <button
                     type="button"
                     className="history-page__empty-cta"
-                    onClick={() =>
-                      router.push(localePath(locale, tab === "mv" ? "/mv/room" : "/song/create"))
-                    }
+                    onClick={() => router.push(localePath(locale, EMPTY_CTA[tab].href))}
                   >
-                    {tab === "mv" ? "Create Music Video" : "Create Song"}
+                    {EMPTY_CTA[tab].label}
                   </button>
                 )}
               </div>
@@ -506,14 +538,14 @@ export function CreatorProfile() {
                   </>
                 );
 
-                if (item.kind === "mv") {
+                if (item.kind !== "song") {
                   return (
                     <MvPreviewCard
                       key={item.id}
                       title={item.title}
                       video={item.video}
                       cover={item.cover}
-                      ratio={mvCoverRatio(item.id)}
+                      ratio={item.kind === "short" ? "4:3" : mvCoverRatio(item.id)}
                       plays={item.plays}
                       likes={item.likes + (isLiked ? 1 : 0)}
                       shares={item.shares}
