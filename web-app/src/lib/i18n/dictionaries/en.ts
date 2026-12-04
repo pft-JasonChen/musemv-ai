@@ -35,6 +35,7 @@ export const en = {
   "profile.credits": "Credits",
   "profile.mvs": "MVs",
   "profile.songs": "Songs",
+  "profile.shorts": "Shorts",
   "profile.musePro": "Muse Pro",
   "profile.validity": "Validity",
   "profile.upgrade": "Upgrade",

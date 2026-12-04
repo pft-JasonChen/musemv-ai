@@ -203,6 +203,15 @@
   background: var(--neutral-dark-09);
 }
 
+/* Product owner, 2026-12-04 — the stats row gains a fourth cell, AI Shorts
+   (-> /history?tab=shorts), after Credits / MVs / Songs. DP's grid is a fixed
+   `1fr 1px 1fr 1px 1fr`, so a fourth cell plus its `<i>` divider would wrap
+   onto a second row. Same cell, same divider, one more column.
+   DELETE THIS when a drop ships the four-cell row itself. */
+.account-page__stats {
+  grid-template-columns: 1fr 1px 1fr 1px 1fr 1px 1fr;
+}
+
 /* Product owner, 2026-08-31 / 2026-10-05 — the photo and name open the
    public creator profile (`ProfileView.tsx`); the email stays plain text.
    Each is wrapped in its own `<Link>`, so DP's `.account-page__identity`
