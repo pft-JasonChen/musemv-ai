@@ -23,6 +23,22 @@ required output is an explicit statement that you looked, not paperwork.
 
 ---
 
+## 2026-12-04 — **C7 ADDITIVE** — `/history?tab=shorts` (ported from `feature/video-agent-home`)
+
+**Surface: C7 — one new value for an existing query param; no route added or changed.** `/history`
+gains an "AI Shorts" tab, and `?tab=shorts` opens on it (beside the existing `mv` / `songs`);
+`/shorts`' "View all in History" and the Account screen's new "Shorts" stat link there. The
+Community Profile gains an AI Shorts tab (first, the default). `src/app/**/page.tsx` is untouched.
+
+No C1–C6/C8 change. The tab, the stat and the profile tab list `RECENT_SHORTS` / `MADE_WITH_SHORTS`
+(`src/lib/agent/content.ts`), placeholder Agent runs — not `useHistory` rows: `HistorySample` and
+the C4 history hook are unchanged, and a run opens `/agent?flow=` rather than a result screen.
+
+- **What RD must do:** nothing yet. Later: a user's AI Shorts runs come from the backend and
+  replace `RECENT_SHORTS` everywhere it is read.
+
+---
+
 ## 2026-10-22 — **C4 UNCHANGED (internal only)** — sign-up gift toast stays while hovered
 
 **Surface: C4 — touched, not changed.** `useAuth()` keys and signatures are identical. Inside

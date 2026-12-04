@@ -15,6 +15,7 @@ import { Modal } from "@/components/ui/Modal";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { FacePickerModal } from "@/components/mv/FacePickerModal";
 import { SAMPLE_CREATIONS } from "@/lib/mv/mock";
+import { RECENT_SHORTS } from "@/lib/agent/content";
 import { MOCK_USER, SUBSCRIPTION_PLANS, planDisplayName } from "@/lib/user";
 import { useToast } from "@/components/ui/Toast";
 
@@ -194,6 +195,9 @@ export function ProfileView() {
 
   const mvCount = SAMPLE_CREATIONS.filter((c) => c.kind === "mv").length;
   const songCount = SAMPLE_CREATIONS.filter((c) => c.kind === "song").length;
+  // The same placeholder AI Shorts runs History's AI Shorts tab lists, so the
+  // count and the tab it opens never disagree.
+  const shortsCount = RECENT_SHORTS.length;
 
   return (
     <>
@@ -283,6 +287,11 @@ export function ProfileView() {
               <Link href={localePath(locale, "/history?tab=songs")}>
                 <strong>{songCount}</strong>
                 <span>{t("profile.songs")}</span>
+              </Link>
+              <i />
+              <Link href={localePath(locale, "/history?tab=shorts")}>
+                <strong>{shortsCount}</strong>
+                <span>{t("profile.shorts")}</span>
               </Link>
             </div>
           </div>

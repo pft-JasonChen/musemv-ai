@@ -5382,6 +5382,31 @@ test("YMW261111P0002: Home Trending Music Videos cards show the creator, not a d
   for (const t of texts) expect(t).not.toMatch(/\d+-\d+ min/);
 });
 
+test("video-agent-home: History lists AI Shorts runs in All and in their own tab, and a run reopens its Agent chat", async ({
+  page,
+}) => {
+  // Product owner, 2026-10-30. /shorts' "View all in History" lands on the
+  // AI Shorts tab (`?tab=shorts`); MV / Song tabs do not list the runs.
+  await login(page);
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await page.goto("/history");
+  const shorts = page.locator(".history-card").filter({ has: page.locator(".history-card__cover--shorts") });
+  await expect(shorts).toHaveCount(2);
+  await expect(page.locator(".history-card").first()).toContainText("Pet Diary · First snow");
+
+  await page.getByRole("button", { name: "Music Videos", exact: true }).click();
+  await expect(shorts).toHaveCount(0);
+  await page.getByRole("button", { name: "AI Shorts", exact: true }).click();
+  await expect(page.locator(".history-card")).toHaveCount(2);
+
+  await page.goto("/shorts");
+  await page.getByRole("link", { name: "View all in History" }).click();
+  await expect(page).toHaveURL(/\/history\?tab=shorts/);
+  await expect(page.locator(".history-card")).toHaveCount(2);
+  await page.getByRole("link", { name: "Handbag Showcase · Luxury ad" }).first().click();
+  await expect(page).toHaveURL(/\/agent\?flow=bag/);
+});
+
 test("YMW261112P0005: Content Notice has one wording for every removal, with the approved reason copy", async ({
   page,
 }) => {
