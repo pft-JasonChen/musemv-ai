@@ -1168,7 +1168,7 @@ export function isOfficialMv(mv: CommunityMv): boolean {
   return mv.creator === OFFICIAL_CREATOR_NAME;
 }
 
-const HERO_PROMPTS: Record<string, string> = {
+export const HERO_PROMPTS: Record<string, string> = {
   "hero-vintage-drive":
     "A vintage convertible cruising an open highway — sun-faded film grain, retro chrome, golden-hour warmth.",
   "hero-splash-zone":

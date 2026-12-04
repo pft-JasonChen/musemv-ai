@@ -1,4 +1,4 @@
-export type ReportKind = "song" | "mv";
+export type ReportKind = "song" | "mv" | "short";
 
 /** Figma "Report Sheet" (nodes 5319:56306 / 5126:62262) — the six reasons, in order. */
 export const REPORT_REASONS = [

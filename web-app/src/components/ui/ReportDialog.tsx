@@ -29,6 +29,7 @@ export type ReportChoice = ReportReason | typeof REPORT_OTHER;
 const TITLE: Record<ReportKind, string> = {
   song: "Report Song",
   mv: "Report Music Video",
+  short: "Report AI Short",
 };
 
 export const REPORT_LIMIT = "You have reached the report limit for this session.";

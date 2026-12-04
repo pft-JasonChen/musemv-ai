@@ -130,6 +130,8 @@ export interface TemplateOption {
   name: string;
   cover: string;
   prompt: string;
+  /** A preview clip, played by `TemplateTile` / `TemplateListSheet` when present. */
+  video?: string;
 }
 
 export const TEMPLATES: TemplateOption[] = [

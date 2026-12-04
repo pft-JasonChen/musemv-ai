@@ -1,0 +1,4588 @@
+/*
+  Video Shorts Agent (feature/video-agent-home) — Home's Agent composer, the
+  Video Shorts template rails, and the `/agent` chat.
+
+  WA-authored, no DP source: written in DP's vocabulary (tokens, BEM, mask
+  icons via DpIcon) like `faq-page.css`, and kept out of `styles/designer/`
+  because nothing here has a designer file to stay byte-identical with.
+  DRAFT STYLING — the mobile layout follows the chat-based Figma draft
+  (Guideline_YCM 4854:71391), desktop the reference the product owner
+  supplied; both get restyled when the final Figma lands. Behaviour and copy
+  are fixed by the YCA handoff and are not the styling's to change.
+
+  ON MAIN (2026-12-04): the AI Shorts page, the `/agent` chat and the Shorts
+  player came over from `feature/video-agent-home`; Home's redesign did not.
+  So this copy leaves out the branch's rules that restyle the EXISTING Home
+  (the phone colourflow + header, `.home-page` section gaps and rail heights,
+  the 46px carousel arrows) and the Choose Song tab skin (an MV room change).
+  Bring them back with Home's redesign.
+*/
+
+/* ── Guide hint (handoff §3.1) ─────────────────────────────────────────── */
+
+/* Tap hint (handoff §3.1). Product owner, 2026-11-24: the dot is WHITE and a
+   touch smaller than the original purple one, but keeps the original
+   breathing — it swells and shrinks, 1.4s a cycle, 600ms after the target
+   becomes the next step. (A ripple ring was tried and rejected.) The restart-
+   on-pointer-down remount (GuideHint) replays the delay whenever the user acts.
+   One rule feeds both the React dot and the recipe chip's ::after so they
+   cannot drift apart. The soft dark shadow keeps the white dot visible on light
+   surfaces too. */
+.agent-hint,
+.agent-recipe__chip[data-hint]::after {
+  --hint-size: 16px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  width: var(--hint-size);
+  height: var(--hint-size);
+  margin: calc(var(--hint-size) / -2) 0 0 calc(var(--hint-size) / -2);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  opacity: 0;
+  animation:
+    agent-hint-in 200ms ease-out 600ms forwards,
+    agent-hint-pulse 1.4s ease-in-out 800ms infinite;
+}
+
+.agent-recipe__chip[data-hint]::after {
+  content: "";
+}
+
+@keyframes agent-hint-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes agent-hint-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-hint,
+  .agent-recipe__chip[data-hint]::after {
+    animation: agent-hint-in 200ms ease-out 600ms forwards;
+  }
+}
+
+/* Smaller on phones (product owner, 2026-11-02). */
+@media (max-width: 767px) {
+  .agent-hint,
+  .agent-recipe__chip[data-hint]::after {
+    --hint-size: 12px;
+  }
+}
+
+/* ── Edge fade for horizontal scrollers (useEdgeFade) ───────────────────── */
+
+.edge-fade[data-fade="l"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px);
+  mask-image: linear-gradient(to right, transparent, #000 56px);
+}
+
+.edge-fade[data-fade="r"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+}
+
+.edge-fade[data-fade="lr"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
+
+/* ── Home composer ─────────────────────────────────────────────────────── */
+
+.agent-composer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 820px; /* product owner, 2026-10-30 (Figma: 920) */
+  margin: 0 auto;
+  padding-top: 10px;
+  box-sizing: border-box;
+}
+
+/* Home's heading has a shorter phone wording (AgentComposer); only one of
+   the two is ever displayed, so the h1's accessible name is that one. */
+.agent-composer__heading-short {
+  display: none;
+}
+
+/* Home's heading loops: the question, then its answer — "Create AI Shorts,
+   Music Videos and Songs" (product owner, 2026-11-18). Both lines sit in one
+   grid cell, so the heading is as tall as the taller line and never jumps.
+   One 9s cycle: each line fades up in 0.25s, holds 4s, fades up and out in
+   0.25s; the answer starts as the question finishes leaving. Keyframe stops
+   are those times over 9s (0.25 → 2.78%, 4.25 → 47.22%, 4.5 → 50%). The
+   question's negative delay starts it already on screen. */
+.agent-composer__lines {
+  display: grid;
+}
+
+.agent-composer__line {
+  grid-area: 1 / 1;
+  animation: agent-heading-swap 9s ease-out infinite both;
+}
+
+.agent-composer__line--ask {
+  animation-delay: -0.25s;
+}
+
+.agent-composer__line--answer {
+  animation-delay: 4.25s;
+}
+
+@keyframes agent-heading-swap {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  2.78%,
+  47.22% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  50%,
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+/* Reduced motion: the question only, still. */
+@media (prefers-reduced-motion: reduce) {
+  .agent-composer__line {
+    animation: none;
+  }
+
+  .agent-composer__line--answer {
+    display: none;
+  }
+}
+
+/* ── Tab-switch fade-up (product owner, 2026-11-26) ───────────────────────────
+   Switching AI Shorts / Music Video / Song fades the sections BELOW the Agent
+   input up into place: the style strip (Music Video / Song), the skills
+   catalogue (AI Shorts), and Home's three rails. The heading, the tab bar, the
+   Agent input and its skill pills stay still (product owner, same day — they
+   are the controls the user is working in). The three numbers to tune are the
+   custom properties just below — change them here and nothing else.
+
+     --tab-fade-duration   how long each section takes to arrive
+     --tab-fade-distance   how far up it travels (it starts this far BELOW)
+     --tab-fade-easing     the curve, as cubic-bezier(x1, y1, x2, y2)
+
+   Current: 400ms, 32px, cubic-bezier(0.22, 1, 0.36, 1) — an ease-out that
+   covers most of the distance early and settles softly.
+
+   HomeView sets `data-tab-switch="a"` / `"b"` on `.home-page`, alternating on
+   each switch: two identically-shaped keyframes under different names are what
+   restart a CSS animation on an element that never unmounts. No attribute
+   means no animation, so a page load does not play it. No fill mode: when it
+   ends the section returns to its normal, transform-free style. */
+.home-page {
+  --tab-fade-duration: 400ms;
+  --tab-fade-distance: 32px;
+  --tab-fade-easing: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* OFF for now (product owner, 2026-11-27): every row below the composer is the
+   same on all three tabs, so there is nothing for a switch to fade in. The
+   variables, the keyframes and HomeView's `data-tab-switch` stay; to turn it back
+   on, restore this rule (the sections it covered were `.home-recent`,
+   `.shorts-tpl`, `.new-mvs`, `.top-picks`):
+
+   @media (prefers-reduced-motion: no-preference) {
+     .home-page[data-tab-switch="a"] :is(…) { animation: tab-fade-up-a … }
+     .home-page[data-tab-switch="b"] :is(…) { animation: tab-fade-up-b … }
+   } */
+
+@keyframes tab-fade-up-a {
+  from {
+    opacity: 0;
+    transform: translateY(var(--tab-fade-distance));
+  }
+}
+
+@keyframes tab-fade-up-b {
+  from {
+    opacity: 0;
+    transform: translateY(var(--tab-fade-distance));
+  }
+}
+
+/* Phones draw the heading too (product owner, 2026-10-30; the Figma draft
+   opened bare on the composer) — Home's "What would you like to create
+   today?" and /shorts' "AI Shorts Agent", at the phone title size. */
+@media (max-width: 767px) {
+  /* Figma 5582:199134 "Create Panel": 10px between heading, tabs, card and
+     chips. */
+  .agent-composer {
+    padding-top: 4px;
+    gap: 10px;
+  }
+  .agent-composer__heading {
+    font-size: 19px;
+    line-height: 26px;
+  }
+  .agent-composer__heading-full {
+    display: none;
+  }
+
+  .agent-composer__heading-short {
+    display: inline;
+  }
+
+  /* Home's heading: Title/S, 17px Bold, centred (Figma 5582:199681). */
+  .agent-composer:not(.agent-composer--shorts) .agent-composer__heading {
+    max-width: none;
+    font-size: 17px;
+    font-weight: var(--font-weight-bold);
+    line-height: 22px;
+    letter-spacing: 0;
+  }
+}
+
+.agent-composer__card {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-accent-purple);
+  background: var(--neutral-light-94);
+  box-shadow: 0 10px 20px rgba(168, 84, 247, 0.35);
+}
+
+/* Phones: 12px inside the card on every tab — MV, Song, AI Shorts (Figma
+   4860:71450 / 5543:192609 "Create Input Card", product owner 2026-10-30).
+   After the base rule on purpose: same specificity, so order decides. */
+@media (max-width: 767px) {
+  .agent-composer__card {
+    padding: 12px;
+  }
+}
+
+/* Figma 5559:194908 "Prompt Area": 14px medium on a 20px line, 3 lines. */
+.agent-composer__input {
+  width: 100%;
+  min-height: 60px;
+  resize: none;
+  border: 0;
+  background: transparent;
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  letter-spacing: -0.14px;
+  outline: none;
+}
+
+.agent-composer__input::placeholder {
+  color: var(--white-40);
+}
+
+.agent-composer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* AI Shorts: `+` and Idea on the left (Figma "Button row", 8px apart). */
+.agent-composer__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A loaded skill's name and its ✕ after `+` (Figma Agent Input/Style Picker,
+   6259:66532): plain 14px text, no pill, 4px from a 24px remove button that
+   reuses the Song/MV style ✕. It is a label, not a button — the ✕ unselects. */
+.agent-composer__tools .agent-song__style-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.agent-composer__skill-name {
+  min-width: 0;
+  padding: 4px 0;
+  overflow: hidden;
+  color: var(--neutral-dark-100);
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agent-composer__tools .agent-song__style-group {
+    animation: agent-skill-name-in 200ms ease-out both;
+  }
+}
+
+@keyframes agent-skill-name-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+
+/* 4px on phones (Figma 5582:199168). */
+@media (max-width: 767px) {
+  .agent-composer__tools {
+    gap: 4px;
+  }
+}
+
+.agent-composer__add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 20px;
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-dark-24);
+  color: var(--neutral-dark-100);
+}
+
+.agent-composer__add-icon,
+.agent-composer__create-icon {
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+.agent-composer__create {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 70px;
+  height: 30px;
+  padding: 0 6px 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-mv);
+  box-shadow: 0 4px 6px rgba(168, 84, 247, 0.4);
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: var(--font-label-s);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.12px;
+  cursor: pointer;
+  opacity: 0.5;
+}
+
+.agent-composer__create--on {
+  opacity: 1;
+}
+
+/* AI Shorts' and Music Video's send: the arrow alone (Figma 5594:201121) —
+   54px wide on desktop / tablet, 48px on phones, the height of the bar's
+   other buttons. Song keeps its labelled Create with the credit cost. */
+.agent-composer__create.agent-composer__create--icon {
+  width: 54px;
+  min-width: 0;
+  padding: 0;
+}
+
+@media (max-width: 767px) {
+  .agent-composer__create.agent-composer__create--icon {
+    width: 48px;
+  }
+}
+
+.agent-composer__create:disabled {
+  cursor: default;
+}
+
+/* Figma "Quick Actions": 10px under the card (the section's 16px gap less
+   8px, plus the 2px top padding), 6px apart. */
+.agent-composer__skills {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  margin-top: -8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 10px;
+}
+
+.agent-composer__skill {
+  position: relative;
+  flex-shrink: 0;
+  height: 37px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--white-15);
+  background: var(--black-40);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-label-s);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.12px;
+  cursor: pointer;
+}
+
+/* Centred, as Figma 6096:93403 draws the row (2026-11-18). Auto margins on
+   the ends rather than `justify-content: center`: when an open group's pills
+   overflow (phones), a centred flex row would push its start out of reach of
+   the scroll; auto margins collapse to 0 and it scrolls from the left. */
+.agent-composer__skills > :first-child {
+  margin-left: auto;
+}
+
+.agent-composer__skills > :last-child {
+  margin-right: auto;
+}
+
+/* The open group's pill (Figma Skill Pill, State=Active; 6096:92356): the
+   glass pill with a solid purple 1px stroke (product owner, 2026-11-24 — was
+   the MV gradient as a masked border layer), its label and an ✕ 8px apart. */
+.agent-composer__skill--open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-color: var(--color-accent-purple, #a855f7);
+}
+
+.agent-composer__skill-close {
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+/* Opening a group: its ✕ fades in while the pill slides (the slide itself is
+   AgentComposer's FLIP). */
+@media (prefers-reduced-motion: no-preference) {
+  .agent-composer__skill-close {
+    animation: agent-skill-close-in 220ms ease-out 60ms both;
+  }
+}
+
+@keyframes agent-skill-close-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-90deg);
+  }
+}
+
+/* An open group's skills (product owner, 2026-12-03: "sub buttons visually a
+   little different"): Figma's Skill Pill in its Hover look (Agent Input/Skill
+   Pill, 6453:92782) — a `white-15` fill under a `white-15` stroke, which is
+   what makes the edge read a shade lighter than the fill. The group pill is
+   dark glass, so the two levels part by fill. The label stays full white for
+   legibility — a dimmed label and a purple tint were tried first and read
+   poorly, and the product owner turned down a divider. A picked skill still
+   wears the MV gradient (`--on`, below). */
+.agent-composer__skill--sub {
+  border-color: var(--white-15);
+  background: var(--white-15);
+}
+
+/* Hover and press for every pill in the row (product owner, 2026-12-03).
+   The glass pill's hover is Figma's Hover state (6453:92782: `white-15`
+   fill and stroke; the open group keeps its purple stroke). A sub-skill —
+   already that look at rest — steps up to a stronger fill and stroke, a
+   picked one to a brighter gradient. Press goes one step further; the 0.97
+   squeeze is globals.css' own. Hover only where there is a pointer, so a tap
+   on a phone doesn't leave it stuck on. */
+@media (hover: hover) {
+  .agent-composer__skill:not(.agent-composer__skill--on):not(.agent-composer__skill--sub):hover {
+    background: var(--white-15);
+  }
+
+  .agent-composer__skill:not(.agent-composer__skill--on):not(.agent-composer__skill--sub):not(
+      .agent-composer__skill--open
+    ):hover {
+    border-color: var(--white-15);
+  }
+
+  .agent-composer__skill--sub:not(.agent-composer__skill--on):hover {
+    background: color-mix(in srgb, #fff 24%, transparent);
+    border-color: var(--white-40);
+  }
+
+  .agent-composer__skill--on:hover {
+    filter: brightness(1.1);
+  }
+}
+
+.agent-composer__skill:not(.agent-composer__skill--on):not(.agent-composer__skill--sub):active {
+  background: color-mix(in srgb, #fff 24%, transparent);
+}
+
+.agent-composer__skill--sub:not(.agent-composer__skill--on):active {
+  background: color-mix(in srgb, #fff 32%, transparent);
+}
+
+.agent-composer__skill--on:active {
+  filter: brightness(0.9);
+}
+
+/* `border-box`: the 1px border stays (transparent) so the chip keeps its size,
+   and a gradient sized to the padding box would REPEAT under it — a sliver of
+   blue at the left edge and pink at the right. Sized to the border box, the
+   gradient runs edge to edge. */
+.agent-composer__skill--on {
+  border-color: transparent;
+  background: var(--gradient-mv) border-box;
+  color: #fff;
+}
+
+@media (max-width: 767px) {
+  /* Figma 5582:199196 "Quick Actions": right under the card (the panel's
+     10px gap), 28px chips with 11px Medium labels. */
+  .agent-composer__skills {
+    margin: 0 -16px;
+    padding: 0 16px;
+    width: calc(100% + 32px);
+  }
+
+  /* 8px sides (was 10): the group pills — Music Video · Song · Creator
+     Shorts · Marketing Shorts since 2026-12-03 — in one row that scrolls
+     sideways when it runs out of room. */
+  .agent-composer__skill {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: var(--font-weight-medium);
+    letter-spacing: -0.11px;
+  }
+
+  .agent-composer__skill--open {
+    gap: 6px;
+  }
+
+  .agent-composer__skill-close {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+/* Music Video: the style a hero card loaded into the prompt. */
+.agent-composer__style {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 4px 6px 4px 4px;
+  border-radius: 10px;
+  background: rgba(168, 85, 247, 0.16);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  color: var(--neutral-dark-84);
+  font-size: var(--font-label-m);
+}
+
+.agent-composer__style img {
+  width: 44px;
+  height: 28px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.agent-composer__style b {
+  color: #fff;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agent-composer__style-x {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+
+/* Music Video inspiration row: the hero filmstrip at ~60% of its home-page
+   size (HeroBannerSectionV3.css is verbatim DP, so the compact treatment is a
+   scoped modifier here). Width and the track's centring padding must change
+   together — that file's own note says the two must match. */
+/* Desktop: a fixed 200px-tall 16:9 card, ~356×200 (product owner,
+   2026-11-02; it was ~26.7vw, up to 475px, then 320×180), so more of them fit
+   — and play — at once. */
+.hero-banner-v3--compact .hero-banner-v3__track {
+  gap: 16px;
+  padding-inline: max(0px, calc((100% - 200px * 16 / 9) / 2));
+}
+
+/* 12px padding like the cards below (`.card--flat`); 8px on phones, as
+   theirs is (product owner, 2026-10-30). */
+.hero-banner-v3--compact .hero-banner-v3__card {
+  width: calc(200px * 16 / 9);
+  aspect-ratio: 16 / 9;
+  padding: 12px;
+  border-radius: var(--radius-xl);
+}
+
+/* The whole card applies the style (2026-10-29): the media is a <button>
+   covering the card, and the title row lets clicks fall through to it — only
+   the CTA inside that row stays its own target. */
+.hero-banner-v3--compact button.hero-banner-v3__media-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* The title row stops being a positioned layer here so "Use" can centre on
+   the whole CARD; the text keeps its own layer above the media instead. */
+.hero-banner-v3--compact .hero-banner-v3__bottom {
+  position: static;
+  pointer-events: none;
+}
+
+.hero-banner-v3--compact .hero-banner-v3__text {
+  position: relative;
+  z-index: 1;
+}
+
+/* "Use Style" is the shared `HoverCta` (`.hover-cta`, below). Here only its
+   context: phones never show it. */
+@media (max-width: 767px) {
+  .hero-banner-v3--compact .hover-cta {
+    display: none;
+  }
+}
+
+.hero-banner-v3--compact .hero-banner-v3__title {
+  font-size: var(--font-title-m);
+  line-height: 24px;
+}
+
+/* A line height that fits the 12px text (HeroBannerSectionV3.css's is 24px,
+   for its 16px subtitle), so the title and subtitle sit only the text block's
+   2px gap apart (product owner, 2026-11-02). */
+.hero-banner-v3--compact .hero-banner-v3__subtitle {
+  font-size: var(--font-body-s);
+  line-height: 16px;
+}
+
+/* Tablet and phone strips are smaller than they were (product owner,
+   2026-10-30): 56vw → 44vw on tablets, 78vw → 52vw on phones. */
+@media (max-width: 1023px) {
+  .hero-banner-v3--compact .hero-banner-v3__track {
+    padding-inline: max(0px, calc((100% - 44vw) / 2));
+  }
+  .hero-banner-v3--compact .hero-banner-v3__card {
+    width: 44vw;
+  }
+  .hero-banner-v3--compact .hero-banner-v3__title {
+    font-size: var(--font-title-s);
+    line-height: 20px;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-banner-v3--compact .hero-banner-v3__track {
+    gap: 10px;
+    padding-inline: max(0px, calc((100% - 52vw) / 2));
+  }
+  /* Phones match the Trending MV cards below: 12px corners, 8px padding,
+     13px title (NewMVsSection.css's phone `.card--flat`). */
+  .hero-banner-v3--compact .hero-banner-v3__card {
+    width: 52vw;
+    padding: 8px;
+    border-radius: 12px;
+  }
+  .hero-banner-v3--compact .hero-banner-v3__title {
+    font-size: var(--font-label-m);
+    line-height: 18px;
+    letter-spacing: -0.13px;
+  }
+  .hero-banner-v3--compact .hero-banner-v3__subtitle {
+    font-size: 11px;
+    line-height: 14px;
+  }
+}
+
+/* The Music Video / Song inspiration section (product owner, 2026-11-26): a
+   `SectionHeader` over the strip, 24px apart like the other Home rails
+   (`.new-mvs`), and the strip LEFT-aligned — its first card starts where the
+   title and the rails below start — instead of the Home hero's centred
+   filmstrip. Three things change on the compact strips only, all at (0,3,0) so
+   they beat the Song strip's own per-breakpoint centring padding without
+   caring about source order:
+   · no centring padding, so the first card sits at the left edge;
+   · cards snap to `start` rather than `center`;
+   · the row is finite (no loop clones — HeroBannerSectionV3), so it fades and
+     shows its Previous / Next arrows only where there is more to scroll to. */
+.agent-inspo {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Title → row follows Home's rails at every width (product owner,
+   2026-11-26): 16px desktop and tablet (the shared rules further down
+   list `.agent-inspo`), 12px phone (here, as `.new-mvs`, `.top-picks` and
+   `.new-songs` get it in designer-overrides.css). */
+@media (max-width: 767px) {
+  .agent-inspo {
+    gap: 12px;
+  }
+}
+
+.hero-banner-v3.hero-banner-v3--compact .hero-banner-v3__track {
+  padding-inline: 0;
+}
+
+/* DP's own both-ends fade is the track's base mask. The compact row is a plain
+   finite rail now, so it fades like every other one (`.edge-fade[data-fade]`,
+   set by `useEdgeFade`): only the end that has more cards, none at all when
+   everything fits — which is what this switches DP's default off for. */
+.hero-banner-v3--compact .hero-banner-v3__track:not(
+    [data-fade="l"],
+    [data-fade="r"],
+    [data-fade="lr"]
+  ) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.hero-banner-v3.hero-banner-v3--compact .hero-banner-v3__card {
+  scroll-snap-align: start;
+}
+
+/* Song inspiration: square album covers. Narrower cards, so
+   the track's centring padding is recomputed from the same width. */
+/* A fixed square, shorter than the Music Video strip's 16:9 cards (product
+   owner, 2026-10-30): 160px on desktop (it used to match the MV card's height,
+   ~15vw), 144px on tablets, 90px with no subtitle on phones. Padding is the
+   MV card's, so the two rows line up. */
+.hero-banner-v3--square .hero-banner-v3__track {
+  padding-inline: max(0px, calc((100% - 160px) / 2));
+}
+
+.hero-banner-v3--square .hero-banner-v3__card {
+  width: 160px;
+  aspect-ratio: 1 / 1;
+}
+
+/* CTA beside the title, as on the Music Video cards — "Use" is short enough
+   to share the row even on a ~200px square. */
+.hero-banner-v3--square .hero-banner-v3__bottom {
+  gap: 8px;
+}
+
+/* Title size is NOT overridden here: the Song strip uses the same title as
+   the Music Video strip (product owner, 2026-10-29). */
+
+.hero-banner-v3--square .hero-banner-v3__subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  .hero-banner-v3--square .hero-banner-v3__track {
+    padding-inline: max(0px, calc((100% - 144px) / 2));
+  }
+  .hero-banner-v3--square .hero-banner-v3__card {
+    width: 144px;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-banner-v3--square .hero-banner-v3__track {
+    padding-inline: max(0px, calc((100% - 90px) / 2));
+  }
+  .hero-banner-v3--square .hero-banner-v3__card {
+    width: 90px;
+  }
+  .hero-banner-v3--square .hero-banner-v3__subtitle {
+    display: none;
+  }
+}
+
+/* Song covers' ▶ (2026-11-02), in the card's padding corner (12px; 8px on
+   phones) and in Top Picks' play-button look (Card.css `.card__play`):
+   translucent black, a light blur, a white icon — the same as the MV cards'
+   hover ▶. */
+.hero-banner-v3--compact .hero-banner-v3__play {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--black-40);
+  -webkit-backdrop-filter: blur(2.667px);
+  backdrop-filter: blur(2.667px);
+  color: var(--neutral-dark-100);
+  cursor: pointer;
+}
+
+/* Revealed on hover like the "Use Style" pill (product owner, 2026-11-02);
+   touch screens have no hover, so there it stays shown. */
+@media (hover: hover) {
+  .hero-banner-v3--compact .hero-banner-v3__play {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .hero-banner-v3__card:hover .hero-banner-v3__play,
+  .hero-banner-v3__card:has(:focus-visible) .hero-banner-v3__play,
+  .hero-banner-v3__card--playing .hero-banner-v3__play {
+    opacity: 1;
+  }
+}
+
+/* Press: the WHOLE card scales down, like the AI Shorts skill cards (product
+   owner, 2026-11-02) — not just the media button inside it, which globals.css
+   would scale on its own. The controls inside don't scale a second time. */
+.hero-banner-v3--compact .hero-banner-v3__card {
+  transition:
+    border-color 240ms ease,
+    transform 0.12s ease;
+}
+
+.hero-banner-v3--compact .hero-banner-v3__card:active {
+  transform: scale(0.97);
+}
+
+.hero-banner-v3--compact .hero-banner-v3__card button.hero-banner-v3__media-link:active,
+.hero-banner-v3--compact .hero-banner-v3__card button.hero-banner-v3__play:active,
+.hero-banner-v3__card .hover-cta-group button.hover-cta-play:active {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-banner-v3--compact .hero-banner-v3__card:active {
+    transform: none;
+  }
+}
+
+.hero-banner-v3__play-icon {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+@media (max-width: 767px) {
+  .hero-banner-v3--compact .hero-banner-v3__play {
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+  }
+  .hero-banner-v3__play-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* ── Music Video style preview (StylePreviewDialog, 2026-11-02) ────────────
+   DpDialog's four boxes, the same shell and look as History's create sheet:
+   a centred card on desktop / tablet, a bottom sheet on phones. */
+.style-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.style-preview-overlay--visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.style-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.style-preview {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 720px;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid var(--white-15);
+  border-radius: var(--radius-3xl, 26px);
+  background: var(--neutral-dark-09);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  transform: scale(0.96);
+  transition: transform 0.3s ease;
+}
+
+.style-preview-overlay--visible .style-preview {
+  transform: scale(1);
+}
+
+.style-preview__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The title is centred (product owner, 2026-11-30), as every other sheet's is: an
+   empty spacer the size of the close button balances it on the left. */
+.style-preview__header-spacer {
+  display: block;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+}
+
+.style-preview__title {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 20px;
+  font-weight: var(--font-weight-bold);
+  line-height: 24px;
+  letter-spacing: -0.2px;
+}
+
+.style-preview__close {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0.6px solid var(--white-15);
+  border-radius: var(--radius-pill);
+  background: var(--white-15);
+  cursor: pointer;
+}
+
+.style-preview__close-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.style-preview__handle {
+  display: none;
+}
+
+.style-preview__video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  background: #000;
+  object-fit: cover;
+}
+
+/* "Use this Style", centred (product owner, 2026-11-02) at Button.css's own
+   230px minimum for a large primary; full width on phones (below). */
+.style-preview__actions {
+  display: grid;
+  grid-template-columns: 230px;
+  justify-content: center;
+}
+
+.style-preview__actions > * {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .style-preview-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .style-preview {
+    max-width: 100%;
+    padding: 12px 16px max(env(safe-area-inset-bottom), 20px);
+    border-radius: 26px 26px 0 0;
+    transform: translateY(100%);
+  }
+
+  .style-preview-overlay--visible .style-preview {
+    transform: translateY(0);
+  }
+
+  .style-preview__handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto;
+    border-radius: 2px;
+    background: var(--white-15);
+  }
+
+  /* The handle sits above the title row. */
+  .style-preview__handle {
+    order: -1;
+  }
+
+  .style-preview__actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* UGC Talking Review recipe (handoff §1.2) */
+
+/* No height of its own (it was 84px, for the photo slots): a skill's recipe
+   takes exactly the plain prompt's height, so applying one does not grow the
+   card (product owner, 2026-11-18). It only grows once a Model / Product
+   photo is added, as attaching one to the plain prompt does. */
+.agent-recipe {
+  display: flex;
+  gap: 14px;
+}
+
+.agent-recipe__slots {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Phones: the slots stay LEFT of the wording, as on desktop (Figma "Agent
+   Input" UGC Recipe Filled, product owner 2026-11-02); 8px apart, like the
+   Music Video tab's song slot and prompt. The slots themselves are the MV
+   song slot's skin (`PhotoSlot` in AgentComposer). */
+@media (max-width: 767px) {
+  .agent-recipe {
+    gap: 8px;
+    min-height: 0;
+  }
+}
+
+/* The product shot is a cut-out: shown whole, on white. Two classes, so it
+   beats `.agent-mv__song-art img` (cover), which comes later in this file. */
+.agent-mv__song-art.agent-recipe__art--fit img {
+  object-fit: contain;
+  background: #fff;
+}
+
+/* Same type as the plain prompt (`.agent-composer__input`: 14px / 20px), so
+   switching a skill on does not move the text. The 30px line it needs for the
+   chips adds (30 - 20) / 2 = 5px of half-leading over the textarea's, so the
+   block is pulled up by exactly that and line one lands where the
+   placeholder was (product owner, 2026-10-30). */
+.agent-recipe__text {
+  /* The line the chips need. Phones set a shorter one (end of this file);
+     the margin below keeps line one level with the plain prompt either way. */
+  --recipe-lh: 30px;
+  flex: 1;
+  min-width: 0;
+  /* The plain prompt's 60px, plus back the half-leading the margin pulls up,
+     so the box takes the same 60px in the card. */
+  min-height: calc(60px + (var(--recipe-lh) - 20px) / 2);
+  margin-top: calc((20px - var(--recipe-lh)) / 2);
+  color: var(--neutral-dark-100);
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.14px;
+  line-height: var(--recipe-lh);
+  white-space: pre-wrap;
+  word-break: break-word;
+  outline: none;
+  caret-color: #c084fc;
+  cursor: text;
+}
+
+/* No focus ring while editing (product owner, 2026-10-30). globals.css spares
+   `textarea` / `input` from its site-wide `:focus-visible` outline; this
+   editable `div` is the same kind of field — the caret shows focus — so it
+   gets the same exemption. (0,2,0) beats globals' (0,1,0), which loads later. */
+.agent-recipe__text:focus-visible {
+  outline: none;
+}
+
+.agent-recipe__text .agent-recipe__chip,
+.agent-recipe__text .agent-recipe__tok {
+  margin: 0 2px;
+  user-select: none;
+}
+
+.agent-recipe__chip-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+/* AI Shorts: attached photos LEFT of the prompt, laid out like the Music Video
+   tab's song slot + prompt (`.agent-mv__top`; Figma "Agent Input" Photo
+   Attached, 2026-11-02). The photos keep their size, the prompt takes the rest. */
+.agent-composer__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.agent-composer__top .agent-composer__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.agent-composer__attach {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+@media (max-width: 767px) {
+  .agent-composer__top {
+    gap: 8px;
+  }
+}
+
+.agent-recipe__chip,
+.agent-recipe__tok {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-family: var(--font-family-primary);
+  font-size: var(--font-label-m);
+  font-weight: var(--font-weight-medium);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+/* Border and token fill are the library's brand purple (Figma "Agent
+   Input/Recipe Chip": brand/purple/80, brand/purple/40, 2026-11-02). */
+.agent-recipe__chip {
+  border: 1px dashed var(--pf-purple-80);
+  background: rgba(168, 85, 247, 0.1);
+  color: #d8b4fe;
+}
+
+.agent-recipe__tok {
+  border: 0;
+  background: var(--pf-purple-40);
+  color: #fff;
+}
+
+/* ── Video Shorts templates ────────────────────────────────────────────── */
+
+/* Title → categories → cards, 24px apart (Figma 5559:195043, 2026-10-30). */
+.shorts-tpl {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Tablets: 16px from every Home section title to its content (product
+   owner, 2026-10-30) — between the phone's 12 and the desktop's 24. The
+   DP sections' 24px is gated verbatim, hence here. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .shorts-tpl {
+    gap: 16px;
+  }
+}
+
+/* Desktop: 16px (product owner, 2026-11-26; was DP's 24px). Same list as the
+   tablet rule above, so every Home section keeps one rhythm per breakpoint. */
+@media (min-width: 1024px) {
+  .shorts-tpl {
+    gap: 16px;
+  }
+}
+
+/* Template categories use DP's `.tabs` / `.tabs__tab` (Tabs.css, verbatim)
+   — the selected tab is solid purple, as on History (2026-10-29). Tabs.css
+   wraps its row; eleven categories must stay one scrollable row instead. */
+.tabs.shorts-tpl__cats {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shorts-tpl__cats::-webkit-scrollbar {
+  display: none;
+}
+
+.shorts-tpl__cats .tabs__tab {
+  flex-shrink: 0;
+}
+
+/* Unselected categories here are frosted glass — translucent white over a
+   blur — instead of Tabs.css's flat dark fill (product owner, 2026-10-29),
+   with Tabs.css's own white-60 label (Figma 5559:195043, 2026-10-30).
+   Scoped to this row; History's tabs keep the component default. */
+.shorts-tpl__cats .tabs__tab:not(.tabs__tab--active) {
+  background: var(--white-15);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--white-60);
+}
+
+/* Phones: no category chips, just the one row under the title — Hot, the
+   default, which holds both live demos (CEO feedback via product owner,
+   2026-11-10: Home's first screen read as too much AI Shorts). "See all"
+   still opens every category on /shorts. */
+@media (max-width: 767px) {
+  .shorts-tpl__cats {
+    display: none;
+  }
+}
+
+.shorts-tpl__sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Previous / Next on hover — the same treatment as `.new-mvs__previous` /
+   `__next` in NewMVsSection.css, scoped to one row instead of the section. */
+.shorts-tpl__row {
+  position: relative;
+}
+
+.shorts-tpl__previous,
+.shorts-tpl__next {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.shorts-tpl__previous {
+  left: 8px;
+}
+
+.shorts-tpl__next {
+  right: 8px;
+}
+
+.shorts-tpl__row:hover .shorts-tpl__previous,
+.shorts-tpl__row:hover .shorts-tpl__next,
+.shorts-tpl__row:focus-within .shorts-tpl__previous,
+.shorts-tpl__row:focus-within .shorts-tpl__next {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.shorts-tpl__rail {
+  scroll-behavior: smooth;
+  display: flex;
+  align-items: flex-start;
+  /* Same gutter as Trending MV / Top Picks (`.new-mvs__row`: 20px, 10px on
+     phones) so the three home rails line up (product owner, 2026-10-29). */
+  gap: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.shorts-tpl__rail::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .shorts-tpl__rail {
+    gap: 10px;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+}
+
+/* The tile is only a click target around the shared `Card` (Video · 4:3 ·
+   community off, Figma 5459:91262); the card draws everything itself.
+   Width is a share of the rail so a row shows ~4.5 cards on desktop (the half
+   card says "scroll me"), fewer as the page narrows. The widths predate the
+   20px gap and are kept as they were on purpose (product owner, 2026-10-29). */
+/* 4½ cards a row, deliberately NOT Figma 5559:195043's four 255×191 cards:
+   the product owner kept this size twice (2026-10-30). */
+.shorts-card {
+  position: relative;
+  flex-shrink: 0;
+  width: calc((100% - 4 * 12px) / 4.5);
+  min-width: 200px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.shorts-card--live {
+  cursor: pointer;
+}
+
+/* ── HoverCta (`components/ui/HoverCta.tsx`) ─────────────────────────────
+   The one hover CTA for cards (product owner, 2026-10-30): "Use Skill" on the
+   skill cards, "Use" on Home's inspiration cards. A white pill centred on the
+   card, revealed on hover / keyboard focus; never drawn on touch screens,
+   where the whole card is the target. A card that hosts one is
+   `position: relative` and is listed in the reveal rule below. */
+.hover-cta {
+  display: none;
+}
+
+@media (hover: hover) {
+  .hover-cta {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 4;
+    display: block;
+    padding: 8px 18px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--neutral-dark-100);
+    color: var(--neutral-dark-04);
+    font-family: var(--font-family-primary);
+    font-size: var(--font-title-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 4px));
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  /* The decorative span (inside a button-tile) lets the tile take the click;
+     the real button takes its own, even inside a click-through row (the
+     inspiration card's title row is `pointer-events: none`). */
+  span.hover-cta {
+    pointer-events: none;
+  }
+
+  button.hover-cta {
+    pointer-events: auto;
+  }
+
+  /* globals.css scales every pressed button (0,2,1); here that would replace
+     the centring transform and throw the pill off-centre for a frame. */
+  button.hover-cta:not(:disabled):active {
+    transform: translate(-50%, -50%);
+  }
+
+  /* Keyboard focus reveals it, a mouse click does not (`:focus-visible`, not
+     `:focus-within`): a clicked ▶ keeps focus, and the CTA would otherwise
+     stay up after the pointer leaves (product owner, 2026-11-02). */
+  .shorts-card:hover .hover-cta,
+  .shorts-card:focus-visible .hover-cta,
+  .hero-banner-v3__card:hover .hover-cta,
+  .hero-banner-v3__card:has(:focus-visible) .hover-cta {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  /* The demo's pulse hint sits on the same centre point — it steps aside. */
+  .shorts-card:hover .agent-hint,
+  .shorts-card:focus-visible .agent-hint {
+    visibility: hidden;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .hover-cta {
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* The Music Video inspiration cards pair the CTA with a ▶ that previews the
+   card (2026-11-02): the GROUP takes the centring and the reveal, and the
+   pill inside it sits in the row like any flex item. Hidden on touch screens
+   and on phones, like the pill alone. */
+.hover-cta-group {
+  display: none;
+}
+
+@media (hover: hover) {
+  .hover-cta-group {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 4px));
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .hero-banner-v3__card:hover .hover-cta-group,
+  .hero-banner-v3__card:has(:focus-visible) .hover-cta-group {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  /* (0,3,0)+, later in the file: beats the card reveal's
+     `.hero-banner-v3__card:hover .hover-cta` centring transform. */
+  .hero-banner-v3__card .hover-cta-group .hover-cta,
+  .hero-banner-v3__card .hover-cta-group button.hover-cta:not(:disabled):active {
+    position: static;
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Round, the pill's height (8 + 20 + 8), in Top Picks' play-button look
+     (Card.css `.card__play`): translucent black, a light blur, white icon
+     (product owner, 2026-11-02). */
+  .hover-cta-play {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--black-40);
+    -webkit-backdrop-filter: blur(2.667px);
+    backdrop-filter: blur(2.667px);
+    color: var(--neutral-dark-100);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .hover-cta-play__icon {
+    width: 20px;
+    height: 20px;
+    background-color: currentColor;
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+  }
+}
+
+@media (max-width: 767px) {
+  .hover-cta-group {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .hover-cta-group {
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Skill cards at phone widths (a narrow desktop window — hover still
+   exists): the cards are ~170px wide, so the small pill. */
+@media (hover: hover) and (max-width: 767px) {
+  .shorts-card .hover-cta {
+    padding: 6px 14px;
+    font-size: var(--font-label-m);
+    line-height: 18px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .shorts-card {
+    width: calc((100% - 2 * 12px) / 2.5);
+  }
+}
+
+/* Phones: two whole cards across the column, the third peeking in from the
+   edge (Figma 5582:199279: 139×104 at 320px, 10px apart). At that size the
+   card takes the same compact treatment Home's phone MV rail gives the shared
+   Card (`.app-layout--mobile-app .new-mvs .card--flat` in NewMVsSection.css:
+   8px padding, 12px radius, 13px title). */
+@media (max-width: 767px) {
+  .shorts-card {
+    width: calc((100% - 10px) / 2);
+    min-width: 0;
+    border-radius: 12px;
+  }
+
+  .shorts-card .card--flat {
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  /* Same as the phone Trending MV card (NewMVsSection.css), so the three
+     home rails — MV, Song, Shorts — share one tile title size (2026-10-29). */
+  .shorts-card .card__title {
+    font-size: 13px;
+    line-height: 18px;
+    letter-spacing: -0.13px;
+  }
+}
+
+/* ── Shared sheets: photo picker, product URL ──────────────────────────── */
+
+.agent-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.agent-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  animation: agent-fade-in 200ms ease-out;
+}
+
+.agent-sheet__panel {
+  position: relative;
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 64px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #18181d;
+  border: 1px solid var(--white-15);
+  color: var(--neutral-dark-100);
+  animation: agent-pop-in 240ms ease-out;
+}
+
+@media (max-width: 767px) {
+  .agent-sheet {
+    align-items: flex-end;
+  }
+  .agent-sheet__panel {
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: 24px 24px 0 0;
+    border-width: 1px 0 0;
+    animation: agent-slide-up 260ms ease-out;
+  }
+}
+
+@keyframes agent-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes agent-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes agent-slide-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+.agent-sheet__top {
+  display: flex;
+  align-items: center;
+  padding: 14px 14px 10px;
+}
+
+.agent-sheet__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  cursor: pointer;
+}
+
+.agent-sheet__close-icon {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.agent-sheet__title {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: var(--font-title-s);
+  font-weight: var(--font-weight-bold);
+}
+
+.agent-sheet__spacer {
+  width: 32px;
+}
+
+.agent-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  overflow-y: auto;
+}
+
+.agent-picker__cell,
+.agent-picker__cam {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: #26262e;
+}
+
+.agent-picker__cell {
+  cursor: pointer;
+}
+
+/* Phones only (product owner, 2026-10-30). */
+.agent-picker__cam {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--neutral-dark-74);
+}
+
+.agent-picker__cam-icon {
+  width: 32px;
+  height: 32px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+@media (min-width: 768px) {
+  .agent-picker__cam {
+    display: none;
+  }
+}
+
+.agent-picker__cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.agent-link {
+  padding-bottom: 20px;
+}
+
+/* Dance Video's Dance Style sheet (2026-11-18): the styles as DP's pills
+   (Tabs.css, the selected one purple), wrapping, with the Product URL
+   sheet's 16px sides. */
+.agent-dance {
+  padding-bottom: 20px;
+}
+
+.tabs.agent-dance__styles {
+  gap: 8px;
+  margin: 4px 16px 0;
+}
+
+/* "Or type your own style…" under the pills — the Product URL sheet's row. */
+.agent-link__row.agent-dance__own {
+  margin-top: 16px;
+}
+
+.agent-dance__own .agent-link__input::placeholder {
+  color: var(--white-40);
+}
+
+.agent-link__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 16px 0;
+  padding: 6px 6px 6px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--white-15);
+}
+
+.agent-link__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: var(--font-body-m);
+  outline: none;
+}
+
+/* ── /agent ────────────────────────────────────────────────────────────── */
+
+.agent-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+}
+
+.agent-page__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  height: 64px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--white-15);
+}
+
+@media (max-width: 767px) {
+  .agent-page__bar {
+    height: 56px;
+    padding: 0 16px;
+  }
+}
+
+.agent-page__back {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  cursor: pointer;
+}
+
+.agent-page__back-icon {
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.agent-page__title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: var(--font-title-s);
+  font-weight: var(--font-weight-bold);
+}
+
+.agent-page__credits {
+  margin-left: auto;
+}
+
+.agent-page__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.agent-page__list,
+.agent-page__dock {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.agent-page__list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  /* The dock floats over the list, so the list ends --dock-h lower (measured
+     in AgentView) and its last message still clears the composer. */
+  padding: 20px 20px calc(24px + var(--dock-h, 0px));
+}
+
+/* No backdrop of its own (product owner, 2026-10-29): the dock floats over
+   the conversation, which stays visible behind and around the survey card and
+   the composer. Only those two take pointer events; the gaps scroll the list.
+   It lines up with the messages above it: the same 20px side padding as the
+   list, and it stops short of the list's scrollbar (--sb, measured in
+   AgentView), or it would centre 7.5px right of the column it sits under. */
+.agent-page__dock {
+  position: absolute;
+  right: var(--sb, 0px);
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 20px calc(14px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.agent-page__dock > * {
+  pointer-events: auto;
+}
+
+/* Phones: a survey question with its own text field ("Something else…")
+   covers the chat input, so only one field is on screen and typing stays in
+   the card (product owner, 2026-10-30). Desktop keeps both. */
+@media (max-width: 767px) {
+  .agent-page__dock:has(.agent-survey__own) .agent-input {
+    display: none;
+  }
+}
+
+/* Anchored to the composer (`.agent-input`, its positioned parent): 12px above
+   it and centred on it, not on the viewport (product owner, 2026-10-29). */
+.agent-page__toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  z-index: 150;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: agent-fade-in 200ms ease-out;
+  padding: 14px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(145, 50, 255, 0.6);
+  background: rgba(9, 9, 11, 0.85);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+/* Messages */
+
+.agent-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Every new message fades up as a whole (product owner, 2026-10-29). */
+  animation: agent-msg-in 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes agent-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.agent-msg--gone {
+  overflow: hidden;
+  max-height: 0 !important;
+  margin-bottom: -20px;
+  opacity: 0;
+  transition: opacity 0.3s ease, max-height 0.38s ease 0.22s, margin 0.38s ease 0.22s;
+}
+
+.agent-msg--think.agent-msg--gone {
+  transition: opacity 0.16s ease, max-height 0.26s ease 0.06s, margin 0.26s ease 0.06s;
+}
+
+.agent-msg--agent,
+.agent-msg--think {
+  max-height: 4000px;
+}
+
+.agent-msg__hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--neutral-dark-74);
+  font-size: var(--font-label-m);
+  font-weight: var(--font-weight-semibold);
+}
+
+.agent-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--gradient-mv);
+}
+
+.agent-avatar__icon {
+  width: 14px;
+  height: 14px;
+  background-color: #fff;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* Thinking / generating (product owner, 2026-11-02): the star turns once in
+   1s, ease-in-out, then rests 0.3s — one 1.3s loop, so the turn is the first
+   10/13 and the rest is a hold. */
+@media (prefers-reduced-motion: no-preference) {
+  .agent-avatar--busy .agent-avatar__icon {
+    animation: agent-avatar-spin 1.3s infinite;
+  }
+}
+
+@keyframes agent-avatar-spin {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: ease-in-out;
+  }
+  76.923%,
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.agent-msg__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agent-tx {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+/* The inline "your pet" / "your product" opens the photo picker, so it reads
+   as a control, not underlined prose (product owner, 2026-10-29). Of five
+   treatments tried, the dashed "drop a photo here" box was picked: it says
+   upload, not just "clickable". Sits on the text's baseline. */
+.agent-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 2px;
+  padding: 0 10px 0 8px;
+  border: 1px dashed #c084fc;
+  border-radius: 8px;
+  background: rgba(168, 85, 247, 0.08);
+  color: #d8b4fe;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  /* 20px + the 1px borders = 22px, inside the 23.25px text line, so the pill
+     never pushes its line apart from the next. */
+  line-height: 20px;
+  vertical-align: baseline;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.agent-pick:hover {
+  background: rgba(168, 85, 247, 0.2);
+  color: #fff;
+}
+
+.agent-pick__icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+
+.agent-think {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: 15px;
+}
+
+.agent-think__dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.agent-think__dots b {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: agent-dot 1s ease-in-out infinite;
+}
+
+.agent-think__dots b:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.agent-think__dots b:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.agent-think__dots b:nth-child(4) {
+  animation-delay: 0.45s;
+}
+
+@keyframes agent-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* User */
+
+.agent-msg--user {
+  align-items: flex-end;
+}
+
+.agent-bub {
+  max-width: 82%;
+  padding: 12px 14px;
+  /* Tail at the top-right, pointing up at the photo it sends (product owner,
+     2026-10-29). */
+  border-radius: 18px 4px 18px 18px;
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  background: rgba(88, 40, 140, 0.35);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.agent-bub p {
+  margin: 0;
+}
+
+.agent-tag {
+  display: inline-block;
+  margin: 0 4px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgba(168, 85, 247, 0.35);
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agent-photos {
+  display: flex;
+  gap: 8px;
+}
+
+.agent-photo {
+  position: relative;
+  width: 96px;
+  height: 128px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #26262e;
+}
+
+/* Desktop shows sent photos 1.5× the phone size (product owner, 2026-10-29). */
+@media (min-width: 768px) {
+  .agent-photo {
+    width: 144px;
+    height: 192px;
+  }
+}
+
+.agent-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.agent-photo--fit img {
+  object-fit: contain;
+  background: #fff;
+}
+
+.agent-photo__tg {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Cards */
+
+.agent-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--white-15);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.agent-card__lb {
+  margin: 0 0 4px;
+  color: var(--neutral-dark-54);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agent-pinfo__name {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+}
+
+.agent-pinfo__desc {
+  margin: 0;
+  color: var(--neutral-dark-84);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.agent-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--white-15);
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agent-meta i {
+  margin-right: 6px;
+  color: var(--neutral-dark-54);
+  font-style: normal;
+  font-weight: var(--font-weight-medium);
+}
+
+.agent-shots {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agent-shot {
+  display: flex;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.agent-shot__tc {
+  flex: 0 0 52px;
+  color: #c084fc;
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  line-height: 20px;
+}
+
+.agent-shot__d {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.agent-shot__vo {
+  color: var(--neutral-dark-74);
+  font-style: italic;
+}
+
+.agent-shot__vo i {
+  display: block;
+  color: var(--neutral-dark-54);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agent-sum {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.agent-sum span {
+  margin-right: 6px;
+  color: var(--neutral-dark-54);
+}
+
+.agent-sum em {
+  font-style: normal;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agent-script__lb {
+  margin-bottom: 8px;
+}
+
+.agent-board img {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  border-radius: 14px;
+}
+
+/* Ready */
+
+.agent-yn {
+  display: flex;
+  gap: 8px;
+  transition: opacity 0.38s ease;
+}
+
+.agent-yn--gone {
+  opacity: 0;
+}
+
+.agent-yn__yes,
+.agent-yn__no {
+  position: relative;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.agent-yn__yes {
+  border: 0;
+  background: var(--gradient-mv);
+  color: #fff;
+  transition: transform 0.18s ease;
+}
+
+.agent-yn__yes--press {
+  transform: scale(0.95);
+}
+
+.agent-yn__no {
+  border: 1px solid var(--white-15);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--neutral-dark-84);
+  cursor: default;
+}
+
+/* Processing */
+
+.agent-proc {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agent-proc__card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 200px;
+  height: 120px;
+  justify-content: center;
+  flex-direction: column;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--white-15);
+  font-size: 13px;
+  color: var(--neutral-dark-74);
+}
+
+/* Generating: three bouncing dots instead of a spinner (product owner,
+   2026-10-29). Each dot is a third of one orange → pink → purple → blue sweep
+   (the MV gradient with a warm lead-in), so together they read as one band. */
+.agent-proc__dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+}
+
+.agent-proc__dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #ff8a3d, #ff6bce, #a855f7, #4f6bff) 0 0 / 300% 100%;
+  animation: agent-gen-dot 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.agent-proc__dots i:nth-child(2) {
+  background-position: 50% 0;
+  animation-delay: 0.15s;
+}
+
+.agent-proc__dots i:nth-child(3) {
+  background-position: 100% 0;
+  animation-delay: 0.3s;
+}
+
+@keyframes agent-gen-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-5px);
+  }
+}
+
+.agent-proc__note {
+  margin: 0;
+  color: var(--neutral-dark-54);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.agent-proc__new {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #c084fc;
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agent-proc__new-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* Result */
+
+.agent-res {
+  position: relative;
+  width: 200px;
+  height: 267px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #000;
+}
+
+.agent-res video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.agent-res__btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.agent-res--playing .agent-res__btn {
+  opacity: 0;
+}
+
+.agent-res--playing:hover .agent-res__btn {
+  opacity: 1;
+}
+
+.agent-res__btn-icon {
+  width: 22px;
+  height: 22px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.agent-res__du {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Feedback + keep exploring */
+
+.agent-acts {
+  display: flex;
+  gap: 4px;
+  animation: agent-fade-in 300ms ease-out;
+}
+
+.agent-acts button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--neutral-dark-64);
+  cursor: pointer;
+}
+
+.agent-acts__icon {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.agent-next {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.agent-next__lb {
+  margin: 0;
+  color: var(--neutral-dark-54);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agent-next__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.agent-next__row button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--white-15);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.agent-next__row button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Input bar */
+
+/* After Home's composer card (product owner, 2026-10-30): its 20px corners
+   and two rows — the field on top, then `+` and Send (its gradient Create
+   pill), 30px tall. Not its purple border and glow: here the border is the
+   survey card's quiet white-15. The fill stays a little see-through and
+   frosted: it sits over the conversation. */
+.agent-input {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--white-15);
+  background: rgba(21, 21, 25, 0.88);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+.agent-input__photo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 54px; /* same as Send */
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-dark-24);
+  color: var(--neutral-dark-100);
+  cursor: pointer;
+}
+
+.agent-input__photo:disabled {
+  color: var(--neutral-dark-44);
+  cursor: default;
+}
+
+.agent-input__photo-icon {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.agent-input__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Typing is live: the card's border brightens instead of the field's own
+   focus ring, as on Home. */
+.agent-input:focus-within {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.agent-input__field {
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.14px;
+}
+
+.agent-input__field::placeholder {
+  color: var(--white-40);
+}
+
+.agent-send {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 54px; /* same as `+` */
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-mv);
+  box-shadow: 0 4px 6px rgba(168, 84, 247, 0.4);
+  color: #fff;
+  opacity: 0.5;
+}
+
+.agent-send--on {
+  opacity: 1;
+  cursor: pointer;
+}
+
+.agent-send__icon {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* Phones: Home's 18px corners, but 28px controls and the 14px text kept —
+   at Home's 24px / 12px a one-line chat input read too small (2026-10-30). */
+@media (max-width: 767px) {
+  .agent-input {
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  .agent-input__photo,
+  .agent-send {
+    width: 48px;
+    height: 28px;
+  }
+}
+
+/* Survey (handoff §3.4) */
+
+.agent-survey {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 16px 14px;
+  border-radius: 24px;
+  border: 1px solid var(--white-15);
+  /* Frosted rather than solid, so the messages it covers still show through. */
+  background: rgba(29, 29, 35, 0.72);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+  animation: agent-slide-up 280ms ease-out;
+  transition: transform 0.2s ease, opacity 0.14s ease;
+}
+
+.agent-survey--drag {
+  transition: none;
+}
+
+.agent-survey--swap {
+  opacity: 0;
+}
+
+.agent-survey__grab {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 8px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.agent-survey__grab i {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.agent-survey__hd {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.agent-survey__q {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-title-s);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+}
+
+.agent-survey__pg {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  color: var(--neutral-dark-64);
+  font-size: 13px;
+}
+
+.agent-survey__prev {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.agent-survey__prev:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* Desktop's collapse chevron (2026-10-29) — the grabber's job for a mouse.
+   Hidden on touch, where the grabber stays; see the media query below. */
+.agent-survey__fold {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin: -2px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--neutral-dark-64);
+  cursor: pointer;
+}
+
+.agent-survey__fold:hover {
+  background: var(--white-15);
+  color: var(--neutral-dark-100);
+}
+
+.agent-survey__fold-icon {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .agent-survey__grab {
+    display: none;
+  }
+
+  .agent-survey__fold {
+    display: flex;
+  }
+
+  /* The grabber's 18px band is gone, so the header takes the top padding. */
+  .agent-survey__hd {
+    padding-top: 14px;
+  }
+}
+
+.agent-survey__prev-icon,
+.agent-survey__next-icon,
+.agent-survey__pen,
+.agent-survey__check {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+.agent-survey__ops {
+  display: flex;
+  flex-direction: column;
+}
+
+.agent-survey__op,
+.agent-survey__own {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 10px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  font-family: var(--font-family-primary);
+  cursor: pointer;
+}
+
+.agent-survey__op--on {
+  border-radius: 12px;
+  background: rgba(168, 85, 247, 0.16);
+  border-top-color: transparent;
+}
+
+.agent-survey__op--on + .agent-survey__op,
+.agent-survey__op--on + .agent-survey__own {
+  border-top-color: transparent;
+}
+
+.agent-survey__nm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--neutral-dark-74);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+}
+
+.agent-survey__op--on .agent-survey__nm {
+  background: var(--color-accent-purple);
+  color: #fff;
+}
+
+.agent-survey__nm--bare {
+  background: transparent;
+  width: 0;
+  overflow: hidden;
+  transition: width 0.18s ease;
+}
+
+.agent-survey__op--on .agent-survey__nm--bare {
+  width: 24px;
+}
+
+.agent-survey__tx {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agent-survey__tx b {
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agent-survey__tx span {
+  color: var(--neutral-dark-64);
+  font-size: 13px;
+}
+
+.agent-survey__own {
+  cursor: text;
+  color: var(--neutral-dark-64);
+}
+
+.agent-survey__own input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: 15px;
+  outline: none;
+}
+
+.agent-survey__own input::placeholder {
+  color: var(--neutral-dark-54);
+}
+
+.agent-survey__ft {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+}
+
+.agent-survey__next {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 14px 0 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-mv);
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.agent-survey__next:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.agent-survey-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--white-15);
+  background: #1d1d23;
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agent-survey-bar__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-survey-bar__icon {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-msg,
+  .agent-survey,
+  .agent-sheet__panel,
+  .agent-sheet__backdrop {
+    animation: none;
+  }
+}
+
+/* ── /shorts — the AI Shorts landing page (2026-10-29) ─────────────────────
+   Same column as Home (`.home-page`: 1440 max, 32px gutters, 16px on phones)
+   so the two pages line up, but laid out as a workspace: composer, Recent,
+   then the whole catalogue as a grid under a sticky category bar. */
+
+.shorts-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 32px 40px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 767px) {
+  .shorts-page {
+    gap: 28px;
+    padding: 0 16px 24px;
+  }
+}
+
+.shorts-page__top {
+  scroll-margin-top: 96px;
+}
+
+/* The composer's own heading block on /shorts (no mode tabs under it). */
+.agent-composer__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+/* 16px on a 24px line, wide enough for one line on desktop (2026-10-30). */
+.agent-composer__lede {
+  max-width: 720px;
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+@media (max-width: 767px) {
+  .agent-composer__lede {
+    font-size: var(--font-body-m);
+    line-height: 22px;
+  }
+}
+
+/* The card box inside a skill tile: the hover CTA and the demo hint centre on
+   the card. */
+.shorts-card__media {
+  position: relative;
+  display: block;
+}
+
+/* Recent */
+
+.shorts-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Phones: 12px from a section title to what it heads, as DP's own Home
+   sections do there (Trending MV, …) — product owner, 2026-10-30. */
+@media (max-width: 767px) {
+  .shorts-recent,
+  .shorts-tpl {
+    gap: 12px;
+  }
+}
+
+.shorts-recent__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.shorts-recent__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--white-15);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shorts-recent__item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.shorts-recent__thumb {
+  flex-shrink: 0;
+  width: 72px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.shorts-recent__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.shorts-recent__meta b {
+  overflow: hidden;
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shorts-recent__meta span {
+  color: var(--neutral-dark-64);
+  font-size: var(--font-label-m);
+}
+
+/* Catalogue */
+
+.shorts-cat {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Sticks under the marketing Navbar (80px tall, itself sticky) on desktop and
+   under MobileHeader (56px) on phones. Solid page colour, not a fade: once it
+   is stuck (`--stuck`, set from ShortsView) the same colour also runs up
+   behind the navbar — whose own background is a gradient that is clear at its
+   bottom edge — so header + bar read as ONE opaque band from the top of the
+   window (product owner, 2026-10-29). A short fade under it lets cards slide
+   beneath. Unstuck, both extensions are off: the band above would cover the
+   Recent row, the fade the first category's title.
+
+   Since 2026-11-16 the bar holds the section title too, above the chips
+   (whose row now carries the CREATOR / MARKETER group labels), so the
+   group in view stays readable while the catalogue scrolls. Title → chips is
+   Home's "Explore AI Shorts Skills" rhythm: 24px desktop, 16 tablet, 12
+   phone. The negative top margin cancels the top padding (which clears the
+   navbar once stuck), so the title sits where the section starts. */
+.shorts-cat__bar {
+  --shorts-bar-top: 80px;
+  position: sticky;
+  top: var(--shorts-bar-top);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin: -8px -32px 0;
+  padding: 8px 32px 12px;
+  background: #09090b;
+}
+
+.shorts-cat__bar--stuck::before,
+.shorts-cat__bar--stuck::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.shorts-cat__bar--stuck::before {
+  bottom: 100%;
+  height: var(--shorts-bar-top);
+  background: #09090b;
+}
+
+.shorts-cat__bar--stuck::after {
+  top: 100%;
+  height: 20px;
+  background: linear-gradient(to bottom, #09090b, rgba(9, 9, 11, 0));
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .shorts-cat__bar {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .shorts-cat__bar {
+    --shorts-bar-top: 56px;
+    gap: 12px;
+    margin: -6px -16px 0;
+    padding: 6px 16px 10px;
+  }
+}
+
+.tabs.shorts-cat__nav {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs.shorts-cat__nav::-webkit-scrollbar {
+  display: none;
+}
+
+.shorts-cat__nav .tabs__tab {
+  flex-shrink: 0;
+}
+
+.shorts-cat__nav .tabs__tab:not(.tabs__tab--active) {
+  background: var(--white-15);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--white-60);
+}
+
+/* The groups inside the chip row (CEO feedback, 2026-11-16): each group is a
+   cluster — its "CREATOR" / "MARKETER" label above its chips — and a
+   hairline parts the two. A label jumps to its group's first category; the
+   group in view lights purple. */
+.shorts-cat__nav-set {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.shorts-cat__nav-chips {
+  display: flex;
+  gap: 6px;
+}
+
+.shorts-cat__nav-group {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* white-60, as the unselected chips: white-40 is 3.74:1 at 11px (axe). */
+  color: var(--white-60);
+  font-family: var(--font-family-primary);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.08em;
+  line-height: 16px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 160ms;
+}
+
+.shorts-cat__nav-group:hover {
+  color: var(--white-80);
+}
+
+.shorts-cat__nav-group--on,
+.shorts-cat__nav-group--on:hover {
+  color: var(--color-accent-purple);
+}
+
+/* As tall as a tab and level with the tab row (product owner, 2026-11-16) —
+   Tabs.css's 34px tab, 26px on phones. */
+.shorts-cat__nav-div {
+  flex-shrink: 0;
+  align-self: flex-end;
+  width: 1px;
+  height: 34px;
+  margin: 0 10px;
+  background: var(--white-15);
+}
+
+@media (max-width: 767px) {
+  .shorts-cat__nav-div {
+    height: 26px;
+  }
+}
+
+/* In the content where one group follows another (MARKETER, above Luxury
+   Ads): the group name as a labelled rule — distinct from the 20px category
+   titles under it. The first group has none: the chip row's label is just
+   above it. */
+.shorts-cat__group-hd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--color-accent-purple);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.08em;
+  line-height: 18px;
+  text-transform: uppercase;
+}
+
+.shorts-cat__group-hd::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--white-15);
+}
+
+/* A new group starts further from the category above it than categories do
+   from each other (16px). */
+.shorts-cat__sec + .shorts-cat__sec--lead {
+  padding-top: 40px;
+}
+
+.shorts-cat__sec {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+}
+
+/* The first category sits as far under the chips as the chips sit under the
+   title — 24px desktop, 16 tablet (Home's rhythm, product owner 2026-11-10);
+   phones 26. Unadjusted it was the bar's bottom padding + the section's 16px
+   gap + the category's own 16px top padding (meant to part it from the one
+   above). */
+.shorts-cat__bar + .shorts-cat__sec {
+  margin-top: -4px;
+  padding-top: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .shorts-cat__bar + .shorts-cat__sec {
+    margin-top: -12px;
+  }
+}
+
+@media (max-width: 767px) {
+  .shorts-cat__bar + .shorts-cat__sec {
+    margin-top: 0;
+  }
+}
+
+.shorts-cat__hd {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shorts-cat__name {
+  margin: 0;
+  font-size: var(--font-title-m);
+  font-weight: var(--font-weight-bold);
+  line-height: 28px;
+}
+
+/* Phones: /shorts' two section titles ("Recent", "Creator / Marketer
+   Skills") come down to the category titles' size (Drama, Dance …) — 20 / 28
+   instead of DP's 24 / 32 (product owner, 2026-11-10). Scoped to this page;
+   Home's section titles keep DP's size. Two classes each, to beat DP's own
+   phone rule for `.section-header__title`. */
+@media (max-width: 767px) {
+  .shorts-recent .section-header__title,
+  .section-header__title.shorts-cat__title {
+    font-size: var(--font-title-m);
+    line-height: 28px;
+  }
+}
+
+.shorts-cat__desc {
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: var(--font-body-m);
+  line-height: 20px;
+}
+
+.shorts-cat__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 24px 20px;
+}
+
+@media (max-width: 767px) {
+  .shorts-cat__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 10px;
+  }
+}
+
+/* A grid tile fills its cell (Home's rail tiles set their own width). */
+.shorts-card.shorts-card--grid {
+  width: auto;
+  min-width: 0;
+}
+
+/* Docked composer: appears once the real one has scrolled away and brings it
+   back. Sticky to the bottom of the page column, so it centres on the content,
+   not on the window (the sidebar is beside it). */
+.shorts-dock {
+  position: sticky;
+  bottom: 20px;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  margin-top: -20px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+  pointer-events: none;
+}
+
+.shorts-dock--on {
+  opacity: 1;
+  transform: none;
+}
+
+.shorts-dock--on .shorts-dock__bar {
+  pointer-events: auto;
+}
+
+@media (max-width: 767px) {
+  .shorts-dock {
+    bottom: calc(66px + 12px + env(safe-area-inset-bottom));
+  }
+}
+
+.shorts-dock__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(720px, 100%);
+  height: 52px;
+  /* 11px right: centres the 30px send pill in the 52px bar (was 7 for a 38px
+     circle). */
+  padding: 0 11px 0 18px;
+  /* The composer card's stroke and glow (`.agent-composer__card`), so the
+     docked bar reads as the same input (product owner, 2026-10-30). */
+  border: 1px solid var(--color-accent-purple);
+  border-radius: 26px;
+  background: rgba(24, 24, 30, 0.8);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 10px 20px rgba(168, 84, 247, 0.35);
+  color: var(--neutral-dark-64);
+  font: inherit;
+  font-size: var(--font-body-m);
+  text-align: left;
+  cursor: text;
+  pointer-events: none;
+}
+
+.shorts-dock__icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+.shorts-dock__text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Mobile create sheet: the AI Shorts option (2026-10-30) ───────────────
+   Its own badge gradient beside MV's (pink → purple → indigo) and Song's
+   (orange → red → violet): cyan → blue → purple. The NEW pill reuses the
+   Sidebar's `.sidebar__nav-badge`; here it only needs room from the title. */
+.mobile-tabbar-sheet__badge--shorts {
+  background: linear-gradient(135deg, #22d3ee 0%, #4f6bff 50%, #a855f7 100%);
+}
+
+.mobile-tabbar-sheet__new {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+
+/* ── Home composer · Song tab (SongInput, 2026-10-30) ──────────────────────
+   Figma Guideline_YCM 4829:43216 (empty) / 4092:162157 (filled) is drawn at
+   phone scale (11–12px); desktop keeps the composer's own scale (16px prompt,
+   36px Create) and steps the controls up in proportion. The card shell is the
+   shared `.agent-composer__card`. */
+
+/* Tighter than the other tabs on desktop (product owner, 2026-10-30): 8px
+   between rows. The prompt is 3 lines on desktop / tablet (`rows`), 2 on
+   phones, where every tab shares one spec (end of this file). */
+.agent-composer__card--song {
+  gap: 8px;
+}
+
+.agent-song__input {
+  min-height: 0;
+}
+
+.agent-song__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* DP's Tabs as a segmented control: one #212127 pill holding both tabs. */
+.tabs.agent-song__tabs {
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 26px;
+  background: var(--neutral-dark-14);
+}
+
+.agent-song__tabs .tabs__tab {
+  min-width: 64px;
+  padding: 5px 14px;
+  background: transparent;
+  color: var(--white-80);
+  font-size: var(--font-label-m);
+  font-weight: var(--font-weight-medium);
+  line-height: 18px;
+}
+
+.agent-song__tabs .tabs__tab--active {
+  background: var(--color-accent-purple);
+  color: var(--neutral-dark-100);
+}
+
+.agent-song__head .toggle-switch__label {
+  font-size: var(--font-label-m);
+}
+
+/* The controls under the prompt (SongInput): Idea, Song Style (Custom
+   only), then Enhance + Create on the right. Desktop / tablet keep them on
+   one row, Song Style beside Idea (2026-10-30); phones give Song Style its
+   own row above, as in Figma 5543:192609 (media query further down). */
+.agent-composer__bar.agent-song__bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "idea style cta";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
+}
+
+.agent-song__bar .agent-song__idea {
+  grid-area: idea;
+}
+
+/* The style button and, once something is picked, its ✕ (2026-11-02). */
+.agent-song__bar .agent-song__style-group {
+  grid-area: style;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.agent-song__style-x {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--neutral-dark-64);
+  cursor: pointer;
+}
+
+.agent-song__style-x:hover {
+  background: var(--white-15);
+  color: var(--neutral-dark-100);
+}
+
+.agent-song__style-x-icon {
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+
+.agent-song__bar .agent-song__cta {
+  grid-area: cta;
+}
+
+.agent-song__style {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--neutral-dark-100);
+  font: inherit;
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agent-song__style-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-song__style-sep {
+  color: var(--neutral-dark-64);
+}
+
+.agent-song__style-icon,
+.agent-song__style-chevron,
+.agent-song__idea-icon,
+.agent-song__enhance-icon {
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+
+.agent-song__style-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.agent-song__style-chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--neutral-dark-64);
+}
+
+/* `EnhanceButton bem="agent-song"`: a white pill with the AI-edit glyph and
+   "Enhance" on desktop / tablet; phones draw the glyph only, as in Figma (the
+   word stays the accessible name) — product owner, 2026-10-30. */
+.agent-song__enhance-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-dark-100);
+  color: var(--neutral-dark-04);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-label-s);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.12px;
+  cursor: pointer;
+}
+
+.agent-song__enhance-btn--busy {
+  background: var(--color-accent-purple);
+  color: var(--neutral-dark-100);
+}
+
+.agent-song__enhance-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.agent-song__enhance-icon--spinning {
+  animation: agent-spin 0.9s linear infinite;
+}
+
+@keyframes agent-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Enhance + Create, right of the bar. */
+.agent-song__cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Idea. Every bar button is 30px on desktop / tablet, 12px semibold with a
+   14px icon (Figma 5559:194908, 2026-10-30). */
+.agent-song__idea {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-dark-24);
+  color: var(--neutral-dark-100);
+  font: inherit;
+  font-size: var(--font-label-s);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.12px;
+  cursor: pointer;
+}
+
+.agent-song__idea-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Create, Song skin: the Song gradient and a credit badge for the cost.
+   30px like Idea and Enhance beside it. */
+.agent-composer__create--song {
+  gap: 8px;
+  height: 30px;
+  padding: 0 5px 0 16px;
+  background: var(--gradient-song);
+  box-shadow: 0 4px 6px rgba(168, 84, 247, 0.4);
+}
+
+.agent-composer__credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px 3px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--white-15);
+  font-size: var(--font-label-m);
+  font-weight: var(--font-weight-bold);
+}
+
+.agent-composer__credit img {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 767px) {
+  .agent-song__tabs .tabs__tab {
+    min-width: 48px;
+    padding: 3px 10px;
+    font-size: 11px;
+    line-height: 16px;
+  }
+
+  .agent-song__head .toggle-switch__label,
+  .agent-song__idea {
+    font-size: 11px;
+  }
+
+  /* A loaded skill's name (Dance Video, UGC Talking Review) sits in the same
+     spot as Song Style and steps down with it (product owner, 2026-12-03). */
+  .agent-song__style,
+  .agent-composer__skill-name {
+    font-size: var(--font-body-s);
+  }
+
+  .agent-song__style-icon,
+  .agent-song__style-chevron,
+  .agent-song__idea-icon,
+  .agent-song__enhance-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .agent-song__enhance-btn {
+    gap: 0;
+    height: 24px;
+    padding: 0 10px;
+    font-size: 0;
+  }
+
+  .agent-song__cta {
+    gap: 4px;
+  }
+
+  .agent-composer__bar.agent-song__bar--style {
+    grid-template-areas:
+      "style style style"
+      "idea . cta";
+  }
+
+  /* Figma 5543:192609 "Create Pill": 12px Semi Bold, 6 / 4px side padding,
+     24px tall like Idea and Enhance; the badge 10px Bold with a 10px coin. */
+  .agent-composer__create--song {
+    gap: 4px;
+    height: 24px;
+    padding: 0 4px 0 8px;
+    border-radius: 20px;
+    font-size: var(--font-body-s);
+    letter-spacing: -0.12px;
+  }
+
+  /* Phones: the prompt drops to 12px (Figma Body/S). */
+  .agent-song__input {
+    font-size: var(--font-body-s);
+  }
+
+  .agent-song__idea {
+    height: 24px;
+    padding: 0 8px;
+    gap: 2px;
+  }
+
+  .agent-composer__credit {
+    gap: 2px;
+    padding: 2px 4px;
+    border-radius: 10px;
+    font-size: 10px;
+    line-height: normal;
+  }
+
+  .agent-composer__credit img {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+/* Song Style sheet (SongStyleSheet) — the Agent sheet shell; ✓ applies. */
+.song-style__done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent-purple);
+  color: #fff;
+  cursor: pointer;
+}
+
+.song-style__done-icon {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+
+.song-style__body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 8px 20px 28px;
+  overflow-y: auto;
+}
+
+.song-style__group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* SONG TITLE: the count inside the box, after the text (product owner,
+   2026-11-18). The box is already a flex row; this keeps them apart. */
+.song-style .song-create__title-input-box {
+  gap: 8px;
+}
+
+.song-style__label {
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: var(--font-label-m);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.02em;
+}
+
+.song-style__optional {
+  color: var(--neutral-dark-44);
+}
+
+.song-style__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ── Phones: one composer spec for every tab (2026-10-30) ──────────────────
+   Figma 4860:71450 (AI Shorts) and 5543:192609 (Song) "Create Input Card":
+   12px prompt on a 2-line box, 8px between rows, 18px corners, and 24px
+   controls — `+` 48×24, Create a 24px pill with 12px text. The Song tab
+   already followed it; Music Video and AI Shorts (incl. /shorts) now do too.
+   Last in the file on purpose: these share specificity with the base rules. */
+@media (max-width: 767px) {
+  .agent-composer__card {
+    gap: 8px;
+    border-radius: 18px;
+  }
+
+  /* Three 15px lines by default (product owner, 2026-10-30; Figma
+     5582:199141 drew two). */
+  .agent-composer__input {
+    min-height: 0;
+    height: calc(3 * 1.25em);
+    font-size: var(--font-body-s);
+    line-height: 1.25;
+    letter-spacing: -0.12px;
+  }
+
+  /* AI Shorts: applying a skill must not change the card's height (product
+     owner, 2026-11-18). Its recipe needs three 24px lines here — 72px, less
+     the 4.5px it is pulled up = 67.5px — so the plain prompt is that tall too
+     (4.5 of its 15px lines), and the recipe keeps that height when picking a
+     product shortens its sentence. Music Video and Song keep their own. */
+  .agent-composer__input.agent-composer__input--shorts {
+    height: calc(4.5 * 1.25em);
+  }
+
+  /* UGC Talking Review's prompt: 12px on a 24px line, chips scaled to fit it. */
+  .agent-recipe__text {
+    --recipe-lh: 24px;
+    min-height: calc(4.5 * 1.25em - (1.25em - var(--recipe-lh)) / 2);
+    margin-top: calc((1.25em - var(--recipe-lh)) / 2);
+    font-size: var(--font-body-s);
+    letter-spacing: -0.12px;
+  }
+
+  .agent-recipe__chip,
+  .agent-recipe__tok {
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 6px;
+    font-size: 11px;
+  }
+
+  .agent-recipe__chip-icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 2px;
+  }
+
+  .agent-composer__add {
+    width: 48px;
+    height: 24px;
+    padding: 0;
+    border-radius: 14px;
+    background: var(--neutral-dark-24);
+  }
+
+  .agent-composer__add-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .agent-composer__create {
+    justify-content: center;
+    gap: 4px;
+    min-width: 70px;
+    height: 24px;
+    padding: 0 4px 0 8px;
+    border-radius: 20px;
+    font-size: var(--font-body-s);
+    letter-spacing: -0.12px;
+  }
+
+  .agent-composer__create-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+/* ── Home composer · Music Video tab (MvInput, 2026-10-30) ─────────────────
+   Figma Guideline_YCM 4584:69040 (empty) / 5555:193768 (filled). The Song
+   slot sits left of the prompt; Templates / Idea / Enhance / Create reuse the
+   Song tab's bar (`.agent-song__bar`). Phone sizes are Figma's; desktop and
+   tablet step up to the composer's own scale. */
+.agent-mv__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.agent-mv__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.agent-mv__song {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.agent-mv__song-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px dashed var(--white-15);
+  border-radius: 10px;
+  background: none;
+  color: var(--neutral-dark-100);
+  cursor: pointer;
+}
+
+.agent-mv__song-slot--on {
+  border: 1px solid var(--white-15);
+  cursor: default;
+}
+
+.agent-mv__song-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--neutral-dark-24);
+  color: var(--neutral-dark-64);
+  cursor: pointer;
+}
+
+.agent-mv__song-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ✕ in the cover's top-right corner (Figma "Button/Circular"). */
+.agent-mv__song-x {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--black-40);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  color: #fff;
+  cursor: pointer;
+}
+
+.agent-mv__song-add,
+.agent-mv__song-glyph,
+.agent-mv__song-x-icon {
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+
+.agent-mv__song-add,
+.agent-mv__song-glyph {
+  width: 20px;
+  height: 20px;
+}
+
+.agent-mv__song-x-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.agent-mv__song-label {
+  color: var(--white-40);
+  font-size: var(--font-caption-m, 11px);
+  font-weight: var(--font-weight-medium);
+  line-height: 14px;
+}
+
+/* The Song slot's menu (2026-10-30): Import Audio / Choose from Song Library,
+   a small dark dropdown under the slot. */
+.agent-mv__song {
+  position: relative;
+}
+
+.agent-mv__menu {
+  position: absolute;
+  top: calc(64px + 6px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 232px;
+  padding: 6px;
+  border: 1px solid var(--white-15);
+  border-radius: 14px;
+  background: #1d1d23;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  animation: agent-fade-in 140ms ease-out;
+}
+
+.agent-mv__menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.agent-mv__menu-item:hover,
+.agent-mv__menu-item:focus-visible {
+  background: var(--white-15);
+}
+
+.agent-mv__menu-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+
+.agent-mv__file {
+  display: none;
+}
+
+/* Templates: Figma's stacked 3 covers (9px overlap), or the applied one. */
+.agent-mv__thumbs {
+  display: flex;
+  flex-shrink: 0;
+  isolation: isolate;
+}
+
+/* A white ring on each cover, as in Figma, so the stack reads as discs. */
+.agent-mv__thumbs img {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--neutral-dark-100);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.agent-mv__thumbs img + img {
+  margin-left: -9px;
+}
+
+.agent-mv__thumbs img:nth-child(1) {
+  z-index: 3;
+}
+
+.agent-mv__thumbs img:nth-child(2) {
+  z-index: 2;
+}
+
+.agent-mv__templates-label {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .agent-mv__top {
+    gap: 8px;
+  }
+
+  .agent-mv__song {
+    gap: 3px;
+  }
+
+  .agent-mv__song-slot {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+  }
+
+  .agent-mv__menu {
+    top: calc(48px + 6px);
+    min-width: 212px;
+  }
+
+  .agent-mv__menu-item {
+    padding: 9px 10px;
+    font-size: var(--font-body-s);
+  }
+
+  .agent-mv__song-add {
+    width: 16px;
+    height: 16px;
+  }
+
+  .agent-mv__song-x {
+    top: 2px;
+    right: 2px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .agent-mv__song-label {
+    font-size: 9px;
+    line-height: 11px;
+    letter-spacing: -0.09px;
+  }
+
+  .agent-mv__thumbs img {
+    width: 20px;
+    height: 20px;
+  }
+
+  .agent-mv__templates-label {
+    max-width: 104px;
+  }
+
+  /* 3 lines beside the 48px slot + label (Figma: 62px), not the 2 the other
+     tabs use. Placed after the shared phone rule, which it overrides. */
+  .agent-composer__input.agent-mv__input {
+    height: calc(3 * 1.45em);
+    line-height: 1.45;
+  }
+
+  .agent-song__bar .agent-composer__create {
+    height: 24px;
+  }
+}
+
+/* ── Home redesign, 2026-11-26 ───────────────────────────────────────────────
+   CEO feedback: Home leaned on AI Shorts. Changes live here (the component
+   side is ExploreRow / ContinueRow / HomeView): a mixed Explore row, a
+   personal Recent row, and the shelves at one card height. (Create tiles were tried
+   and removed: they duplicated the composer's tab bar.) Roll back: git tag `home-v1-ai-shorts-first`. */
+
+/* Home's Recent row reuses `/shorts`' `.shorts-recent*` list items. Home mixes
+   three products, so it is capped by width instead of wrapping: four across
+   on desktop, two on tablet and phone (items past the cap are hidden). */
+.home-recent {
+  min-width: 0;
+}
+
+.home-recent .shorts-recent__list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.home-recent .shorts-recent__item:nth-child(n + 3) {
+  display: none;
+}
+
+a.shorts-recent__item {
+  text-decoration: none;
+}
+
+.shorts-recent__item--static {
+  cursor: default;
+}
+
+.shorts-recent__item--static:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.shorts-recent__thumb--empty {
+  background: var(--white-15);
+}
+
+@media (max-width: 767px) {
+  .home-recent .shorts-recent__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-recent .shorts-recent__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .home-recent .shorts-recent__item:nth-child(n + 3) {
+    display: flex;
+  }
+
+}
+
+/* Explore row (mixed Music Video styles + AI Shorts skills): its chips are the
+   category chips' look, and unlike the Shorts categories they stay on phones —
+   three short labels fit. */
+@media (max-width: 767px) {
+  .home-explore .shorts-tpl__cats {
+    display: flex;
+  }
+}
+
+/* Explore row, level 2: AI Shorts' categories, quieter than the product chips
+   above (outlined, smaller, no fill) so the two rows read as parent and child. */
+.home-explore__sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.home-explore__sub::-webkit-scrollbar {
+  display: none;
+}
+
+.home-explore__sub-tab {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--white-15);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--white-60);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-label-m);
+  font-weight: var(--font-weight-medium);
+  line-height: 26px;
+  letter-spacing: -0.13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.home-explore__sub-tab:hover {
+  color: var(--neutral-dark-100);
+}
+
+.home-explore__sub-tab--on {
+  border-color: var(--color-accent-purple);
+  color: var(--neutral-dark-100);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-explore__sub {
+    animation: agent-skill-name-in 200ms ease-out both;
+  }
+}
+
+/* Phones: the sub-chips are the product chips' size (Tabs.css' app-mobile
+   variant: 26px tall, Caption/M 11px Medium, 10px side padding, 6px gap), so
+   the two rows read as one family — they stay outlined and unfilled. The 1px
+   border is inside the 26px (border-box), hence the 24px line-height. */
+@media (max-width: 767px) {
+  .home-explore__sub {
+    gap: 6px;
+  }
+
+  .home-explore__sub-tab {
+    height: 26px;
+    padding: 0 10px;
+    font-size: var(--font-caption-m);
+    font-weight: var(--font-weight-medium);
+    line-height: 24px;
+    letter-spacing: -0.11px;
+  }
+}
+
+/* Product badge on an Explore card: a small glass disc, top-left. */
+.home-explore__badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  pointer-events: none;
+}
+
+.home-explore__badge-icon {
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+@media (max-width: 767px) {
+  .home-explore__badge {
+    top: 8px;
+    left: 8px;
+    width: 22px;
+    height: 22px;
+  }
+
+  .home-explore__badge-icon {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+/* Explore tiles: the pill CTA and its ▶ (`.hover-cta-group`, the Music Video
+   strip's pairing) on a `.shorts-card`. The strip's rules reveal the group on
+   `.hero-banner-v3__card`; these repeat them for the skill card. */
+.home-explore__hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .shorts-card:hover .hover-cta-group,
+  .shorts-card:has(:focus-visible) .hover-cta-group {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  .shorts-card .hover-cta-group .hover-cta,
+  .shorts-card .hover-cta-group button.hover-cta:not(:disabled):active {
+    position: static;
+    opacity: 1;
+    transform: none;
+  }
+
+  .shorts-card .hover-cta-group button.hover-cta-play:active {
+    transform: none;
+  }
+
+  /* The demo's pulse hint sits on the same centre point — it steps aside. */
+  .shorts-card:has(:focus-visible) .agent-hint {
+    visibility: hidden;
+  }
+}
+
+/* The skills row under the card: Music Video · Song · the AI Shorts groups.
+   `overflow-y: clip` keeps the row's phone bleed to the screen edges, which
+   `hidden` would cut off. (It collapsed off the AI Shorts tab while Home had a
+   tab bar — layout B, removed 2026-12-03 — hence the wrapper.) */
+.agent-composer__skills-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  width: 100%;
+  margin-top: -8px;
+}
+
+.agent-composer__skills-clip {
+  min-height: 0;
+  overflow-x: visible;
+  overflow-y: clip;
+}
+
+.agent-composer__skills-collapse .agent-composer__skills {
+  margin-top: 0;
+}
+
+/* Phones: the section's gap is 10px and the row has no negative top margin. */
+@media (max-width: 767px) {
+  .agent-composer__skills-collapse {
+    margin-top: 0;
+  }
+}
+
+/* ── Made with AI Shorts grid (`ShortsGrid`, 2026-12-03) ──────────────────────
+   On `/explore/shorts` and under a Short's player: one 3:4 card size, so a
+   plain auto-fill grid — five across at 1440, two on phones. A full-card
+   link opens the Short's page; the creator link stays clickable above it.
+   (Home's rail is `.new-mvs` as-is: its cards are links, like Trending MV's.) */
+.shorts-explore__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 20px;
+}
+
+.shorts-explore__item {
+  position: relative;
+  min-width: 0;
+}
+
+.shorts-explore__open {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.shorts-explore__item .card__user-link {
+  position: relative;
+  z-index: 2;
+}
+
+.shorts-explore__item:hover .card__title {
+  text-decoration: underline;
+}
+
+/* Phones: `.mv-detail__mobile-grid` (on the same element) brings the MV
+   grid's card type. The columns are restated (the auto-fill above would win
+   and leave one 180px column), and the row gap matches the MV grid's
+   columns, which are 14px apart vertically. */
+@media (max-width: 767px) {
+  .shorts-explore__grid.mv-detail__mobile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+}
+
+/* `/explore/shorts`' skill filter (2026-12-03): DP's pill `Tabs`, wrapping on
+   desktop like `/explore/songs`' genres; on phones ten long labels would wrap
+   into four rows, so it becomes one swiped row with faded edges. */
+@media (max-width: 767px) {
+  .shorts-explore__tabs {
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .shorts-explore__tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shorts-explore__tabs .tabs {
+    flex-wrap: nowrap;
+    width: max-content;
+  }
+}
+
+/* `/explore/shorts`' title + tab bar as one sticky heading (2026-12-03), the
+   `/explore/songs` treatment: `top` is the measured top bar (inline), the
+   opaque page background hides the cards scrolling under it, and z-index 5
+   clears the cards while staying under `.detail-navbar`'s 20. Same spacing
+   as the songs heading: 16px title-to-tabs, and a 16px opaque strip under the
+   tabs, so the grid starts 16 + the section's gap below them. */
+.shorts-explore__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* See all pins it under the top bar (`top` is set inline, measured); the
+   opaque fill and the bottom padding keep scrolled cards from showing
+   through, and the negative margin gives that padding back to the layout. */
+.shorts-explore__heading--sticky {
+  position: sticky;
+  z-index: 5;
+  padding-bottom: 16px;
+  margin-bottom: -16px;
+  background: var(--color-bg-primary);
+}
+
+@media (max-width: 767px) {
+  .shorts-explore__heading {
+    gap: 12px;
+  }
+
+  .shorts-explore__heading--sticky {
+    padding-bottom: 10px;
+    margin-bottom: -10px;
+  }
+}
+
+/* Behind `/explore/shorts`' transparent-fading navbar (z-index 20) and above
+   the scrolling grid — `.song-detail-page__navbar-mask`'s rule. Fixed, so it
+   takes no space in the flow. */
+.shorts-explore__navbar-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: var(--color-bg-primary);
+}

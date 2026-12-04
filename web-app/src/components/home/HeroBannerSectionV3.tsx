@@ -12,7 +12,11 @@ import { DpIcon } from "@/components/ui/DpIcon";
 import { useModeration } from "@/components/community/useModeration";
 import { isPubliclyRemoved } from "@/lib/contentModeration";
 import { getCommunityMv } from "@/lib/mv/community";
-import { HERO_ITEMS } from "./heroItems";
+import { HERO_ITEMS, type HeroItem } from "./heroItems";
+
+/** A card in the strip, `video` optional — the shape the AI Shorts composer
+ *  (`AgentComposer`, `ExploreRow`, `StylePreviewDialog`) imports from here. */
+export type HeroCard = Omit<HeroItem, "video"> & { video?: string };
 
 /**
  * ── MIGRATED FROM THE DESIGNER PROTOTYPE (landing page, the 17th route) ─────
