@@ -2990,6 +2990,13 @@
   color: var(--neutral-dark-64);
 }
 
+/* 16px pen in the 24px number column: centred on the numbers above, and the
+   typed answer starts where the option titles do. */
+.agent-survey__own .agent-survey__pen {
+  flex-shrink: 0;
+  margin: 0 4px;
+}
+
 .agent-survey__own input {
   flex: 1;
   min-width: 0;
