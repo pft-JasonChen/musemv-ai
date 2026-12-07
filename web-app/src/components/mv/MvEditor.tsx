@@ -14,6 +14,9 @@ import { EnhanceButton } from "@/components/ui/EnhanceButton";
 import { Modal } from "@/components/ui/Modal";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { MobileScenePreview } from "@/components/mv/MobileScenePreview";
+import { ChangeCoverDialog } from "@/components/mv/ChangeCoverDialog";
+import { useToast } from "@/components/ui/Toast";
+import type { CoverSource } from "@/lib/mv/customCover";
 import {
   EditTitleSubtitleDialog,
   type TextEffectSelection,
@@ -163,6 +166,12 @@ export function MvEditor() {
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [coverBusy, setCoverBusy] = useState(false);
   const [coverLightbox, setCoverLightbox] = useState(false);
+  // Change Cover (muse-ai-web PR #581): a free custom cover — a video frame or
+  // an upload — that replaces the AI cover everywhere the editor shows it. It
+  // never enables Merge MV; Merge still commits whatever cover is in use.
+  const [customCover, setCustomCover] = useState<CoverSource>({ kind: "ai" });
+  const [changeCoverOpen, setChangeCoverOpen] = useState(false);
+  const { show: showToast, toast } = useToast();
   const [mobileSceneOpen, setMobileSceneOpen] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
   // Title effect / subtitle style picked in the "Edit Title & Subtitle" popup.
@@ -215,7 +224,14 @@ export function MvEditor() {
   const scenes = storyboard.scenes;
   const scene: Scene = scenes[selectedClip] ?? scenes[0];
   const activeVideo = sceneVideo[scene.id] ?? defaultPreview;
-  const activeCover = coverImage ?? storyboard.coverImage;
+  const aiCover = coverImage ?? storyboard.coverImage;
+  const activeCover = customCover.kind === "ai" ? aiCover : customCover.url;
+  // One timeline across the scenes for Change Cover's Video Frame picker.
+  const frameScenes = scenes.map((s, i) => ({
+    video: sceneVideo[s.id] ?? defaultPreview,
+    thumb: clipCover(i),
+    length: sceneDurationSec(s.range) || 5,
+  }));
   const versions = sceneVersions[scene.id] ?? [];
   if (originalSceneText[scene.id] === undefined) {
     setOriginalSceneText((m) => ({ ...m, [scene.id]: scene.text }));
@@ -276,6 +292,8 @@ export function MvEditor() {
   function recreateCover() {
     if (coverBusy) return;
     if (credits < COST_COVER) {
+      // Recreate lives in Change Cover now; IAP opens in its place.
+      setChangeCoverOpen(false);
       setBuyOpen(true);
       return;
     }
@@ -326,6 +344,63 @@ export function MvEditor() {
     resetForNewMv();
     router.push(localePath(locale, "/history"));
   }
+
+  // Cover Description, Enhance and Recreate — Change Cover's AI Cover tab.
+  const coverPromptBox = (
+    <div className="mv-edit__input-box">
+      <textarea
+        className="mv-edit__textarea"
+        maxLength={DESCRIPTION_MAX}
+        value={storyboard.coverDescription}
+        onChange={(e) =>
+          setStoryboard((sb) => (sb ? { ...sb, coverDescription: e.target.value } : sb))
+        }
+        aria-label="Cover description"
+      />
+      <div className="mv-edit__input-footer">
+        <EnhanceButton
+          value={storyboard.coverDescription}
+          kind="storyboard"
+          onEnhanced={(t) =>
+            setStoryboard((sb) => (sb ? { ...sb, coverDescription: t } : sb))
+          }
+          bem="mv-edit"
+        />
+        <span className="mv-edit__char-count">
+          {storyboard.coverDescription.length}/{DESCRIPTION_MAX}
+        </span>
+        {storyboard.coverDescription.length > 0 && (
+          <button
+            type="button"
+            className="mv-edit__clear-btn"
+            onClick={() =>
+              setStoryboard((sb) => (sb ? { ...sb, coverDescription: "" } : sb))
+            }
+            aria-label="Clear cover prompt"
+          >
+            <DpIcon name="ic_close" className="mv-edit__clear-icon" />
+          </button>
+        )}
+      </div>
+      <div className="mv-edit__divider" />
+      <button
+        type="button"
+        className="mv-edit__regen-btn"
+        onClick={recreateCover}
+        disabled={coverBusy}
+      >
+        <DpIcon
+          name="ic_refresh"
+          className={`mv-edit__regen-icon${coverBusy ? " mv-edit__enhance-icon--spinning" : ""}`}
+        />
+        <span>Recreate</span>
+        <span className="mv-edit__regen-credits">
+          <img src="/assets/icons/ui/ic_credit.svg" alt="" />
+          {COST_COVER}
+        </span>
+      </button>
+    </div>
+  );
 
   function togglePlay() {
     const v = videoRef.current;
@@ -631,7 +706,10 @@ export function MvEditor() {
               <img
                 src={activeCover}
                 alt=""
-                className="mv-edit__cover-media mv-edit__cover-media--portrait"
+                // A custom cover is cut to the MV's ratio; the AI cover is portrait.
+                className={`mv-edit__cover-media mv-edit__cover-media--${
+                  customCover.kind !== "ai" && settings.ratio === "16:9" ? "landscape" : "portrait"
+                }`}
               />
               {/* Always mounted; the modifier above toggles opacity/pointer-events. */}
               <div className="mv-edit__cover-processing" aria-hidden="true">
@@ -655,62 +733,19 @@ export function MvEditor() {
               </button>
             </div>
 
-            {/* Mobile-only label — desktop's single COVER IMAGE heading covers
-                both boxes, phones split them into two labelled cards. */}
-            <p className="mv-edit__label mv-edit__label--cover-description">COVER DESCRIPTION</p>
-            <div className="mv-edit__input-box">
-              <textarea
-                className="mv-edit__textarea"
-                maxLength={DESCRIPTION_MAX}
-                value={storyboard.coverDescription}
-                onChange={(e) =>
-                  setStoryboard((sb) => (sb ? { ...sb, coverDescription: e.target.value } : sb))
-                }
-                aria-label="Cover description"
-              />
-              <div className="mv-edit__input-footer">
-                <EnhanceButton
-                  value={storyboard.coverDescription}
-                  kind="storyboard"
-                  onEnhanced={(t) =>
-                    setStoryboard((sb) => (sb ? { ...sb, coverDescription: t } : sb))
-                  }
-                  bem="mv-edit"
-                />
-                <span className="mv-edit__char-count">
-                  {storyboard.coverDescription.length}/{DESCRIPTION_MAX}
-                </span>
-                {storyboard.coverDescription.length > 0 && (
-                  <button
-                    type="button"
-                    className="mv-edit__clear-btn"
-                    onClick={() =>
-                      setStoryboard((sb) => (sb ? { ...sb, coverDescription: "" } : sb))
-                    }
-                    aria-label="Clear cover prompt"
-                  >
-                    <DpIcon name="ic_close" className="mv-edit__clear-icon" />
-                  </button>
-                )}
-              </div>
-              <div className="mv-edit__divider" />
-              <button
-                type="button"
-                className="mv-edit__regen-btn"
-                onClick={recreateCover}
-                disabled={coverBusy}
-              >
-                <DpIcon
-                  name="ic_refresh"
-                  className={`mv-edit__regen-icon${coverBusy ? " mv-edit__enhance-icon--spinning" : ""}`}
-                />
-                <span>Recreate</span>
-                <span className="mv-edit__regen-credits">
-                  <img src="/assets/icons/ui/ic_credit.svg" alt="" />
-                  {COST_COVER}
-                </span>
-              </button>
-            </div>
+            {/* Change Cover (muse-ai-web PR #581, App Edit MV v1.2): picking a
+                frame, uploading, Use AI cover and Recreate all live in the
+                dialog, so the Cover Description box moved into its AI Cover tab
+                and the panel keeps only the image and this button. */}
+            <button
+              type="button"
+              className="mv-edit__change-cover-btn"
+              onClick={() => setChangeCoverOpen(true)}
+              aria-haspopup="dialog"
+            >
+              <DpIcon name="ic_edit" className="mv-edit__change-cover-icon" />
+              Change Cover
+            </button>
           </div>
 
           {/* Product owner, 2026-10-23 / 10-22, Figma "Edit MV_L" (1351:28314): ONE
@@ -987,6 +1022,25 @@ export function MvEditor() {
         videoSrc={activeVideo}
         poster={clipCover(selectedClip)}
       />
+
+      <ChangeCoverDialog
+        open={changeCoverOpen}
+        onClose={() => setChangeCoverOpen(false)}
+        ratio={settings.ratio}
+        frameScenes={frameScenes}
+        cover={customCover}
+        currentCoverUrl={activeCover}
+        aiCoverUrl={aiCover}
+        aiCoverLoading={coverBusy}
+        aiCoverPanel={coverPromptBox}
+        onApply={(next) => {
+          setCustomCover(next);
+          setChangeCoverOpen(false);
+          showToast("Cover updated");
+        }}
+        onError={showToast}
+      />
+      {toast}
 
       <ImageLightbox
         src={activeCover}

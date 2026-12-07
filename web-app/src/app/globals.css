@@ -35,6 +35,10 @@
    and the `/agent` chat. Disjoint `.agent-*` / `.shorts-*` selectors, so its
    order against the files above does not matter; see the file's header. */
 @import "../styles/agent.css";
+/* Change Cover on /mv/edit (ported from muse-ai-web PR #581). Its own
+   `.cover-*` / `.mv-edit__change-cover-*` selectors plus two `:has()` z-index
+   lifts, so it must load after `designer-overrides.css`; see its header. */
+@import "../styles/change-cover.css";
 
 /* Map design tokens -> Tailwind v4 theme so utilities resolve to our tokens. */
 @theme inline {
