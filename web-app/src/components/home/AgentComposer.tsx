@@ -7,7 +7,6 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { localePath } from "@/lib/i18n/config";
 import { DpIcon } from "@/components/ui/DpIcon";
-import { EnhanceButton } from "@/components/ui/EnhanceButton";
 import { GuideHint } from "@/components/agent/GuideHint";
 import { DanceStyleSheet } from "@/components/agent/DanceStyleSheet";
 import { LinkSheet } from "@/components/agent/LinkSheet";
@@ -22,8 +21,6 @@ import {
   SHORTS_SKILL_GROUPS,
   type ShortsSkillGroupId,
 } from "@/lib/agent/content";
-import { SHORTS_IDEA_PROMPTS } from "@/lib/agent/shortsIdeas";
-import { pickIdea } from "@/lib/mv/songIdeas";
 import { useMvFlow } from "@/components/providers/MvFlowProvider";
 import { type HeroCard } from "./HeroBannerSectionV3";
 import { HERO_ITEMS } from "./heroItems";
@@ -57,12 +54,10 @@ import { HERO_PROMPTS } from "@/lib/mv/community";
  *   (2026-10-28): see `RecipeEditor`.
  * · `+` opens the same photo picker as the slots: in the recipe it fills the
  *   first empty slot, elsewhere the photo is attached to the prompt.
- * · Idea and Enhance (Figma 5559:194908, 2026-10-30) work on the plain prompt
- *   only, as on the other two tabs: Idea writes a placeholder prompt, Enhance
- *   appears once there is text. Both step aside while the recipe is on — its
- *   sentence is fixed and its gaps are chips. Enhance asks for the
- *   `storyboard` kind (a video-scene rewrite): `EnhanceKind` is C1, frozen,
- *   so AI Shorts gets no kind of its own here.
+ * · No Idea or Enhance on the AI Shorts prompt (product owner, 2026-12-07:
+ *   removed on Home and `/shorts` for now). They were Figma 5559:194908
+ *   (2026-10-30); `SHORTS_IDEA_PROMPTS` in `lib/agent/shortsIdeas.ts` is kept
+ *   for when they return. Music Video and Song keep theirs.
  *   The template rails below (Creator / Marketer) start the other two demos.
  * · Under Music Video and Song the old hero filmstrip returns as a smaller
  *   inspiration row (hero MVs / Top Picks songs): its CTA, "Use",
@@ -585,28 +580,8 @@ export function AgentComposer({
                       </button>
                     </div>
                   )}
-                  {!inRecipe && (
-                    <button
-                      type="button"
-                      className="agent-song__idea"
-                      onClick={() =>
-                        setText({ ...text, shorts: pickIdea(SHORTS_IDEA_PROMPTS, text.shorts) })
-                      }
-                    >
-                      <DpIcon name="ic_lightbulb" className="agent-song__idea-icon" />
-                      Idea
-                    </button>
-                  )}
                 </div>
                 <div className="agent-song__cta">
-                  {!inRecipe && (
-                    <EnhanceButton
-                      value={text.shorts}
-                      kind="storyboard"
-                      onEnhanced={(t) => setText((all) => ({ ...all, shorts: t }))}
-                      bem="agent-song"
-                    />
-                  )}
                   {/* The arrow alone (Figma 5594:201121, "Create" hidden); the
                       word stays its accessible name. */}
                   <button
