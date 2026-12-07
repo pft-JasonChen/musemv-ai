@@ -3040,6 +3040,21 @@
   cursor: default;
 }
 
+/* Phones: the Mobile size of Figma's `Agent Input/Send` › Type=Next
+   (2026-12-07) — 32px pill, 12px label, 14px arrow; desktop stays 36px. */
+@media (max-width: 767px) {
+  .agent-survey__next {
+    height: 32px;
+    padding: 0 12px 0 14px;
+    font-size: 12px;
+  }
+
+  .agent-survey__next .agent-survey__next-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
 .agent-survey-bar {
   position: relative;
   display: flex;
