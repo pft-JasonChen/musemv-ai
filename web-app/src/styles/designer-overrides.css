@@ -6822,3 +6822,19 @@ button:disabled {
   opacity: 1;
 }
 
+
+/* TODO.md #4, dev half — Upgrade dialog badges ("MOST POPULAR", "BEST VALUE")
+   render with no background blur under `next dev`. Product owner asked for the
+   blur to show (2026-12-07, holiday-promo review).
+   This is NOT a DP defect: `UpgradeDialog.css` declares `blur(4px)`, and
+   `next build` keeps it (the restore plugin repairs it; measured 96 prefixed /
+   95 standard in the production bundle). `next dev`'s Turbopack pass drops the
+   standard property again AFTER that plugin (96 / 23 in the dev bundle), and
+   Chrome ignores the prefixed one. Re-declaring it prefixed-FIRST, standard-LAST
+   survives that pass. Same value as DP, so production is unchanged.
+   DELETE THIS when `next dev` serves `backdrop-filter` on `.upgrade-dialog__tag`
+   without it. */
+.upgrade-dialog__tag {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}

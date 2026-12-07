@@ -8,6 +8,7 @@ import { useLocale, useT } from "@/components/providers/LocaleProvider";
 import { localePath } from "@/lib/i18n/config";
 import { hasInAppHistory } from "@/lib/navHistory";
 import { DpIcon } from "@/components/ui/DpIcon";
+import { HolidayUpgradeButton } from "@/components/promo/HolidayPromo";
 
 /**
  * ── MIGRATED TO THE DESIGNER UI (plan Phase 3, /explore/mvs slice / CH2) ─────
@@ -199,10 +200,10 @@ export function DetailNavbar({
               {!subscribed && (
                 // Designer fix, 2026-08-11: was `<Link href="/profile">` —
                 // same no-op bug, same fix as RoomNavbar's Upgrade pill.
-                <button type="button" className="upgrade-button" onClick={() => openSubscribe()}>
+                <HolidayUpgradeButton className="upgrade-button" onClick={() => openSubscribe()}>
                   <DpIcon name="ic_crown" className="upgrade-button__icon" />
                   {t("nav.upgrade")}
-                </button>
+                </HolidayUpgradeButton>
               )}
             </div>
           ) : (

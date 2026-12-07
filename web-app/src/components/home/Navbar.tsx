@@ -8,6 +8,7 @@ import { useCredits } from "@/components/providers/CreditsProvider";
 import { useLocale, useT } from "@/components/providers/LocaleProvider";
 import { localePath, LOCALES, LOCALE_NAMES } from "@/lib/i18n/config";
 import { DpIcon } from "@/components/ui/DpIcon";
+import { HolidayUpgradeButton } from "@/components/promo/HolidayPromo";
 
 /**
  * DP's `Navbar` (Figma "Navbar", node 1330:22661) — the marketing header used
@@ -119,10 +120,10 @@ export function Navbar() {
               <DpIcon name="ic_add" className="credit-balance__add" />
             </button>
             {!subscribed && (
-              <button type="button" className="upgrade-button" onClick={() => openSubscribe()}>
+              <HolidayUpgradeButton className="upgrade-button" onClick={() => openSubscribe()}>
                 <DpIcon name="ic_crown" className="upgrade-button__icon" />
                 {t("nav.upgrade")}
-              </button>
+              </HolidayUpgradeButton>
             )}
           </>
         ) : (

@@ -8,6 +8,7 @@ import { useT, useLocale } from "@/components/providers/LocaleProvider";
 import { localePath } from "@/lib/i18n/config";
 import { DpIcon } from "@/components/ui/DpIcon";
 import { useBackNavigation } from "@/components/shell/DetailNavbar";
+import { HolidayUpgradeButton } from "@/components/promo/HolidayPromo";
 
 const mask = (name: string) => {
   const url = `url("/assets/icons/ui/${name}.svg")`;
@@ -109,18 +110,18 @@ export function RoomNavbar({
         {mobileHeaderActions && (
           <div className="room-navbar__mobile-actions">
             {hydrated && !subscribed && (
-              <button
-                type="button"
+              <HolidayUpgradeButton
+                variant="mobile"
                 className="mobile-header__subscribe"
                 onClick={() => openSubscribe()}
-                aria-label={t("profile.upgrade")}
+                ariaLabel={t("profile.upgrade")}
               >
                 <span
                   className="mobile-header__subscribe-icon"
                   style={mask("ic_crown")}
                   aria-hidden="true"
                 />
-              </button>
+              </HolidayUpgradeButton>
             )}
             <Link
               href={localePath(locale, "/profile")}
@@ -172,11 +173,7 @@ export function RoomNavbar({
               // no-op on /profile itself, where WA's SubscribeModal lives.
               // Opens the same dialog directly now, from every page,
               // through the shared SubscribeProvider (see its comment).
-              <button
-                type="button"
-                className="upgrade-button"
-                onClick={() => openSubscribe()}
-              >
+              <HolidayUpgradeButton className="upgrade-button" onClick={() => openSubscribe()}>
                 <span
                   className="upgrade-button__icon"
                   style={{
@@ -186,7 +183,7 @@ export function RoomNavbar({
                   aria-hidden="true"
                 />
                 {t("nav.upgrade")}
-              </button>
+              </HolidayUpgradeButton>
             )}
           </div>
         ) : (

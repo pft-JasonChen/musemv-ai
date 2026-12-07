@@ -1,0 +1,181 @@
+/*
+  Holiday discount promotion — SAMPLE for RD (product owner, 2026-12-07;
+  Figma "Holiday Sale", 6505:96001). Shown only while the `?demo=1` panel's
+  "Holiday discount promotion" switch is on; see
+  `components/promo/HolidayPromo.tsx`.
+
+  WA-authored, no DP source, so it lives outside `styles/designer/` (which must
+  stay byte-identical to DP). Every selector is a new `.holiday-*` name or a
+  `.holiday-*` modifier on a designer class, never an override of one.
+*/
+
+/* ── Navbar Upgrade button (6505:95223) and its tooltip (6505:95978) ──── */
+
+/* Anchors the tooltip under the button without changing the navbar's flex row. */
+.holiday-upgrade {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+}
+
+/* Last 72 hours: `.upgrade-button`'s pill on the Song gradient, white text. */
+.upgrade-button.holiday-upgrade__countdown {
+  border-radius: 20px;
+  background: var(--gradient-song);
+  color: var(--neutral-dark-100);
+}
+
+/* Fixed-width digits, so the button does not jitter every second. */
+.holiday-upgrade__time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* White bubble, Label/S in Neutral/Dark/09, under the button with an arrow
+   pointing up at it. It hides itself after TOOLTIP_MS.
+   Geometry from Figma (6505:95978 desktop, 6505:96455 phone): the arrow's tip
+   sits 6px below the button, and the 15×9 arrow tucks 3px under the bubble,
+   so the bubble starts 12px below the button. The arrow is its own element,
+   anchored to the BUTTON's centre, so it stays on target when the bubble is
+   not centred (the phone header). */
+.holiday-tooltip,
+.holiday-tooltip__arrow {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  animation: holiday-tooltip-in 200ms ease-out;
+}
+
+.holiday-tooltip {
+  top: calc(100% + 12px);
+  left: 50%;
+  box-sizing: border-box;
+  min-width: 120px;
+  max-width: 240px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--neutral-dark-100);
+  color: var(--neutral-dark-09);
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25));
+  font-family: var(--font-family-primary);
+  font-size: var(--font-label-s);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-label-s);
+  letter-spacing: -0.12px;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.holiday-tooltip__arrow {
+  top: calc(100% + 6px);
+  left: 50%;
+  width: 15px;
+  height: 9px;
+  background: var(--neutral-dark-100);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  translate: -50% 0;
+}
+
+/* Phone header: the button sits near the screen's right edge, so Figma lines
+   the bubble up with the button's LEFT edge instead of centring it. */
+.holiday-upgrade--mobile .holiday-tooltip {
+  left: 0;
+  translate: none;
+}
+
+@keyframes holiday-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-tooltip,
+  .holiday-tooltip__arrow {
+    animation: none;
+  }
+}
+
+/* Phone header countdown (Figma 6505:96448): keeps the Subscribe button's
+   orange tint; a 14px orange clock and the HH:MM:SS in Song-gradient text. */
+.mobile-header__subscribe.holiday-upgrade__countdown--mobile {
+  gap: 2px;
+}
+
+.mobile-header__subscribe-icon.holiday-upgrade__mobile-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.holiday-upgrade__time--gradient {
+  background: var(--gradient-song);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-family: var(--font-family-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  line-height: normal;
+  white-space: nowrap;
+}
+
+/* ── "30% OFF" badge (6475:92898 card, 6475:92808 segment control) ────── */
+
+/* PF Pink 60% fill, PF Pink 40% border, and the same 4px background blur as
+   the dialog's other badges (`.upgrade-dialog__tag`).
+   Prefixed FIRST, standard LAST: lightningcss keeps whichever comes last, so
+   this order survives `next dev` too (the restore plugin only rescues the
+   standard-first order, and only in `next build` — TODO.md #4). */
+.holiday-tag {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 4px 6px;
+  border: 1px solid var(--pf-pink-40);
+  border-radius: 14px;
+  background: var(--pf-pink-60);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 9px;
+  font-weight: var(--font-weight-bold);
+  line-height: 11px;
+  white-space: nowrap;
+}
+
+/* On a Segment Control tab: pinned over the tab's top edge, centred on it
+   (product owner, 2026-12-07), 10px above the track. */
+.upgrade-dialog__tab:has(.holiday-tag--tab) {
+  position: relative;
+}
+
+.holiday-tag--tab {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  padding: 4px 8px;
+  translate: -50% 0;
+}
+
+/* ── Sale price (6475:92900) ─────────────────────────────────────────── */
+
+/* The list price, small and dim, struck with a PF Pink line (Figma's
+   "Cross Line"), sitting on the sale price's baseline. */
+.holiday-price__original {
+  margin-right: 4px;
+  padding: 0 2px;
+  color: var(--white-40);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
+  text-decoration: line-through;
+  text-decoration-color: var(--pf-pink);
+}
+
+/* The mobile row's badges sit in an absolutely-positioned row; with two tags
+   they need a gap. */
+.holiday-badge-row {
+  display: flex;
+  gap: 4px;
+}

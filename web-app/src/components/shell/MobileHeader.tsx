@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HolidayUpgradeButton } from "@/components/promo/HolidayPromo";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useSubscribe } from "@/components/providers/SubscribeProvider";
 import { useLocale, useT } from "@/components/providers/LocaleProvider";
@@ -67,18 +68,18 @@ export function MobileHeader() {
     <header className="mobile-header">
       <p className="mobile-header__title">YouCam Muse</p>
       {hydrated && !subscribed && (
-        <button
-          type="button"
+        <HolidayUpgradeButton
+          variant="mobile"
           className="mobile-header__subscribe"
           onClick={() => openSubscribe()}
-          aria-label={t("profile.upgrade")}
+          ariaLabel={t("profile.upgrade")}
         >
           <span
             className="mobile-header__subscribe-icon"
             style={mask("ic_crown")}
             aria-hidden="true"
           />
-        </button>
+        </HolidayUpgradeButton>
       )}
       <Link href={profilePath} className="mobile-header__account" aria-label={t("nav.account")}>
         <span

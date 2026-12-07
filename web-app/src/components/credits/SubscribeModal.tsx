@@ -9,6 +9,13 @@ import { DpDialog } from "@/components/ui/DpDialog";
 import { ApiErrorState } from "@/components/ui/ApiErrorState";
 import { useDemoFlag } from "@/components/demo/useDemo";
 import { TERMS_URL, PRIVACY_URL } from "@/lib/legal";
+import { holidaySalePrice } from "@/lib/holidayPromo";
+import {
+  HolidayPctTag,
+  HolidayPrice,
+  HolidayTabTag,
+  useHolidayPromo,
+} from "@/components/promo/HolidayPromo";
 import {
   DEFAULT_DURATION,
   MUSE_PRO_FEATURES,
@@ -120,7 +127,17 @@ function PlanCreditsAndFeatures({
   );
 }
 
-function PlanCard({ plan, onSubscribe }: { plan: SubscriptionPlan; onSubscribe: () => void }) {
+function PlanCard({
+  plan,
+  promo,
+  onSubscribe,
+}: {
+  plan: SubscriptionPlan;
+  /** Holiday discount promotion (SAMPLE, `?demo=1` switch) — see HolidayPromo.
+   *  Only plans with a sale price change (`lib/holidayPromo.ts`). */
+  promo: boolean;
+  onSubscribe: () => void;
+}) {
   const pro = plan.tier === "pro";
   return (
     <div className={`upgrade-dialog__card${pro ? " upgrade-dialog__card--featured" : ""}`}>
@@ -138,10 +155,11 @@ function PlanCard({ plan, onSubscribe }: { plan: SubscriptionPlan; onSubscribe: 
               {plan.badge}
             </span>
           )}
+          {promo && <HolidayPctTag plan={plan} />}
         </div>
         <p className="upgrade-dialog__plan-desc">{plan.description}</p>
         <p className="upgrade-dialog__price">
-          {plan.price}
+          {promo ? <HolidayPrice plan={plan} /> : plan.price}
           {/* Per-plan, not DP's hardcoded "/ week". */}
           <span className="upgrade-dialog__price-period"> / {plan.per}</span>
         </p>
@@ -166,9 +184,12 @@ const DURATIONS: PlanCadence[] = ["Weekly", "Monthly", "Yearly"];
 
 function DurationTabs({
   duration,
+  promo,
   onSelect,
 }: {
   duration: PlanCadence;
+  /** Holiday sale (SAMPLE): a tab whose plans are on sale carries the badge. */
+  promo: boolean;
   onSelect: (next: PlanCadence) => void;
 }) {
   return (
@@ -183,6 +204,9 @@ function DurationTabs({
           onClick={() => onSelect(d)}
         >
           {d}
+          {promo && (
+            <HolidayTabTag plans={SUBSCRIPTION_PLANS.filter((p) => p.cadence === d)} />
+          )}
         </button>
       ))}
     </div>
@@ -208,23 +232,28 @@ function DurationTabs({
 function PlanListRow({
   plan,
   active,
+  promo,
   onSelect,
 }: {
   plan: SubscriptionPlan;
   active: boolean;
+  promo: boolean;
   onSelect: () => void;
 }) {
   return (
     <div className="upgrade-dialog__list-item">
-      {plan.badge && (
-        <div className="upgrade-dialog__list-badge-row">
-          <span
-            className={`upgrade-dialog__tag upgrade-dialog__tag--${
-              plan.badge === "BEST VALUE" ? "purple" : "green"
-            }`}
-          >
-            {plan.badge}
-          </span>
+      {(plan.badge || (promo && holidaySalePrice(plan))) && (
+        <div className="upgrade-dialog__list-badge-row holiday-badge-row">
+          {plan.badge && (
+            <span
+              className={`upgrade-dialog__tag upgrade-dialog__tag--${
+                plan.badge === "BEST VALUE" ? "purple" : "green"
+              }`}
+            >
+              {plan.badge}
+            </span>
+          )}
+          {promo && <HolidayPctTag plan={plan} />}
         </div>
       )}
       <button
@@ -237,7 +266,9 @@ function PlanListRow({
           <span className="upgrade-dialog__list-name">{plan.name}</span>
           {plan.tier === "pro" && <span className="upgrade-dialog__pro-badge">PRO</span>}
         </span>
-        <span className="upgrade-dialog__list-price">{plan.price}</span>
+        <span className="upgrade-dialog__list-price">
+          {promo ? <HolidayPrice plan={plan} /> : plan.price}
+        </span>
       </button>
     </div>
   );
@@ -246,6 +277,7 @@ function PlanListRow({
 export function SubscribeModal({ open, onClose, onSubscribed }: Props) {
   const { subscribe, subscribed, subscribedPlan } = useAuth();
   const { addCredits } = useCredits();
+  const promo = useHolidayPromo().active;
   const [duration, setDuration] = useState<PlanCadence>(DEFAULT_DURATION);
   // Only read by the mobile/tablet list below — the desktop grid has no
   // selection concept, each card subscribes to its own plan directly. Kept
@@ -357,14 +389,14 @@ export function SubscribeModal({ open, onClose, onSubscribed }: Props) {
       label="Upgrade Your Plan"
       title="Upgrade Your Plan"
     >
-      <DurationTabs duration={duration} onSelect={setDuration} />
+      <DurationTabs duration={duration} promo={promo} onSelect={setDuration} />
 
       {/* `--plans` distinguishes this grid from the already-subscribed branch's
           own (single-card) `.upgrade-dialog__cards` above — only THIS one is
           hidden below 1024px in favour of `.upgrade-dialog__mobile`. */}
       <div className="upgrade-dialog__cards upgrade-dialog__cards--plans">
         {plansForDuration.map((plan) => (
-          <PlanCard key={plan.id} plan={plan} onSubscribe={() => confirm(plan)} />
+          <PlanCard key={plan.id} plan={plan} promo={promo} onSubscribe={() => confirm(plan)} />
         ))}
       </div>
 
@@ -376,6 +408,7 @@ export function SubscribeModal({ open, onClose, onSubscribed }: Props) {
               key={plan.id}
               plan={plan}
               active={plan.tier === selectedTier}
+              promo={promo}
               onSelect={() => setSelectedTier(plan.tier)}
             />
           ))}

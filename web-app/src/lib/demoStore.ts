@@ -131,6 +131,12 @@ export const DEMO_FLAGS = [
     hint: "/song/create — Create Song and Enhance show the language error whatever is typed (RD owns the real detection)",
     status: "live" as FlagStatus,
   },
+  {
+    key: "holidayPromo",
+    label: "Holiday discount promotion",
+    hint: "SAMPLE for RD (Figma 6505:96001) — Holiday Discount tooltip under the Upgrade button, a countdown in the last 72 h, and 30% OFF on Weekly Pro in the Subscribe dialog. Free users only; pick the end time below.",
+    status: "live" as FlagStatus,
+  },
 ] as const satisfies readonly {
   key: string;
   label: string;
@@ -161,6 +167,9 @@ export interface DemoState {
   subPlatform: SubPlatform;
   /** Presentation-only override on Edit MV; never rewrites song data or settings. */
   mvSubtitleData: MvSubtitleDemoState;
+  /** When the sample holiday sale ends (epoch ms). Set when its switch is
+   *  turned on, and by the panel's "Sale ends in" picker. */
+  holidayEndsAt: number | null;
 }
 
 function defaults(): DemoState {
@@ -174,6 +183,7 @@ function defaults(): DemoState {
     rejectReason: "PLATFORM_POLICY",
     subPlatform: "ios",
     mvSubtitleData: "original",
+    holidayEndsAt: null,
   };
 }
 
@@ -207,6 +217,10 @@ function parse(raw: string | null): DemoState {
         o.mvSubtitleData === "untimed"
           ? o.mvSubtitleData
           : "original",
+      holidayEndsAt:
+        typeof o.holidayEndsAt === "number" && Number.isFinite(o.holidayEndsAt)
+          ? o.holidayEndsAt
+          : null,
     };
   } catch {
     return base;

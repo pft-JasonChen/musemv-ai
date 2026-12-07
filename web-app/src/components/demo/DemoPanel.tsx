@@ -188,7 +188,14 @@ export function DemoPanel() {
             </span>
             <Switch
               checked={demo.flags[f.key]}
-              onChange={(next) => demoStore.setFlag(f.key, next)}
+              onChange={(next) => {
+                demoStore.setFlag(f.key, next);
+                // The sample holiday sale needs an end time; default to 48 h
+                // so the Upgrade countdown (last 72 h) shows straight away.
+                if (f.key === "holidayPromo" && next) {
+                  demoStore.set({ holidayEndsAt: Date.now() + HOLIDAY_ENDS_IN[0].ms });
+                }
+              }}
               label={f.label}
             />
           </div>
@@ -214,6 +221,9 @@ export function DemoPanel() {
             </select>
           </label>
         )}
+
+        {/* Holiday sale end time — only meaningful while its flag is on. */}
+        {demo.flags.holidayPromo && <HolidayEndsPicker endsAt={demo.holidayEndsAt} />}
 
         {/* Platform picker — only meaningful while the app-store flag is on. */}
         {demo.flags.subOnApp && (
@@ -299,6 +309,43 @@ export function DemoPanel() {
         </div>
       </div>
     </aside>
+  );
+}
+
+/** Presets for the sample holiday sale's end time. The countdown replaces the
+ *  Upgrade button only in the last 72 h (`COUNTDOWN_WINDOW_MS`). */
+const HOLIDAY_ENDS_IN = [
+  { label: "48 hours — Upgrade shows the countdown", ms: 48 * 3_600_000 },
+  { label: "5 days — no countdown yet (tooltip only)", ms: 5 * 24 * 3_600_000 },
+  { label: "15 seconds — watch the sale end", ms: 15_000 },
+] as const;
+
+function HolidayEndsPicker({ endsAt }: { endsAt: number | null }) {
+  const [left] = useState(() => (endsAt === null ? 0 : endsAt - Date.now()));
+  return (
+    <label className="mt-1 block py-1.5">
+      <span className="mb-1 block font-semibold">Holiday sale ends in</span>
+      <select
+        // Picking sets a NEW end time from now; the select shows a prompt
+        // rather than pretending to know which preset the stored time was.
+        value=""
+        onChange={(e) => {
+          const preset = HOLIDAY_ENDS_IN[Number(e.target.value)];
+          if (preset) demoStore.set({ holidayEndsAt: Date.now() + preset.ms });
+        }}
+        className="w-full rounded-lg border bg-transparent px-2 py-1"
+        style={{ borderColor: "var(--border-2)", color: "var(--neutral-dark-100)" }}
+      >
+        <option value="" disabled>
+          {left > 0 ? "Restart the sale from now…" : "Sale has ended — restart from now…"}
+        </option>
+        {HOLIDAY_ENDS_IN.map((p, i) => (
+          <option key={p.label} value={i}>
+            {p.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
