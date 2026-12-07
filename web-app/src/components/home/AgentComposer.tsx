@@ -23,14 +23,13 @@ import {
 } from "@/lib/agent/content";
 import { useMvFlow } from "@/components/providers/MvFlowProvider";
 import { type HeroCard } from "./HeroBannerSectionV3";
-import { HERO_ITEMS } from "./heroItems";
 import { DanceRecipeEditor, RecipeEditor } from "./RecipeEditor";
 import { MvInput, type MvPick } from "./MvInput";
 import { SongInput } from "./SongInput";
 import { ExploreRow } from "./ExploreRow";
 import { ContinueRow } from "./ContinueRow";
 import { revealInRow } from "@/lib/revealInRow";
-import { HERO_PROMPTS } from "@/lib/mv/mock";
+import type { TemplateOption } from "@/lib/mv/mock";
 
 /**
  * Home's Agent composer (feature/video-agent-home) — replaces the two tool
@@ -140,7 +139,7 @@ export function AgentComposer({
     setPicked(m);
     onModeChange?.();
   };
-  const { compose, patchCompose } = useMvFlow();
+  const { patchCompose } = useMvFlow();
   /** What the MV tab's Templates button shows: a template or a hero style. */
   const [mvPick, setMvPick] = useState<MvPick | null>(null);
 
@@ -225,35 +224,16 @@ export function AgentComposer({
 
   const current = MODES.find((m) => m.id === mode)!;
 
-  // Music Video inspiration (2026-10-28): a style's "Use Style" loads it into
-  // the prompt and brings the composer back into view, instead of leaving Home.
-  // Text the user already typed is kept; an empty prompt (or one we filled from
-  // an earlier card) gets a starter sentence. The Explore row serves every tab
-  // (2026-11-26), so this also switches the composer to Music Video.
-  const applyStyle = (card: HeroCard) => {
-    const item = INSPIRATION.mv.find((i) => i.id === card.id);
-    if (!item) return;
-    const prev = styles.mv;
-    const keep = (t: string) => t.trim() !== "" && !(prev && t === prev.starter);
-    // The MV tab's prompt is `compose.description` (MvInput, 2026-10-30) —
-    // the one `/mv/room` reads; the card shows on its Templates button.
-    const kept = keep(compose.description);
-    if (!kept) patchCompose({ description: item.starter });
-    setMvPick({
-      cover: item.thumbnail,
-      name: item.title,
-      prompt: kept ? undefined : item.starter,
+  // Music Video template (product owner, 2026-12-07): Quick Start's cards are
+  // the room's own templates, and "Use Template" goes straight to `/mv/room`
+  // with the template's prompt in its Idea box — `compose.description`, which
+  // the room reads and matches back to the template, so it shows as applied.
+  // (Until then the cards were Home's own styles, loaded into this composer.)
+  const openMvTemplate = (tpl: TemplateOption) =>
+    requireLogin(() => {
+      patchCompose({ description: tpl.prompt });
+      router.push(localePath(locale, "/mv/room"));
     });
-    setStyles((st) => ({ ...st, mv: item }));
-    setMode("mv");
-    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    requestAnimationFrame(() => {
-      const el = inputRef.current;
-      if (!el) return;
-      el.focus({ preventScroll: true });
-      el.setSelectionRange(el.value.length, el.value.length);
-    });
-  };
   const inRecipe = mode === "shorts" && recipe !== null;
   const go = (path: string) => requireLogin(() => router.push(localePath(locale, path)));
 
@@ -716,7 +696,9 @@ export function AgentComposer({
       </section>
       {/* Music Video styles and AI Shorts skills in one row, whichever tab is
           open; Recent comes after it (product owner, 2026-11-26). */}
-      {!solo && <ExploreRow onStyle={applyStyle} onSkill={(flow) => go(`/agent?flow=${flow}`)} />}
+      {!solo && (
+        <ExploreRow onTemplate={openMvTemplate} onSkill={(flow) => go(`/agent?flow=${flow}`)} />
+      )}
       {!solo && <ContinueRow />}
     </>
   );
@@ -724,27 +706,6 @@ export function AgentComposer({
 
 type InspoMode = "mv" | "song";
 type Inspiration = HeroCard & { starter: string; genre?: string; mood?: string };
-
-const article = (word: string) => (/^[aeiou]/i.test(word) ? "An" : "A");
-/** Lower-case each word unless it is an acronym-like name ("R&B", "EDM"). */
-const soften = (words: string) =>
-  words
-    .split(" ")
-    .map((w) => (/[a-z]/.test(w) ? w.toLowerCase() : w))
-    .join(" ");
-
-const INSPIRATION: Record<"mv", Inspiration[]> = {
-  mv: HERO_ITEMS.map((h) => {
-    const mood = soften(h.subtitle.split("|")[0].trim());
-    // The full seven-section prompt, like the room's templates (product owner,
-    // 2026-11-30); the one-liner stays as the fallback for a card with none.
-    return {
-      ...h,
-      starter:
-        HERO_PROMPTS[h.id] || `${article(mood)} ${mood} music video inspired by “${h.title}”.`,
-    };
-  }),
-};
 
 /** A picked photo: a plain AI Shorts attachment, or a recipe's Model /
  *  Product. Same skin as the Music Video tab's picked song (Figma

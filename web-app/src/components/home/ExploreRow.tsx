@@ -18,7 +18,7 @@ import {
   type TemplateCard,
 } from "@/lib/agent/content";
 import type { HeroCard } from "./HeroBannerSectionV3";
-import { HERO_ITEMS } from "./heroItems";
+import { TEMPLATES, type TemplateOption } from "@/lib/mv/mock";
 import { RailFrame } from "./ShortsTemplates";
 
 /**
@@ -72,17 +72,16 @@ const CATEGORY_OF = new Map(
   TEMPLATE_TABS.flatMap((t) => t.rows).flatMap((r) => r.cards.map((c) => [c.slug, r.title])),
 );
 
-
 type Tile =
-  | { kind: "mv"; key: string; card: HeroCard; mood: string }
+  | { kind: "mv"; key: string; tpl: TemplateOption }
   | { kind: "shorts"; key: string; card: TemplateCard };
 
 export function ExploreRow({
-  onStyle,
+  onTemplate,
   onSkill,
 }: {
-  /** "Use Template": load a Music Video template into the composer. */
-  onStyle: (card: HeroCard) => void;
+  /** "Use Template": take a Music Video template into `/mv/room`. */
+  onTemplate: (tpl: TemplateOption) => void;
   onSkill: (flow: AgentFlowId) => void;
 }) {
   const [product, setProduct] = useState<Product>("featured");
@@ -93,6 +92,7 @@ export function ExploreRow({
     card: HeroCard;
     kind: "mv" | "shorts";
     flow?: AgentFlowId;
+    tpl?: TemplateOption;
   } | null>(null);
   /** A skill with no flow is a catalogue card: tell testers it is out of the
    *  demo's scope rather than leave the click silent. */
@@ -105,12 +105,9 @@ export function ExploreRow({
   const { mv, shorts } = useMemo(() => {
     const seen = new Set<string>();
     return {
-      mv: HERO_ITEMS.map<Tile>((h) => ({
-        kind: "mv",
-        key: h.id,
-        card: h,
-        mood: h.subtitle.split("|")[0].trim(),
-      })),
+      // The room's own templates (product owner, 2026-12-07), so a card's
+      // "Use Template" lands in `/mv/room` with that template applied.
+      mv: TEMPLATES.map<Tile>((t) => ({ kind: "mv", key: t.id, tpl: t })),
       // `HOT_SKILLS` repeats its slugs to fill a rail; a mixed row wants each once.
       shorts: HOT_SKILLS.cards
         .filter((c) => !seen.has(c.slug) && seen.add(c.slug))
@@ -139,11 +136,10 @@ export function ExploreRow({
         .filter((c) => !seen.has(c.slug) && seen.add(c.slug))
         .map<Tile>((c) => ({ kind: "shorts", key: c.slug, card: c }));
     }
+    // Pairs only: the room has more templates than Hot has skills, and a
+    // tail of Music Video cards would make Featured one product again.
     const out: Tile[] = [];
-    for (let i = 0; i < Math.max(mv.length, shorts.length); i++) {
-      if (mv[i]) out.push(mv[i]);
-      if (shorts[i]) out.push(shorts[i]);
-    }
+    for (let i = 0; i < Math.min(mv.length, shorts.length); i++) out.push(mv[i], shorts[i]);
     return out;
   }, [product, category, mv, shorts]);
 
@@ -216,15 +212,27 @@ export function ExploreRow({
           t.kind === "mv" ? (
             <ExploreTile
               key={t.key}
-              title={t.card.title}
-              sub={t.mood}
+              title={t.tpl.name}
+              sub="Music Video"
               product="mv"
-              poster={t.card.thumbnail}
-              video={t.card.video}
+              poster={t.tpl.cover}
+              video={t.tpl.video}
               cta="Use Template"
               live
-              onUse={() => onStyle(t.card)}
-              onPlay={() => setPreview({ card: t.card, kind: "mv" })}
+              onUse={() => onTemplate(t.tpl)}
+              onPlay={() =>
+                setPreview({
+                  kind: "mv",
+                  tpl: t.tpl,
+                  card: {
+                    id: t.tpl.id,
+                    title: t.tpl.name,
+                    subtitle: "Music Video",
+                    thumbnail: t.tpl.cover,
+                    video: t.tpl.video,
+                  },
+                })
+              }
             />
           ) : (
             <ExploreTile
@@ -259,11 +267,11 @@ export function ExploreRow({
         card={preview?.card ?? null}
         useLabel={preview?.kind === "shorts" ? "Use this Skill" : "Use this Template"}
         onClose={() => setPreview(null)}
-        onUse={(c) => {
+        onUse={() => {
           const was = preview;
           setPreview(null);
           if (was?.kind === "shorts") startSkill(was.flow);
-          else onStyle(c);
+          else if (was?.tpl) onTemplate(was.tpl);
         }}
       />
     </section>

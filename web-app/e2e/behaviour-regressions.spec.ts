@@ -4046,28 +4046,28 @@ test("landing page: the Agent composer leads, and the hero is the Music Video ta
   }
 });
 
-test("video-agent-home: Use loads the hero card into the Music Video prompt", async ({ page }) => {
-  // The hero's CTA no longer leaves Home for /mv/room: it puts the card on the
-  // MV input's Templates button (2026-10-30; it was a Style chip) and a
-  // starter sentence into the prompt, and focuses it. Text the user typed
-  // themselves is never overwritten.
+test("video-agent-home: a Quick Start Music Video template opens /mv/room with it applied", async ({
+  page,
+}) => {
+  // Product owner, 2026-12-07: Quick Start's Music Video cards are the room's
+  // own templates, and "Use Template" goes straight to `/mv/room` with the
+  // template's prompt in the Idea box — which the room matches back to the
+  // template, so it shows as applied. (It used to load a Home-only style into
+  // the composer and stay on Home.)
+  await page.addInitScript(() => localStorage.setItem("muse_auth", "1"));
   await page.setViewportSize({ width: 1440, height: 950 });
-  await page.goto("/");
+  await page.goto("/?nohint");
   await page
-    .locator(".agent-composer__skills")
-    .getByRole("button", { name: "Music Video", exact: true })
+    .getByRole("tablist", { name: "Explore" })
+    .getByRole("tab", { name: "Music Video", exact: true })
     .click();
-  const prompt = page.locator(".agent-composer__input");
-  await expect(page.locator(".agent-mv__templates-label")).toHaveText("Templates");
-  await page.getByRole("button", { name: "Use Template", exact: true }).nth(1).click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator(".agent-mv__templates-label")).not.toHaveText("Templates");
-  await expect(prompt).toHaveValue(/music video inspired by “.+”\.$/);
-  await expect(prompt).toBeFocused();
-
-  await prompt.fill("My own idea");
-  await page.getByRole("button", { name: "Use Template", exact: true }).nth(2).click();
-  await expect(prompt).toHaveValue("My own idea");
+  // The first card is the room's first template; its title is the name the
+  // room's applied-template chip carries.
+  const name = (await page.locator(".shorts-card .card__title").first().innerText()).trim();
+  await page.getByRole("button", { name: "Use Template", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/mv\/room$/);
+  await expect(page.locator(".mv-create__textarea")).toHaveValue(/^Theme:[\s\S]*Ending:/);
+  await expect(page.getByRole("button", { name: `Remove template ${name}` })).toBeVisible();
 });
 
 test("video-agent-home: an applied style's ✕ removes it, and the prompt only if the user left it as written", async ({
