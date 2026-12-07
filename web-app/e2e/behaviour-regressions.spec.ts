@@ -4255,23 +4255,19 @@ test("video-agent-home: the Song tab — Song Style sheet, Idea → Enhance, Cre
   await expect(page).toHaveURL(/\/song\/creating/);
 });
 
-test("video-agent-home: the AI Shorts tab — Idea writes a prompt, Enhance rewrites it, both step aside for UGC Talking Review", async ({
+test("video-agent-home: the AI Shorts tab — no Idea or Enhance, and the skill groups open UGC Talking Review", async ({
   page,
 }) => {
-  // Product owner, 2026-10-30 (Figma 5559:194908): `+` and Idea on the left,
-  // Enhance (once there is text) beside Create. The UGC Talking Review recipe is a
-  // fixed sentence with chip gaps, so neither applies to it.
+  // Product owner, 2026-12-07: the AI Shorts prompt drops Idea and Enhance
+  // (they were Figma 5559:194908, 2026-10-30) on Home and `/shorts` alike —
+  // even with text typed, when Enhance used to appear.
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/?nohint");
   const card = page.locator(".agent-composer__card");
   const prompt = card.locator(".agent-composer__input");
+  await prompt.fill("A cat chasing snowflakes");
+  await expect(card.getByRole("button", { name: "Idea" })).toHaveCount(0);
   await expect(card.getByRole("button", { name: "Enhance" })).toHaveCount(0);
-
-  await card.getByRole("button", { name: "Idea" }).click();
-  const idea = await prompt.inputValue();
-  expect(idea).not.toBe("");
-  await card.getByRole("button", { name: "Enhance" }).click();
-  await expect(prompt).not.toHaveValue(idea);
 
   // The skills sit in two groups (CEO, 2026-12-03; three until then): only
   // the group pills show until one is opened, which hides the other and lists
