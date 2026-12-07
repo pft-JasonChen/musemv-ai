@@ -42,6 +42,10 @@
 /* Sixth: the holiday discount promotion (SAMPLE, `?demo=1` switch). Disjoint
    `.holiday-*` selectors; see the file's header. */
 @import "../styles/holiday-promo.css";
+/* Seventh: Change Cover on /mv/edit (ported from muse-ai-web PR #581). Its own
+   `.cover-*` / `.mv-edit__change-cover-*` selectors plus two `:has()` z-index
+   lifts, so it must load after `designer-overrides.css`; see its header. */
+@import "../styles/change-cover.css";
 
 /* Map design tokens -> Tailwind v4 theme so utilities resolve to our tokens. */
 @theme inline {

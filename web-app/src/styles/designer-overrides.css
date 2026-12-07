@@ -6290,6 +6290,25 @@ button:disabled {
   width: 764px;
 }
 
+/* The desktop card enters the way DP's dialogs do (CreditsDialog,
+   PublishDialog, LoginModal): scale 0.96 -> 1 over the overlay's 0.3s fade.
+   `.report-dialog` itself only fades; the phone sheet keeps its slide-up.
+   Shared by Edit Title & Subtitle, Change Cover and Adjust cover. */
+.report-dialog.effects-dialog:not(.report-dialog--sheet) {
+  transform: scale(0.96);
+  transition: transform 0.3s ease;
+}
+
+.report-overlay--visible .report-dialog.effects-dialog:not(.report-dialog--sheet) {
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-dialog.effects-dialog {
+    transition: none;
+  }
+}
+
 .effects-dialog .report-dialog__header::after {
   display: none;
 }

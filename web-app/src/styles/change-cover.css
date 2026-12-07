@@ -1,0 +1,592 @@
+/* ============================================================================
+   change-cover.css — Change Cover on /mv/edit (product owner, 2026-12-07).
+
+   Ported from muse-ai-web's `mv-cover-dialog.css` (PR #581). It has no
+   designer-prototype source, so it is WA-authored CSS like `consent-dialog.css`.
+   The dialog shell (overlay, card, header, switch, Save) is Edit Title &
+   Subtitle's — `.report-dialog.effects-dialog` in `designer-overrides.css` —
+   so only the cover-specific parts live here.
+   ========================================================================== */
+
+/* ── Under the cover image ─────────────────────────────────────────────── */
+
+.mv-edit__change-cover-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 20px;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  background: var(--white-15);
+  color: var(--neutral-dark-100);
+  cursor: pointer;
+  font-family: var(--font-family-primary);
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 16px;
+  letter-spacing: -0.13px;
+}
+
+.mv-edit__change-cover-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mv-edit__change-cover-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+/* ── Dialog ────────────────────────────────────────────────────────────── */
+
+.cover-dialog {
+  gap: 0;
+}
+
+.cover-dialog__preview {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  width: 100%;
+  height: min(42dvh, 360px);
+  margin-bottom: 16px;
+}
+
+.cover-dialog__preview[data-ratio="16:9"] {
+  width: min(100%, 560px);
+  height: auto;
+  align-self: center;
+}
+
+.cover-dialog__frame {
+  position: relative;
+  max-width: 100%;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--white-15);
+  border-radius: 14px;
+  background: var(--neutral-dark-14);
+}
+
+.cover-dialog__preview[data-ratio="16:9"] .cover-dialog__frame {
+  width: 100%;
+  height: auto;
+}
+
+.cover-dialog__media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.2s ease;
+}
+
+.cover-dialog__media--dim {
+  opacity: 0.5;
+}
+
+.cover-dialog__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  background: rgba(9, 9, 11, 0.6);
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 14px;
+}
+
+.cover-dialog__badge-icon {
+  width: 12px;
+  height: 12px;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+/* Recreate running, or a cover being applied: the image stays faintly behind. */
+.cover-dialog__processing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  background: rgba(9, 9, 11, 0.6);
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+}
+
+.cover-dialog__spinner {
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  animation: mv-edit-enhance-spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-dialog__spinner {
+    animation: none;
+  }
+}
+
+/* Same switch as Edit Title & Subtitle; three tabs at its 100px minimum need
+   more than its 288px, so the track fits its tabs instead. */
+.cover-dialog .cover-dialog__tabs {
+  width: auto;
+  margin-bottom: 16px;
+}
+
+/* The tabs differ in height, so the viewport eases to the panel's measured
+   height (set inline from a ResizeObserver) instead of jumping. The padding /
+   negative-margin pair keeps the playhead, which overhangs the filmstrip, out
+   of the vertical clip; the sides stay unclipped so focus rings still show. */
+.cover-dialog__panel-viewport {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  box-sizing: content-box;
+  padding-block: 12px;
+  margin-block: -12px 8px;
+  overflow-x: visible;
+  overflow-y: clip;
+  transition: height 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-dialog__panel-viewport {
+    transition: none;
+  }
+}
+
+.cover-dialog__panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 12px;
+  width: min(100%, 560px);
+  min-height: 112px;
+  align-self: center;
+}
+
+/* The AI Cover tab hosts the page's own Cover Description box. */
+.cover-dialog__panel .mv-edit__input-box {
+  background: var(--neutral-dark-14);
+}
+
+/* ── Frame picker ──────────────────────────────────────────────────────── */
+
+.cover-dialog__picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+/* Not clipped, so the playhead can reach 10px past the filmstrip. */
+.cover-dialog__track {
+  position: relative;
+}
+
+.cover-dialog__filmstrip {
+  display: flex;
+  height: 50px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--white-15);
+  border-radius: 10px;
+  background: var(--neutral-dark-14);
+}
+
+.cover-dialog__picker--selected .cover-dialog__filmstrip {
+  border: 1.5px solid var(--color-accent-purple);
+}
+
+.cover-dialog__filmstrip-cell {
+  flex-basis: 0;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.cover-dialog__filmstrip-cell + .cover-dialog__filmstrip-cell {
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.cover-dialog__filmstrip-cell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 70px: a 2px line with a 6px handle at each end, centred on the strip. */
+.cover-dialog__playhead {
+  position: absolute;
+  top: -10px;
+  left: clamp(4px, var(--cover-progress), calc(100% - 4px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 7px;
+  height: 70px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.cover-dialog__playhead::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--neutral-dark-100);
+  content: "";
+  translate: -50% 0;
+}
+
+.cover-dialog__playhead-handle {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--neutral-dark-100);
+}
+
+/* A full-size transparent range input: drag, click and arrow keys. */
+.cover-dialog__range {
+  position: absolute;
+  inset: -10px 0;
+  width: 100%;
+  height: calc(100% + 20px);
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.cover-dialog__range:disabled {
+  cursor: default;
+}
+
+.cover-dialog__track:has(.cover-dialog__range:focus-visible) .cover-dialog__filmstrip {
+  outline: 2px solid var(--neutral-dark-100);
+  outline-offset: 2px;
+}
+
+.cover-dialog__frame-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--neutral-dark-64);
+  font-family: var(--font-family-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  white-space: nowrap;
+}
+
+.cover-dialog__frame-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.cover-dialog__picker--selected .cover-dialog__frame-time {
+  color: var(--color-accent-purple);
+}
+
+/* ── Upload ────────────────────────────────────────────────────────────── */
+
+.cover-dialog__upload-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 112px;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1.5px dashed var(--white-15);
+  border-radius: 14px;
+  background: var(--neutral-dark-14);
+  color: var(--neutral-dark-64);
+  cursor: pointer;
+  font-family: var(--font-family-primary);
+}
+
+.cover-dialog__upload-slot:hover:not(:disabled) {
+  border-color: var(--color-accent-purple);
+}
+
+.cover-dialog__upload-icon {
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+.cover-dialog__upload-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--white-15);
+  border-radius: 14px;
+  background: var(--neutral-dark-14);
+}
+
+.cover-dialog__upload-thumb {
+  flex-shrink: 0;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.cover-dialog__upload-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.cover-dialog__upload-title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cover-dialog__upload-sub {
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-family: var(--font-family-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+}
+
+.cover-dialog__upload-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.cover-dialog__small-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 16px;
+  background: var(--white-15);
+  color: var(--neutral-dark-100);
+  cursor: pointer;
+  font-family: var(--font-family-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.cover-dialog__small-btn:disabled,
+.cover-dialog__upload-slot:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Phone sheet: the header carries ✕ / ✓, so the panel needs no Save row. */
+.cover-dialog.report-dialog--sheet .cover-dialog__preview {
+  height: min(36dvh, 300px);
+  margin-bottom: 12px;
+}
+
+.cover-dialog.report-dialog--sheet .cover-dialog__preview[data-ratio="16:9"] {
+  width: 100%;
+  height: auto;
+}
+
+.cover-dialog.report-dialog--sheet .cover-dialog__tabs {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.cover-dialog.report-dialog--sheet .cover-dialog__panel {
+  width: 100%;
+}
+
+.cover-dialog.report-dialog--sheet .cover-dialog__panel-viewport {
+  margin-bottom: -12px;
+}
+
+/* ── Adjust cover (crop) ───────────────────────────────────────────────── */
+
+.cover-crop {
+  gap: 16px;
+  width: 640px;
+}
+
+.cover-crop__stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: min(52dvh, 420px);
+}
+
+.cover-crop__photo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--neutral-dark-14);
+  user-select: none;
+}
+
+.cover-crop__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Everything outside the frame is dimmed by the frame's own huge shadow. */
+.cover-crop__frame {
+  position: absolute;
+  padding: 0;
+  border: 2px solid var(--color-accent-purple);
+  border-radius: 4px;
+  background: none;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  cursor: move;
+  touch-action: none;
+}
+
+.cover-crop__frame:disabled {
+  cursor: default;
+}
+
+.cover-crop__zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--neutral-dark-64);
+  font-family: var(--font-family-primary);
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+}
+
+.cover-crop__zoom input {
+  --cover-zoom-track: linear-gradient(
+    to right,
+    var(--neutral-dark-100) var(--cover-zoom),
+    var(--white-15) var(--cover-zoom)
+  );
+  flex: 1;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cover-crop__zoom input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cover-crop__zoom input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cover-zoom-track);
+}
+
+.cover-crop__zoom input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cover-zoom-track);
+}
+
+.cover-crop__zoom input::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  appearance: none;
+  background: var(--neutral-dark-100);
+}
+
+.cover-crop__zoom input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: var(--neutral-dark-100);
+}
+
+.cover-crop.report-dialog--sheet .cover-crop__stage {
+  height: min(46dvh, 360px);
+}
+
+.cover-crop.report-dialog--sheet .cover-crop__actions .effects-dialog__btn {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* The rights notice and the crop both open on top of Change Cover (300). */
+.consent-dialog-overlay:has(.cover-rights) {
+  z-index: 320;
+}
+
+.report-overlay:has(.cover-crop) {
+  z-index: 305;
+}
