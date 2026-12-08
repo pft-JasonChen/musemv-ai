@@ -3178,12 +3178,42 @@
 @media (max-width: 767px) {
   .shorts-page {
     gap: 28px;
-    padding: 0 16px 24px;
+    /* 20px under the back + title bar, as /mv/room's `.mv-create` (2026-12-08). */
+    padding: 20px 16px 24px;
   }
 }
 
 .shorts-page__top {
   scroll-margin-top: 96px;
+}
+
+/* The phone back + title bar (ShortsView, 2026-12-08). Desktop has the
+   marketing Navbar instead. */
+.shorts-page__mobile-bar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .shorts-page__mobile-bar {
+    display: contents;
+  }
+
+  /* RoomNavbar's compact bar is 50px tall where MobileHeader sat. */
+  .shorts-page__top {
+    scroll-margin-top: 50px;
+  }
+
+  /* Large-title pattern (product owner, 2026-12-08): the bar's "AI Shorts"
+     would repeat the "AI Shorts Agent" heading right under it, so it stays
+     hidden until that heading scrolls up under the bar. */
+  .shorts-page__bar-top .room-navbar__title {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .shorts-page__bar-top--titled .room-navbar__title {
+    opacity: 1;
+  }
 }
 
 /* The composer's own heading block on /shorts (no mode tabs under it). */
@@ -3288,6 +3318,39 @@
   font-size: var(--font-label-m);
 }
 
+/* Phones: one size down, and the rows closer together (product owner,
+   2026-12-08) — Home and /shorts share these rows. Figma: Home/Recent Item,
+   Device=Mobile. */
+@media (max-width: 767px) {
+  .shorts-recent__list {
+    gap: 8px;
+  }
+
+  .shorts-recent__item {
+    gap: 10px;
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .shorts-recent__thumb {
+    width: 60px;
+    height: 45px;
+    border-radius: 8px;
+  }
+
+  .shorts-recent__meta {
+    gap: 2px;
+  }
+
+  .shorts-recent__meta b {
+    font-size: var(--font-label-m);
+  }
+
+  .shorts-recent__meta span {
+    font-size: var(--font-label-s);
+  }
+}
+
 /* Catalogue */
 
 .shorts-cat {
@@ -3353,7 +3416,9 @@
 
 @media (max-width: 767px) {
   .shorts-cat__bar {
-    --shorts-bar-top: 56px;
+    /* Under RoomNavbar's 50px back + title bar (2026-12-08; was 56px under
+       MobileHeader). */
+    --shorts-bar-top: 50px;
     gap: 12px;
     margin: -6px -16px 0;
     padding: 6px 16px 10px;
@@ -3579,9 +3644,11 @@
   pointer-events: auto;
 }
 
+/* Phones: no tab bar under /shorts since 2026-12-08, so the dock sits on the
+   safe area instead of above a 66px bar. */
 @media (max-width: 767px) {
   .shorts-dock {
-    bottom: calc(66px + 12px + env(safe-area-inset-bottom));
+    bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }
 

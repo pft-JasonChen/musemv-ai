@@ -288,7 +288,7 @@ export function AgentView() {
           title, credits, Upgrade); phones = Bar/NavBar › 2nd Layer (back,
           centred title, the coin pill on the right). */}
       <DetailNavbar
-        title="AI Agent"
+        title="AI Shorts Agent"
         fallbackPath="/"
         backHint={<GuideHint show={s.hint === "back"} />}
         mobileAction={
