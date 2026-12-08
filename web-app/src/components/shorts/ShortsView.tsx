@@ -11,6 +11,7 @@ import { DpIcon } from "@/components/ui/DpIcon";
 import { useEdgeFade } from "@/components/agent/useEdgeFade";
 import { AgentComposer } from "@/components/home/AgentComposer";
 import { SkillTile } from "@/components/home/ShortsTemplates";
+import { RoomNavbar } from "@/components/shell/RoomNavbar";
 import {
   CATEGORY_DESC,
   RECENT_SHORTS,
@@ -70,6 +71,10 @@ export function ShortsView() {
   const { requireLogin } = useAuth();
   const topRef = useRef<HTMLDivElement>(null);
   const [docked, setDocked] = useState(false);
+  // Phones: the bar's "AI Shorts" title stays hidden while the page's own
+  // "AI Shorts Agent" heading is on screen, and fades in once that heading has
+  // scrolled up under the 50px bar (product owner, 2026-12-08).
+  const [barTitled, setBarTitled] = useState(false);
 
   const start = (flow: AgentFlowId) =>
     requireLogin(() => router.push(localePath(locale, `/agent?flow=${flow}`)));
@@ -80,6 +85,17 @@ export function ShortsView() {
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(([e]) => setDocked(!e.isIntersecting), { threshold: 0 });
     io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const heading = topRef.current?.querySelector(".agent-composer__heading");
+    if (!heading || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([e]) => setBarTitled(!e.isIntersecting && e.boundingClientRect.top < 50),
+      { rootMargin: "-50px 0px 0px 0px", threshold: 0 },
+    );
+    io.observe(heading);
     return () => io.disconnect();
   }, []);
 
@@ -94,28 +110,45 @@ export function ShortsView() {
   };
 
   return (
-    <div className="shorts-page">
-      <div ref={topRef} className="shorts-page__top">
-        <AgentComposer variant="shorts" />
+    <>
+      {/* Phones only (product owner, 2026-12-08): the same back + title bar as
+          /mv/room and /song/create, with no tab bar under the page. Its title
+          waits until "AI Shorts Agent" has scrolled away (see `barTitled`). Desktop
+          keeps the marketing Navbar, so `.shorts-page__mobile-bar` hides this
+          from 768px up; below that it is `display: contents`, so the bar is
+          still sticky against the page, not this wrapper. */}
+      <div className="shorts-page__mobile-bar">
+        <RoomNavbar
+          title="AI Shorts"
+          mobileBackHref="/"
+          className={`room-navbar__top--tight shorts-page__bar-top${
+            barTitled ? " shorts-page__bar-top--titled" : ""
+          }`}
+        />
       </div>
-      <RecentShorts onOpen={start} />
-      <SkillCatalog onStart={start} />
-      <div className={`shorts-dock${docked ? " shorts-dock--on" : ""}`} inert={!docked}>
-        <button type="button" className="shorts-dock__bar" onClick={backToComposer}>
-          <DpIcon name="ic_video_shorts" className="shorts-dock__icon" />
-          <span className="shorts-dock__text">{SHORTS_PLACEHOLDER}</span>
-          {/* The composer's own send pill (gradient, 54×30 / 48×24 on phones),
+      <div className="shorts-page">
+        <div ref={topRef} className="shorts-page__top">
+          <AgentComposer variant="shorts" />
+        </div>
+        <RecentShorts onOpen={start} />
+        <SkillCatalog onStart={start} />
+        <div className={`shorts-dock${docked ? " shorts-dock--on" : ""}`} inert={!docked}>
+          <button type="button" className="shorts-dock__bar" onClick={backToComposer}>
+            <DpIcon name="ic_video_shorts" className="shorts-dock__icon" />
+            <span className="shorts-dock__text">{SHORTS_PLACEHOLDER}</span>
+            {/* The composer's own send pill (gradient, 54×30 / 48×24 on phones),
               not a round look-alike — product owner, 2026-11-24. Decorative:
               the whole bar is the button. */}
-          <span
-            className="agent-composer__create agent-composer__create--icon agent-composer__create--on"
-            aria-hidden="true"
-          >
-            <DpIcon name="ic_arrow_right" className="agent-composer__create-icon" />
-          </span>
-        </button>
+            <span
+              className="agent-composer__create agent-composer__create--icon agent-composer__create--on"
+              aria-hidden="true"
+            >
+              <DpIcon name="ic_arrow_right" className="agent-composer__create-icon" />
+            </span>
+          </button>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

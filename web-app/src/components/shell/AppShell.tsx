@@ -145,11 +145,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
    * desktop, `MobileHeader` + `MobileTabBar` on phones. It does NOT take
    * `HomeBackground` — the colourflow stays Home's own identity, one of the
    * ways the two pages are kept apart.
+   *
+   * 2026-12-08 (product owner): on phones `/shorts` now matches `/mv/room` and
+   * `/song/create` — a back + title bar and NO tab bar — so it no longer
+   * mounts `MobileHeader` or `MobileTabBar`. `ShortsView` draws that bar
+   * itself (`RoomNavbar` with `mobileBackHref`, phone-only). Desktop keeps the
+   * marketing Navbar + Footer.
    */
   const isShorts = path === "/shorts";
   const isMarketing = isHome || isShorts || path === "/faq";
   const isMobileTabBarRoute =
-    isHome || isShorts || MOBILE_TAB_ROUTES.some((r) => path === r || path.startsWith(`${r}/`));
+    isHome || MOBILE_TAB_ROUTES.some((r) => path === r || path.startsWith(`${r}/`));
 
   return (
     <div className="app-layout app-layout--mobile-app">
@@ -157,7 +163,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="app-layout__main">
         {isHome && <HomeBackground />}
         {isMarketing && <Navbar />}
-        {(isHome || isShorts) && <MobileHeader />}
+        {isHome && <MobileHeader />}
         <main className="app-layout__content">{children}</main>
         {isMarketing && <Footer />}
         {isMobileTabBarRoute && <MobileTabBar />}

@@ -72,13 +72,16 @@ const CASES = [
     width: 375,
   },
   {
-    // `/shorts`, not `/`: on phones Home's header drops its blur on purpose
-    // so the colourflow video shows through (Figma 5582:199131, 2026-10-30,
-    // `agent.css`). `/shorts` mounts the same header with MobileHeader.css's
-    // blur intact, which is what this case guards.
+    // The account button, not the bar: on phones Home's header drops its blur
+    // on purpose so the colourflow video shows through (Figma 5582:199131,
+    // 2026-10-30, `agent.css`). This case used `/shorts`' `.mobile-header`,
+    // but since 2026-12-08 `/shorts` has a back + title bar instead and Home
+    // is the only route that mounts MobileHeader. `.mobile-header__account`'s
+    // `blur(2px)` comes from the same MobileHeader.css and nothing overrides
+    // it, so it still guards that stylesheet.
     stylesheet: "MobileHeader.css",
-    route: "/shorts",
-    selector: ".mobile-header",
+    route: "/",
+    selector: ".mobile-header__account",
     width: 375,
   },
 ] as const;
