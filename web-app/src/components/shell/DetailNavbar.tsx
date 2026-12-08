@@ -62,6 +62,7 @@ export function DetailNavbar({
   tabsSlot,
   hideMobileBar = false,
   mobileAction,
+  backHint,
 }: {
   /** Where "back" goes when there is no history — the section entry, per Q6. */
   fallbackPath: string;
@@ -92,6 +93,11 @@ export function DetailNavbar({
   /** Phone-only control in the compact bar's right-hand cell (the credit pill and
    *  Upgrade are hidden there). Rendered by the Report flag on community players. */
   mobileAction?: React.ReactNode;
+  /** Rendered inside the round back button (made `position: relative` for
+   *  it). The `/agent` chat puts its "tap here next" GuideHint dot here — the
+   *  chat's own top bar became this navbar on 2026-12-07 (Figma Agent Chat
+   *  dropped its Top Bar for the shared Navbar). */
+  backHint?: React.ReactNode;
 }) {
   const { loggedIn, subscribed, openSignIn } = useAuth();
   const { openSubscribe, openBuyCredits } = useSubscribe();
@@ -161,8 +167,12 @@ export function DetailNavbar({
             */
             aria-label="Back"
           >
-            <span className="detail-navbar__back-button">
+            <span
+              className="detail-navbar__back-button"
+              style={backHint ? { position: "relative" } : undefined}
+            >
               <DpIcon name="ic_arrow_left" className="detail-navbar__back-icon" />
+              {backHint}
             </span>
             {/* The 2026-08-06 drop wraps this word in its own span and hides
                 THAT below 767px, so the compact mobile bar's 28px/1fr/28px grid

@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useCredits } from "@/components/providers/CreditsProvider";
 import { useSubscribe } from "@/components/providers/SubscribeProvider";
-import { useBackNavigation } from "@/components/shell/DetailNavbar";
+import { DetailNavbar } from "@/components/shell/DetailNavbar";
 import { DpIcon } from "@/components/ui/DpIcon";
 import {
   AGENT_PROMPT_KEY,
@@ -92,7 +92,6 @@ export function AgentView() {
   };
   const { credits, addCredits } = useCredits();
   const { openBuyCredits } = useSubscribe();
-  const goBack = useBackNavigation("/");
   const listRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -284,23 +283,27 @@ export function AgentView() {
 
   return (
     <div className="agent-page" ref={pageRef}>
-      <header className="agent-page__bar">
-        <button type="button" className="agent-page__back" onClick={goBack} aria-label="Back">
-          <DpIcon name="ic_arrow_left" className="agent-page__back-icon" />
-          <GuideHint show={s.hint === "back"} />
-        </button>
-        <h1 className="agent-page__title">AI Agent</h1>
-        <button
-          type="button"
-          className="credit-balance agent-page__credits"
-          aria-label="Credits"
-          onClick={() => openBuyCredits()}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/icons/ui/ic_credit.svg" alt="" />
-          <span>{credits}</span>
-        </button>
-      </header>
+      {/* Figma Agent Chat dropped its own Top Bar for the shared Navbar
+          (2026-12-07): desktop = Navbar › Feature Room with Back (back, 26px
+          title, credits, Upgrade); phones = Bar/NavBar › 2nd Layer (back,
+          centred title, the coin pill on the right). */}
+      <DetailNavbar
+        title="AI Agent"
+        fallbackPath="/"
+        backHint={<GuideHint show={s.hint === "back"} />}
+        mobileAction={
+          <button
+            type="button"
+            className="agent-page__coin"
+            aria-label="Credits"
+            onClick={() => openBuyCredits()}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/assets/icons/ui/ic_credit.svg" alt="" />
+            <span>{credits}</span>
+          </button>
+        }
+      />
 
       <div className="agent-page__scroll" ref={listRef}>
         <div className="agent-page__list" aria-live="polite">
@@ -321,7 +324,7 @@ export function AgentView() {
               message gets one canned reply — see `engine.chat`. */}
           <input
             className="agent-input__field"
-            placeholder="Type your message here ..."
+            placeholder="Type your message here…"
             aria-label="Message"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
