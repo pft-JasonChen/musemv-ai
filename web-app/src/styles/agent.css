@@ -1872,58 +1872,42 @@
   font-family: var(--font-family-primary);
 }
 
-.agent-page__bar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+/* The page's header is the shared DetailNavbar (2026-12-07, Figma Agent
+   Chat's Top Bar removed in favour of the Navbar). It is sticky in DP; here
+   it is the first row of this 100dvh column, so it must not shrink. */
+.agent-page > .detail-navbar {
   flex-shrink: 0;
-  height: 64px;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--white-15);
 }
 
-@media (max-width: 767px) {
-  .agent-page__bar {
-    height: 56px;
-    padding: 0 16px;
-  }
+/* Phones: Bar/NavBar › 2nd Layer's coin pill, right-aligned like Figma's
+   absolutely placed "CTA + Credit" — it overhangs the navbar's 28px action
+   cell to the left, so the title stays centred on the bar. */
+.agent-page .detail-navbar__mobile-action {
+  justify-content: flex-end;
+  overflow: visible;
+  white-space: nowrap;
 }
 
-.agent-page__back {
-  position: relative;
+.agent-page__coin {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
+  gap: 4px;
+  padding: 4px 6px;
   border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  border-radius: var(--radius-pill);
+  background: rgba(245, 158, 11, 0.18);
+  color: #f59e0b;
+  font-family: var(--font-family-primary);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 16px;
   cursor: pointer;
 }
 
-.agent-page__back-icon {
-  width: 20px;
-  height: 20px;
-  background-color: currentColor;
-  mask-size: contain;
-  mask-repeat: no-repeat;
-}
-
-.agent-page__title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  font-size: var(--font-title-s);
-  font-weight: var(--font-weight-bold);
-}
-
-.agent-page__credits {
-  margin-left: auto;
+.agent-page__coin img {
+  width: 14px;
+  height: 14px;
 }
 
 .agent-page__scroll {
@@ -1966,6 +1950,19 @@
   gap: 10px;
   padding: 0 20px calc(14px + env(safe-area-inset-bottom));
   pointer-events: none;
+}
+
+/* Phones: Figma's 288px column at 320 — 16px gutters, list and dock alike. */
+@media (max-width: 767px) {
+  .agent-page__list {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .agent-page__dock {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
 }
 
 .agent-page__dock > * {
@@ -2036,13 +2033,16 @@
   max-height: 4000px;
 }
 
+/* Figma Agent Chat/Agent Header: 24px avatar + "AI Agent" in Label/M white. */
 .agent-msg__hd {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--neutral-dark-74);
-  font-size: var(--font-label-m);
-  font-weight: var(--font-weight-semibold);
+  color: var(--neutral-dark-100);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  letter-spacing: -0.13px;
 }
 
 .agent-avatar {
@@ -2053,6 +2053,11 @@
   height: 24px;
   border-radius: 50%;
   background: var(--gradient-mv);
+}
+
+/* State=Busy: a 2px PF Purple 60% ring while the agent works. */
+.agent-avatar--busy {
+  box-shadow: inset 0 0 0 2px var(--pf-purple-60);
 }
 
 .agent-avatar__icon {
@@ -2089,10 +2094,13 @@
   gap: 10px;
 }
 
+/* Figma Agent Chat/Agent Message: Body/M (14 / 20, medium). */
 .agent-tx {
   margin: 0;
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  letter-spacing: -0.14px;
   white-space: pre-line;
 }
 
@@ -2112,9 +2120,9 @@
   color: #d8b4fe;
   font: inherit;
   font-weight: var(--font-weight-semibold);
-  /* 20px + the 1px borders = 22px, inside the 23.25px text line, so the pill
-     never pushes its line apart from the next. */
-  line-height: 20px;
+  /* 18px + the 1px borders = 20px, the Body/M text line, so the pill never
+     pushes its line apart from the next. */
+  line-height: 18px;
   vertical-align: baseline;
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease;
@@ -2138,13 +2146,20 @@
   -webkit-mask-position: center;
 }
 
+/* Figma Agent Chat/Thinking Row: Body/M in Neutral/Dark/64, 4px above and
+   below. The bouncing dots stay (product owner, 2026-10-29) in place of
+   Figma's spinner. */
 .agent-think {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0;
+  padding: 4px 0;
   color: var(--neutral-dark-64);
-  font-size: 15px;
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  letter-spacing: -0.14px;
 }
 
 .agent-think__dots {
@@ -2189,16 +2204,26 @@
   align-items: flex-end;
 }
 
+/* Figma Agent Chat/User Bubble (2026-12-07): PF Purple at 16% with a 40%
+   hairline, 16px corners all round (the top-right tail is gone), Body/M.
+   Max ~80% of the column (desktop 560px of text, mobile 220px). */
 .agent-bub {
   max-width: 82%;
-  padding: 12px 14px;
-  /* Tail at the top-right, pointing up at the photo it sends (product owner,
-     2026-10-29). */
-  border-radius: 18px 4px 18px 18px;
-  border: 1px solid rgba(168, 85, 247, 0.5);
-  background: rgba(88, 40, 140, 0.35);
-  font-size: 15px;
-  line-height: 1.5;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg, 16px);
+  border: 1px solid var(--pf-purple-40);
+  background: rgba(145, 50, 255, 0.16);
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  letter-spacing: -0.14px;
+}
+
+@media (max-width: 767px) {
+  .agent-bub {
+    max-width: 85%;
+    padding: 8px 12px;
+  }
 }
 
 .agent-bub p {
@@ -2261,18 +2286,21 @@
 
 /* Cards */
 
+/* Figma Agent Chat/Script Card: Neutral/Dark/09 surface, white-15 hairline,
+   18px corners; labels are Label/S in Neutral/Dark/64. */
 .agent-card {
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 18px;
   border: 1px solid var(--white-15);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--neutral-dark-09);
 }
 
 .agent-card__lb {
   margin: 0 0 4px;
-  color: var(--neutral-dark-54);
+  color: var(--neutral-dark-64);
   font-size: 12px;
   font-weight: var(--font-weight-semibold);
+  line-height: 15px;
 }
 
 .agent-pinfo__name {
@@ -2321,9 +2349,9 @@
 
 .agent-shot__tc {
   flex: 0 0 52px;
-  color: #c084fc;
+  color: var(--color-accent-purple);
   font-size: 12px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
   line-height: 20px;
 }
 
@@ -2396,8 +2424,10 @@
   padding: 0 18px;
   border-radius: var(--radius-pill);
   font-family: var(--font-family-primary);
-  font-size: var(--font-body-m);
-  font-weight: var(--font-weight-semibold);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  letter-spacing: -0.13px;
   cursor: pointer;
 }
 
@@ -2412,10 +2442,12 @@
   transform: scale(0.95);
 }
 
+/* Not Yet has no backend, so Figma draws it disabled: Neutral/Dark/14 fill,
+   Neutral/Dark/44 label. */
 .agent-yn__no {
-  border: 1px solid var(--white-15);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--neutral-dark-84);
+  border: 0;
+  background: var(--neutral-dark-14);
+  color: var(--neutral-dark-44);
   cursor: default;
 }
 
@@ -2436,10 +2468,11 @@
   justify-content: center;
   flex-direction: column;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--neutral-dark-14);
   border: 1px solid var(--white-15);
-  font-size: 13px;
-  color: var(--neutral-dark-74);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  color: var(--neutral-dark-64);
 }
 
 /* Generating: three bouncing dots instead of a spinner (product owner,
@@ -2507,13 +2540,22 @@
 
 /* Result */
 
+/* Figma Agent Chat/Video Card › Ready: a 3:4 video is 256px wide on desktop
+   and 224px on phones, Neutral/Dark/24 behind it, white-15 hairline. */
 .agent-res {
   position: relative;
-  width: 200px;
-  height: 267px;
+  width: 256px;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   border-radius: 16px;
-  background: #000;
+  border: 1px solid var(--white-15);
+  background: var(--neutral-dark-24);
+}
+
+@media (max-width: 767px) {
+  .agent-res {
+    width: 224px;
+  }
 }
 
 .agent-res video {
@@ -2530,13 +2572,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  margin: -24px 0 0 -24px;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--neutral-dark-14);
   color: #fff;
   cursor: pointer;
   transition: opacity 0.2s ease;
@@ -2551,8 +2593,8 @@
 }
 
 .agent-res__btn-icon {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   background-color: currentColor;
   mask-size: contain;
   mask-repeat: no-repeat;
@@ -2592,8 +2634,8 @@
 }
 
 .agent-acts__icon {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   background-color: currentColor;
   mask-size: contain;
   mask-repeat: no-repeat;
@@ -2608,9 +2650,10 @@
 
 .agent-next__lb {
   margin: 0;
-  color: var(--neutral-dark-54);
+  color: var(--neutral-dark-64);
   font-size: 12px;
   font-weight: var(--font-weight-semibold);
+  line-height: 15px;
 }
 
 .agent-next__row {
@@ -2619,21 +2662,23 @@
   gap: 8px;
 }
 
+/* Figma Agent Chat/Message Pills › Keep Exploring: 32px outline pills,
+   12px medium. Used ones read Neutral/Dark/44, as Figma draws them. */
 .agent-next__row button {
-  height: 34px;
+  height: 32px;
   padding: 0 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--white-15);
-  background: rgba(255, 255, 255, 0.06);
+  background: transparent;
   color: var(--neutral-dark-100);
   font-family: var(--font-family-primary);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
 .agent-next__row button:disabled {
-  opacity: 0.45;
+  color: var(--neutral-dark-44);
   cursor: default;
 }
 
@@ -2644,17 +2689,17 @@
    pill), 30px tall. Not its purple border and glow: here the border is the
    survey card's quiet white-15. The fill stays a little see-through and
    frosted: it sits over the conversation. */
+/* Figma Agent Chat/Input Card (2026-12-07): solid Neutral/Dark/09, 16px
+   between the field and the controls. */
 .agent-input {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
   padding: 16px;
   border-radius: var(--radius-xl);
   border: 1px solid var(--white-15);
-  background: rgba(21, 21, 25, 0.88);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: var(--neutral-dark-09);
 }
 
 .agent-input__photo {
@@ -2673,14 +2718,15 @@
   cursor: pointer;
 }
 
+/* Figma draws the disabled `+` (Agent Input/Pill) at 40%, like Send. */
 .agent-input__photo:disabled {
-  color: var(--neutral-dark-44);
+  opacity: 0.4;
   cursor: default;
 }
 
 .agent-input__photo-icon {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   background-color: currentColor;
   mask-size: contain;
   mask-repeat: no-repeat;
@@ -2693,9 +2739,15 @@
 }
 
 /* Typing is live: the card's border brightens instead of the field's own
-   focus ring, as on Home. */
+   focus ring, as on Home. State=Typed (text in the field) takes Figma's
+   purple border and glow. */
 .agent-input:focus-within {
   border-color: rgba(255, 255, 255, 0.3);
+}
+
+.agent-input:has(.agent-input__field:not(:placeholder-shown)) {
+  border-color: var(--color-accent-purple);
+  box-shadow: 0 10px 20px rgba(168, 84, 247, 0.35);
 }
 
 .agent-input__field {
@@ -2714,7 +2766,7 @@
 }
 
 .agent-input__field::placeholder {
-  color: var(--white-40);
+  color: var(--neutral-dark-64);
 }
 
 .agent-send {
@@ -2731,7 +2783,7 @@
   background: var(--gradient-mv);
   box-shadow: 0 4px 6px rgba(168, 84, 247, 0.4);
   color: #fff;
-  opacity: 0.5;
+  opacity: 0.4;
 }
 
 .agent-send--on {
@@ -2740,42 +2792,50 @@
 }
 
 .agent-send__icon {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   background-color: currentColor;
   mask-size: contain;
   mask-repeat: no-repeat;
 }
 
-/* Phones: Home's 18px corners, but 28px controls and the 14px text kept —
-   at Home's 24px / 12px a one-line chat input read too small (2026-10-30). */
+/* Phones: Figma Agent Chat/Input Card › Mobile (2026-12-07) — 18px corners,
+   12px padding and gap, 24px controls and a 12px field. (Replaces the
+   2026-10-30 call to keep 28px / 14px here.) */
 @media (max-width: 767px) {
   .agent-input {
+    gap: 12px;
     padding: 12px;
     border-radius: 18px;
+  }
+
+  .agent-input__field {
+    height: 15px;
+    font-size: 12px;
+    letter-spacing: 0;
   }
 
   .agent-input__photo,
   .agent-send {
     width: 48px;
-    height: 28px;
+    height: 24px;
   }
 }
 
 /* Survey (handoff §3.4) */
 
+/* Figma Agent Chat/Survey (2026-12-07): solid Neutral/Dark/09 (no longer
+   frosted), 20px corners, a softer upward shadow. Touch keeps the grabber
+   band at the top; a mouse gets 14px instead (see the hover query). */
 .agent-survey {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 4px 16px 14px;
-  border-radius: 24px;
+  padding: 0 16px 14px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--white-15);
-  /* Frosted rather than solid, so the messages it covers still show through. */
-  background: rgba(29, 29, 35, 0.72);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+  background: var(--neutral-dark-09);
+  box-shadow: 0 -10px 15px rgba(0, 0, 0, 0.35);
   animation: agent-slide-up 280ms ease-out;
   transition: transform 0.2s ease, opacity 0.14s ease;
 }
@@ -2800,7 +2860,7 @@
   width: 36px;
   height: 4px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--neutral-dark-24);
 }
 
 .agent-survey__hd {
@@ -2815,7 +2875,7 @@
   margin: 0;
   font-size: var(--font-title-s);
   font-weight: var(--font-weight-bold);
-  line-height: 1.35;
+  line-height: 22px;
 }
 
 .agent-survey__pg {
@@ -2869,8 +2929,8 @@
 }
 
 .agent-survey__fold-icon {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   background-color: currentColor;
   mask-size: contain;
   mask-repeat: no-repeat;
@@ -2886,8 +2946,8 @@
     display: flex;
   }
 
-  /* The grabber's 18px band is gone, so the header takes the top padding. */
-  .agent-survey__hd {
+  /* The grabber's 18px band is gone, so the card takes 14px at the top. */
+  .agent-survey {
     padding-top: 14px;
   }
 }
@@ -2909,6 +2969,8 @@
   flex-direction: column;
 }
 
+/* Figma Agent Chat/Survey Option + Survey Other: 44px min, 10px padding,
+   Neutral/Dark/14 hairlines. */
 .agent-survey__op,
 .agent-survey__own {
   position: relative;
@@ -2916,9 +2978,10 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 11px 10px;
+  min-height: 44px;
+  padding: 10px;
   border: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--neutral-dark-14);
   border-radius: 0;
   background: transparent;
   color: #fff;
@@ -2928,7 +2991,7 @@
 }
 
 .agent-survey__op--on {
-  border-radius: 12px;
+  border-radius: 8px;
   background: rgba(168, 85, 247, 0.16);
   border-top-color: transparent;
 }
@@ -2946,14 +3009,15 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--neutral-dark-14);
   color: var(--neutral-dark-74);
   font-size: 12px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
 }
 
 .agent-survey__op--on .agent-survey__nm {
-  background: var(--color-accent-purple);
+  background: var(--pf-purple);
   color: #fff;
 }
 
@@ -2977,12 +3041,16 @@
 
 .agent-survey__tx b {
   font-size: 15px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
 }
 
 .agent-survey__tx span {
   color: var(--neutral-dark-64);
-  font-size: 13px;
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  letter-spacing: -0.14px;
 }
 
 .agent-survey__own {
@@ -2990,10 +3058,18 @@
   color: var(--neutral-dark-64);
 }
 
-/* 16px pen in the 24px number column: centred on the numbers above, and the
-   typed answer starts where the option titles do. */
+/* Figma Survey Other: a 13.33px pen in a 20px column (16px in 24px once the
+   row is the pick), Body/M text, Neutral/Dark/64 placeholder. */
 .agent-survey__own .agent-survey__pen {
   flex-shrink: 0;
+  width: 13.33px;
+  height: 13.33px;
+  margin: 0 3.33px;
+}
+
+.agent-survey__own.agent-survey__op--on .agent-survey__pen {
+  width: 16px;
+  height: 16px;
   margin: 0 4px;
 }
 
@@ -3004,18 +3080,21 @@
   background: transparent;
   color: #fff;
   font-family: var(--font-family-primary);
-  font-size: 15px;
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  letter-spacing: -0.14px;
   outline: none;
 }
 
 .agent-survey__own input::placeholder {
-  color: var(--neutral-dark-54);
+  color: var(--neutral-dark-64);
 }
 
 .agent-survey__ft {
   display: flex;
   justify-content: flex-end;
-  padding-top: 10px;
+  padding: 8px 0 4px;
 }
 
 .agent-survey__next {
@@ -3023,30 +3102,36 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 36px;
-  padding: 0 14px 0 18px;
+  padding: 6px 14px 6px 18px;
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--gradient-mv);
   color: #fff;
   font-family: var(--font-family-primary);
-  font-size: var(--font-body-m);
-  font-weight: var(--font-weight-semibold);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  letter-spacing: -0.13px;
   cursor: pointer;
 }
 
+/* Figma Agent Input/Send › Next, Disabled: Neutral/Dark/14 fill and a
+   Neutral/Dark/44 label instead of a faded gradient (no preselect). */
 .agent-survey__next:disabled {
-  opacity: 0.35;
+  background: var(--neutral-dark-14);
+  color: var(--neutral-dark-44);
   cursor: default;
 }
 
-/* Phones: the Mobile size of Figma's `Agent Input/Send` › Type=Next
-   (2026-12-07) — 32px pill, 12px label, 14px arrow; desktop stays 36px. */
+/* Phones: Agent Input/Send › Next, Device=Mobile — 12px semibold label,
+   14px arrow, 5/10/6/12 padding (a 26px pill). */
 @media (max-width: 767px) {
   .agent-survey__next {
-    height: 32px;
-    padding: 0 12px 0 14px;
+    padding: 5px 10px 6px 12px;
     font-size: 12px;
+    font-weight: var(--font-weight-semibold);
+    line-height: 15px;
+    letter-spacing: -0.12px;
   }
 
   .agent-survey__next .agent-survey__next-icon {
@@ -3055,6 +3140,7 @@
   }
 }
 
+/* Figma Agent Chat/Survey › Folded: Neutral/Dark/09 bar, Title/XS question. */
 .agent-survey-bar {
   position: relative;
   display: flex;
@@ -3064,11 +3150,12 @@
   padding: 12px 16px;
   border-radius: 16px;
   border: 1px solid var(--white-15);
-  background: #1d1d23;
+  background: var(--neutral-dark-09);
   color: #fff;
   font-family: var(--font-family-primary);
-  font-size: var(--font-body-m);
-  font-weight: var(--font-weight-semibold);
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
   text-align: left;
   cursor: pointer;
 }
@@ -3082,11 +3169,73 @@
 }
 
 .agent-survey-bar__icon {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   background-color: currentColor;
   mask-size: contain;
   mask-repeat: no-repeat;
+}
+
+/* Phones: Figma Agent Chat/Survey + Option + Other › Device=Mobile — 18px
+   corners, 12px sides, Title/XS question, 20px marks, 13px titles and 12px
+   descriptions, 8px row padding with a 10px gap. */
+@media (max-width: 767px) {
+  .agent-survey {
+    padding-right: 12px;
+    padding-left: 12px;
+    border-radius: 18px;
+  }
+
+  .agent-survey__q {
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  .agent-survey__op,
+  .agent-survey__own {
+    gap: 10px;
+    padding: 10px 8px;
+  }
+
+  .agent-survey__nm {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+    line-height: 12.5px;
+  }
+
+  .agent-survey__op--on .agent-survey__nm--bare {
+    width: 20px;
+  }
+
+  .agent-survey__check {
+    width: 13.33px;
+    height: 13.33px;
+  }
+
+  .agent-survey__tx b {
+    font-size: 13px;
+    letter-spacing: -0.13px;
+  }
+
+  .agent-survey__tx span {
+    font-size: 12px;
+    line-height: normal;
+    letter-spacing: 0;
+  }
+
+  .agent-survey__own input {
+    font-size: 12px;
+    font-weight: var(--font-weight-semibold);
+    line-height: 15px;
+    letter-spacing: -0.12px;
+  }
+
+  .agent-survey__own.agent-survey__op--on .agent-survey__pen {
+    width: 13.33px;
+    height: 13.33px;
+    margin: 0 3.33px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
