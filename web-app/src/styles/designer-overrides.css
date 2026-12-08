@@ -7243,7 +7243,44 @@ button:disabled {
   width: 112px;
 }
 
+/* Previous / Next on the row (product owner, 2026-12-08; `RowArrows`, skinned by
+   `.mv-create__row-wrap`). The wrapper takes the row's bleed so the row keeps its faded
+   ends at the sheet's edges; the arrows sit over them, centred on the tiles. */
+.mv-template-list__row-wrap {
+  flex-shrink: 0;
+  margin: 4px -20px -6px;
+}
+
+.mv-template-list__row-wrap .mv-template-list__row {
+  margin: 0;
+}
+
+/* The arrows' outer edges line up with the display above (the sheet's padding: 20px on
+   a phone, 32px from 768px), not the sheet's edges (product owner, 2026-12-08). */
+.mv-template-list__row-wrap .mv-create__row-prev {
+  left: 20px;
+}
+
+.mv-template-list__row-wrap .mv-create__row-next {
+  right: 20px;
+}
+
 @media (min-width: 768px) {
+  .mv-template-list__row-wrap .mv-create__row-prev {
+    left: 32px;
+  }
+
+  .mv-template-list__row-wrap .mv-create__row-next {
+    right: 32px;
+  }
+}
+
+@media (min-width: 768px) {
+  .mv-template-list__row-wrap {
+    margin-right: -32px;
+    margin-left: -32px;
+  }
+
   .mv-template-list__row {
     margin-right: -32px;
     margin-left: -32px;

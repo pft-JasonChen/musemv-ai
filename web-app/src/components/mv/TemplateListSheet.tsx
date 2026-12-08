@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MvSheet } from "./MvSheet";
 import { TemplateTile } from "./TemplateTile";
+import { RowArrows } from "./RowArrows";
 import { useEdgeFade } from "@/components/agent/useEdgeFade";
 import { useEdgeFadeY } from "@/components/agent/useEdgeFadeY";
 import { revealInRow } from "@/lib/revealInRow";
@@ -148,24 +149,30 @@ export function TemplateListSheet({
                 <img className="mv-template-list__stage-media" src={shown.cover} alt={shown.name} />
               )}
             </div>
-            <div ref={rowRef} className="mv-create__tpl-row mv-template-list__row edge-fade">
-              {TEMPLATES.map((t) => {
-                const on = pendingId === t.id;
-                return (
-                  <TemplateTile
-                    key={t.id}
-                    template={t}
-                    on={on}
-                    previewOnHover={false}
-                    motion={false}
-                    onClick={(e) => {
-                      revealInRow(e.currentTarget);
-                      setShownId(t.id);
-                      setPendingId(on ? null : t.id);
-                    }}
-                  />
-                );
-              })}
+            {/* Previous / Next on hover (product owner, 2026-12-08), as /mv/room's rows:
+                the wrapper carries the row's sideways bleed (so the faded ends stay at
+                the sheet's edges); the arrows line up with the display above. */}
+            <div className="mv-create__row-wrap mv-template-list__row-wrap">
+              <div ref={rowRef} className="mv-create__tpl-row mv-template-list__row edge-fade">
+                {TEMPLATES.map((t) => {
+                  const on = pendingId === t.id;
+                  return (
+                    <TemplateTile
+                      key={t.id}
+                      template={t}
+                      on={on}
+                      previewOnHover={false}
+                      motion={false}
+                      onClick={(e) => {
+                        revealInRow(e.currentTarget);
+                        setShownId(t.id);
+                        setPendingId(on ? null : t.id);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <RowArrows rowRef={rowRef} />
             </div>
           </>
         ) : (
