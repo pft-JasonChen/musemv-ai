@@ -4255,6 +4255,43 @@ test("video-agent-home: the Song tab — Song Style sheet, Idea → Enhance, Cre
   await expect(page).toHaveURL(/\/song\/creating/);
 });
 
+test("video-agent-home: Song Style needs GENRE and MOOD, and Custom's Create asks for it first", async ({
+  page,
+}) => {
+  // Product owner, 2026-12-08: ✓ stays disabled until both GENRE and MOOD are
+  // picked; Create in Custom with no style opens the sheet, and ✓ there carries
+  // on to create. ✕ closes it without creating.
+  await page.addInitScript(() => localStorage.setItem("muse_auth", "1"));
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await page.goto("/");
+  await page
+    .locator(".agent-composer__skills")
+    .getByRole("button", { name: "Song", exact: true })
+    .click();
+  const card = page.locator(".agent-composer__card");
+  await page.locator(".agent-song__input").fill("A song about the first snow");
+
+  const create = card.getByRole("button", { name: /^Create, \d+ credits$/ });
+  const sheet = page.getByRole("dialog", { name: "Song Style" });
+  await create.click();
+  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  const apply = sheet.getByRole("button", { name: "Apply" });
+  await expect(apply).toBeDisabled();
+  await sheet.getByRole("button", { name: "Jazz", exact: true }).click();
+  await expect(apply).toBeDisabled();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+
+  await create.click();
+  await sheet.getByRole("button", { name: "Jazz", exact: true }).click();
+  await sheet.getByRole("button", { name: "Calm", exact: true }).click();
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  await expect(page).toHaveURL(/\/song\/creating/);
+});
+
 test("video-agent-home: the AI Shorts tab — no Idea or Enhance, and the skill groups open UGC Talking Review", async ({
   page,
 }) => {

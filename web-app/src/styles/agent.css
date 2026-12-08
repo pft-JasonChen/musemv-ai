@@ -4090,6 +4090,14 @@
   cursor: pointer;
 }
 
+/* Disabled until GENRE and MOOD are both picked (product owner, 2026-12-08) —
+   the same Neutral/Dark/14 fill and Neutral/Dark/44 mark as the survey's Next. */
+.song-style__done:disabled {
+  background: var(--neutral-dark-14);
+  color: var(--neutral-dark-44);
+  cursor: default;
+}
+
 .song-style__done-icon {
   width: 18px;
   height: 18px;

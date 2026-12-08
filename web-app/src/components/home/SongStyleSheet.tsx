@@ -18,9 +18,10 @@ export interface SongStyle {
 /**
  * Song Style sheet (product owner, 2026-10-30) — opened from the Home Song
  * input's "Song Style" button. Close (✕) discards, confirm (✓) applies; the
- * picks are a draft until then. Same rules as `/song/create`'s STYLE block:
- * every field optional and single-select (tap the picked chip to clear it),
- * and VOCAL is not offered while Instrumental is on. Options come from the
+ * picks are a draft until then. Single-select chips (tap the picked chip to
+ * clear it); VOCAL is not offered while Instrumental is on. GENRE and MOOD are
+ * required: ✓ stays disabled until both are picked (product owner,
+ * 2026-12-08), and Create in Custom opens this sheet while they are missing. Options come from the
  * same `GENRES` / `MOODS` / `VOCALS` lists, so a pick made here is a value the
  * song contract already accepts.
  *
@@ -67,16 +68,29 @@ function SheetBody({
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState(value);
-  const groups: { key: "genre" | "mood" | "vocal"; label: string; optional?: boolean; options: string[] }[] = [
+  const complete = !!draft.genre && !!draft.mood;
+  const groups: {
+    key: "genre" | "mood" | "vocal";
+    label: string;
+    optional?: boolean;
+    options: string[];
+  }[] = [
     { key: "genre", label: "GENRE", options: GENRES },
     { key: "mood", label: "MOOD", options: MOODS },
-    ...(instrumental ? [] : [{ key: "vocal" as const, label: "VOCAL", optional: true, options: VOCALS }]),
+    ...(instrumental
+      ? []
+      : [{ key: "vocal" as const, label: "VOCAL", optional: true, options: VOCALS }]),
   ];
 
   return (
     <div className="agent-sheet">
       <div className="agent-sheet__backdrop" onClick={onClose} aria-hidden="true" />
-      <div className="agent-sheet__panel song-style" role="dialog" aria-modal="true" aria-label="Song Style">
+      <div
+        className="agent-sheet__panel song-style"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Song Style"
+      >
         <div className="agent-sheet__top">
           <button type="button" className="agent-sheet__close" onClick={onClose} aria-label="Close">
             <DpIcon name="ic_close" className="agent-sheet__close-icon" />
@@ -85,6 +99,7 @@ function SheetBody({
           <button
             type="button"
             className="song-style__done"
+            disabled={!complete}
             onClick={() => onApply(instrumental ? { ...draft, vocal: null } : draft)}
             aria-label="Apply"
           >
@@ -109,7 +124,10 @@ function SheetBody({
                       className={`chip${on ? " chip--selected" : ""}`}
                       aria-pressed={on}
                       onClick={() =>
-                        setDraft((d) => ({ ...d, [g.key]: on ? (g.key === "vocal" ? null : "") : o }))
+                        setDraft((d) => ({
+                          ...d,
+                          [g.key]: on ? (g.key === "vocal" ? null : "") : o,
+                        }))
                       }
                     >
                       {o}
