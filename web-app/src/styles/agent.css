@@ -3694,6 +3694,14 @@
   white-space: nowrap;
 }
 
+/* Phones: the placeholder at Body/S (12px), as Figma Agent Input
+   "Device=Mobile, Feature=AI Shorts, State=Docked" (2026-12-09). */
+@media (max-width: 767px) {
+  .shorts-dock__bar {
+    font-size: var(--font-body-s);
+  }
+}
+
 /* ── Mobile create sheet: the AI Shorts option (2026-10-30) ───────────────
    Its own badge gradient beside MV's (pink → purple → indigo) and Song's
    (orange → red → violet): cyan → blue → purple. The NEW pill reuses the
