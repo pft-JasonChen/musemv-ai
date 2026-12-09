@@ -3694,11 +3694,21 @@
   white-space: nowrap;
 }
 
-/* Phones: the placeholder at Body/S (12px), as Figma Agent Input
-   "Device=Mobile, Feature=AI Shorts, State=Docked" (2026-12-09). */
+/* Phones: the placeholder at Body/S (12px) on up to two lines, then an
+   ellipsis, as Figma Agent Input "Device=Mobile, Feature=AI Shorts,
+   State=Docked" (2026-12-09). */
 @media (max-width: 767px) {
   .shorts-dock__bar {
     font-size: var(--font-body-s);
+    line-height: normal;
+  }
+
+  .shorts-dock__text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
   }
 }
 
