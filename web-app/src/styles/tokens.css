@@ -499,3 +499,29 @@
      layered on top). General project-wide token, not limited to buttons. */
   --overlay-hover-dark: rgba(0, 0, 0, 0.2);
 }
+
+/* ── AI Shorts docked composer (2026-12-09) ─────────────────────────────
+   The bar that rises at the bottom of /shorts once the page composer has
+   scrolled away. Values from Figma Guideline_YCM › Agent Input
+   "Feature=AI Shorts, State=Docked" (Figma names in brackets). muse-ai-web
+   declares the same `--shorts-dock-*` names in src/styles/tokens.css and
+   documents their roles in design-system/MASTER.md › Docked composer, so
+   prototype and production read the bar from one list. The send pill is
+   the composer's own (`.agent-composer__create--icon`): 54×30, 48×24 on
+   phones, `--gradient-mv` [Color/Gradient/MV]. Placeholder type: Body/M
+   (14/20) one line; phones Body/S (12, line-height normal) up to two lines. */
+:root {
+  --shorts-dock-height: 52px;
+  --shorts-dock-max-width: 720px;
+  --shorts-dock-radius: var(--radius-3xl); /* [radius/3xl] 26px */
+  --shorts-dock-padding-start: 18px;
+  --shorts-dock-padding-end: 11px; /* centres the 30px send pill */
+  --shorts-dock-gap: 10px;
+  --shorts-dock-icon-size: 18px;
+  --shorts-dock-surface: var(--black-80); /* [Black 80%] */
+  --shorts-dock-blur: 20px;
+  --shorts-dock-border: var(--color-accent-purple); /* [color/accent/purple] */
+  --shorts-dock-glow: 0 10px 20px rgba(168, 84, 247, 0.35);
+  --shorts-dock-placeholder: var(--white-40); /* [white/40] */
+  --shorts-dock-icon: var(--white-80); /* [white/80] */
+}

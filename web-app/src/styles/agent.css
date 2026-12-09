@@ -3655,21 +3655,21 @@
 .shorts-dock__bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: min(720px, 100%);
-  height: 52px;
-  /* 11px right: centres the 30px send pill in the 52px bar (was 7 for a 38px
-     circle). */
-  padding: 0 11px 0 18px;
+  gap: var(--shorts-dock-gap);
+  width: min(var(--shorts-dock-max-width), 100%);
+  height: var(--shorts-dock-height);
+  padding: 0 var(--shorts-dock-padding-end) 0 var(--shorts-dock-padding-start);
   /* The composer card's stroke and glow (`.agent-composer__card`), so the
-     docked bar reads as the same input (product owner, 2026-10-30). */
-  border: 1px solid var(--color-accent-purple);
-  border-radius: 26px;
-  background: rgba(24, 24, 30, 0.8);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 10px 20px rgba(168, 84, 247, 0.35);
-  color: var(--neutral-dark-64);
+     docked bar reads as the same input (product owner, 2026-10-30). Every
+     value is a `--shorts-dock-*` token (tokens.css), from Figma Agent Input
+     "State=Docked" (2026-12-09). */
+  border: 1px solid var(--shorts-dock-border);
+  border-radius: var(--shorts-dock-radius);
+  background: var(--shorts-dock-surface);
+  -webkit-backdrop-filter: blur(var(--shorts-dock-blur));
+  backdrop-filter: blur(var(--shorts-dock-blur));
+  box-shadow: var(--shorts-dock-glow);
+  color: var(--shorts-dock-placeholder);
   font: inherit;
   font-size: var(--font-body-m);
   text-align: left;
@@ -3679,9 +3679,9 @@
 
 .shorts-dock__icon {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  background-color: currentColor;
+  width: var(--shorts-dock-icon-size);
+  height: var(--shorts-dock-icon-size);
+  background-color: var(--shorts-dock-icon);
   mask-size: contain;
   mask-repeat: no-repeat;
   mask-position: center;
