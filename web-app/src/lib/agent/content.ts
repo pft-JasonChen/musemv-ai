@@ -56,6 +56,62 @@ export const SHORTS_SKILL_GROUPS = [
 
 export type ShortsSkillGroupId = (typeof SHORTS_SKILL_GROUPS)[number]["id"];
 
+/**
+ * The composer skill each catalogue card belongs to (product owner,
+ * 2026-12-24): Home's Quick Start names its Marketing Shorts sub-tabs and its
+ * skill cards' subtitles by these, the composer's own skill names. Where Made
+ * with AI Shorts already gave a slug a skill (`COMMUNITY_SHORTS`), it is the
+ * same one here. PLACEHOLDER grouping by what each card shows, until the real
+ * catalogue tags its skills. Drama cards have no composer skill (it lists
+ * Dance, Sport and Action only), so they are left out and keep their category.
+ * `content.test.ts` checks every Marketer card has one.
+ */
+export const SKILL_OF: Partial<Record<string, ShortsSkillName>> = {
+  // Creator — Dance and Action rails.
+  ballet: "Dance Video",
+  "group-dance": "Dance Video",
+  breaking: "Dance Video",
+  pawbeats: "Dance Video",
+  "coastal-groove": "Dance Video",
+  "fantasy-anime": "Action Video",
+  "supernatural-action": "Action Video",
+  "mystery-thriller": "Action Video",
+  "battle-with-magic": "Action Video",
+  "fall-into-abyss": "Action Video",
+  // Marketing — someone talking to camera about it.
+  "ugc-hand-gesture": "UGC Talking Review",
+  "beauty-brian": "UGC Talking Review",
+  "beauty-natalie": "UGC Talking Review",
+  "electronics-steven": "UGC Talking Review",
+  "fashion-trevor": "UGC Talking Review",
+  "foodie-kevin": "UGC Talking Review",
+  "foodie-amy": "UGC Talking Review",
+  "foodie-kira": "UGC Talking Review",
+  // Someone using or wearing it.
+  "home-shopping-demo": "UGC Demo Video",
+  "skin-renewal-effect": "UGC Demo Video",
+  "fashion-erica": "UGC Demo Video",
+  "fashion-kian": "UGC Demo Video",
+  "fashion-ava": "UGC Demo Video",
+  "fashion-lara": "UGC Demo Video",
+  "themed-sale-unbox": "Unboxing Video",
+  // Brand film: mood and scene over the product itself.
+  "luxe-product-reveal": "Cinematic Brand Ad",
+  "commercial-display": "Cinematic Brand Ad",
+  "nature-bloom": "Cinematic Brand Ad",
+  "woodland-swing": "Cinematic Brand Ad",
+  // What it does.
+  "product-feature-demo": "Product Demo & Solution Ad",
+  "themed-sale-hightech": "Product Demo & Solution Ad",
+  // The product on show.
+  "product-detail-demo": "Product Showcase Ad",
+  "product-demo-jewelry": "Product Showcase Ad",
+  "close-up-demo": "Product Showcase Ad",
+  "product-demo-car": "Product Showcase Ad",
+  "product-demo-watch": "Product Showcase Ad",
+  "themed-sale-display": "Product Showcase Ad",
+};
+
 /** Dance Video's recipe (YCA mockup, product owner 2026-11-18): "Create a
  *  stunning cinematic dance video featuring all the people from + Character
  *  performing Dance Style." The styles its Dance Style chip offers.

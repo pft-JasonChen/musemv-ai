@@ -13,6 +13,8 @@ import { revealInRow } from "@/lib/revealInRow";
 import {
   HOT_SKILLS,
   NOT_IN_DEMO,
+  SHORTS_SKILL_GROUPS,
+  SKILL_OF,
   TEMPLATE_TABS,
   type AgentFlowId,
   type TemplateCard,
@@ -46,7 +48,7 @@ import { RailFrame } from "./ShortsTemplates";
  * Both kinds are drawn as the AI Shorts skill card (4:3, the shared `Card`,
  * `.shorts-card`) so the row has one shape; a small product icon on every card
  * says which product it belongs to, and the subtitle is the card's category
- * (a Music Video look, or an AI Shorts category). Song styles are NOT here
+ * (a Music Video look) or composer skill (AI Shorts). Song styles are NOT here
  * (product owner).
  *
  * A Music Video card opens the style preview (the parent shows it, and "Use
@@ -63,10 +65,25 @@ const PRODUCTS: { id: Product; label: string }[] = [
   { id: "creator", label: "Creator Shorts" },
   { id: "marketing", label: "Marketing Shorts" },
 ];
-/** AI Shorts' two groups and their categories, as `/shorts` lists them. */
-const GROUP_ROWS = {
-  creator: TEMPLATE_TABS.find((t) => t.id === "creator")!.rows,
-  marketing: TEMPLATE_TABS.find((t) => t.id === "marketer")!.rows,
+/** Each catalogue skill once, in `/shorts` order (a rail repeats its slugs
+ *  to fill itself). */
+const uniqueCards = (rows: { cards: TemplateCard[] }[]) => {
+  const seen = new Set<string>();
+  return rows.flatMap((r) => r.cards).filter((c) => !seen.has(c.slug) && seen.add(c.slug));
+};
+const CREATOR_ROWS = TEMPLATE_TABS.find((t) => t.id === "creator")!.rows;
+const MARKETER_CARDS = uniqueCards(TEMPLATE_TABS.find((t) => t.id === "marketer")!.rows);
+/** AI Shorts' two groups and their level-2 tabs. Creator keeps `/shorts`'
+ *  categories; Marketing's tabs are the composer's own Marketing Shorts skills
+ *  (product owner, 2026-12-24), each holding the cards `SKILL_OF` gives it. */
+const GROUP_ROWS: Record<"creator" | "marketing", { title: string; cards: TemplateCard[] }[]> = {
+  creator: CREATOR_ROWS,
+  marketing: SHORTS_SKILL_GROUPS.find((g) => g.id === "marketing")!
+    .skills.map((skill) => ({
+      title: skill,
+      cards: MARKETER_CARDS.filter((c) => SKILL_OF[c.slug] === skill),
+    }))
+    .filter((r) => r.cards.length > 0),
 };
 const isGroup = (p: Product): p is "creator" | "marketing" => p === "creator" || p === "marketing";
 /** Products with a level-2 row: the two Shorts groups and Music Video. */
@@ -81,11 +98,14 @@ const subTabs = (p: Product) => [
       : []),
 ];
 const ALL = "all";
-/** A skill's own category — what its card's subtitle says ("Drama", "Luxury
- *  Ads", …). `Hot` is a pick list, so it is skipped. */
+/** What a skill card's subtitle says: its composer skill ("Product Showcase
+ *  Ad", "Dance Video", …; product owner, 2026-12-24 — it was the `/shorts`
+ *  category), else — Drama, which the composer has no skill for — its
+ *  category. `Hot` is a pick list, so it is skipped. */
 const CATEGORY_OF = new Map(
   TEMPLATE_TABS.flatMap((t) => t.rows).flatMap((r) => r.cards.map((c) => [c.slug, r.title])),
 );
+const subtitleOf = (c: TemplateCard) => SKILL_OF[c.slug] ?? CATEGORY_OF.get(c.slug) ?? c.label;
 
 type Tile =
   | { kind: "mv"; key: string; tpl: TemplateOption }
@@ -146,13 +166,8 @@ export function ExploreRow({
           card: c,
         }));
       }
-      // The whole group: each skill once (a category's own rail repeats its
-      // slugs to fill itself).
-      const seen = new Set<string>();
-      return rows
-        .flatMap((r) => r.cards)
-        .filter((c) => !seen.has(c.slug) && seen.add(c.slug))
-        .map<Tile>((c) => ({ kind: "shorts", key: c.slug, card: c }));
+      // The whole group: each skill once.
+      return uniqueCards(rows).map<Tile>((c) => ({ kind: "shorts", key: c.slug, card: c }));
     }
     // Pairs only: the room has more templates than Hot has skills, and a
     // tail of Music Video cards would make Featured one product again.
@@ -253,7 +268,7 @@ export function ExploreRow({
             <ExploreTile
               key={t.key}
               title={t.card.label}
-              sub={CATEGORY_OF.get(t.card.slug) ?? t.card.label}
+              sub={subtitleOf(t.card)}
               product="shorts"
               poster={t.card.poster}
               video={t.card.video}
@@ -267,7 +282,7 @@ export function ExploreRow({
                   card: {
                     id: t.card.slug,
                     title: t.card.label,
-                    subtitle: CATEGORY_OF.get(t.card.slug) ?? t.card.label,
+                    subtitle: subtitleOf(t.card),
                     thumbnail: t.card.poster,
                     video: t.card.video,
                   },
