@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TEMPLATES } from "./mock";
+import { MV_TEMPLATE_CATEGORIES, TEMPLATES } from "./mock";
 import { DESCRIPTION_MAX } from "./types";
 
 const SECTIONS = [
@@ -33,5 +33,14 @@ describe("MV templates", () => {
 
   it("never repeats a prompt, so the applied template is unambiguous", () => {
     expect(new Set(TEMPLATES.map((t) => t.prompt)).size).toBe(TEMPLATES.length);
+  });
+
+  it("puts every template in one known category, and leaves no category empty", () => {
+    for (const t of TEMPLATES) expect(MV_TEMPLATE_CATEGORIES, t.name).toContain(t.category);
+    for (const c of MV_TEMPLATE_CATEGORIES)
+      expect(
+        TEMPLATES.some((t) => t.category === c),
+        c,
+      ).toBe(true);
   });
 });

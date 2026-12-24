@@ -309,7 +309,8 @@ export interface CommunityShort {
   creator: string;
   likes: number;
   badge: "NEW" | null;
-  /** The composer skill it was made with — the card's subtitle. */
+  /** The composer skill it was made with (the card's subtitle until
+   *  2026-12-24, when community cards switched to the creator). */
   type: ShortsSkillName;
   /** Its clip: `poster` / `video` (4:3). */
   skill: TemplateCard;

@@ -1036,7 +1036,7 @@ export function SongDetailView() {
                       <Card
                         type="Song"
                         title={song.title}
-                        subtitle="AI Song"
+                        username={song.creator}
                         badge={song.badge ?? undefined}
                         coverImage={song.cover}
                         isPlaying={song.id === activeId && playing}

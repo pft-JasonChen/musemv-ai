@@ -89,8 +89,20 @@
 }
 
 .edge-fade[data-fade="lr"] {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent
+  );
 }
 
 /* ── Home composer ─────────────────────────────────────────────────────── */
@@ -232,7 +244,12 @@
   .app-layout.app-layout--mobile-app .app-layout__background-scrim {
     display: block;
     background:
-      linear-gradient(to bottom, rgba(9, 9, 11, 0) 22vh, var(--color-bg-primary) 40vh, var(--color-bg-primary) 100%),
+      linear-gradient(
+        to bottom,
+        rgba(9, 9, 11, 0) 22vh,
+        var(--color-bg-primary) 40vh,
+        var(--color-bg-primary) 100%
+      ),
       rgba(0, 0, 0, 0.7);
   }
 
@@ -808,11 +825,8 @@
    finite rail now, so it fades like every other one (`.edge-fade[data-fade]`,
    set by `useEdgeFade`): only the end that has more cards, none at all when
    everything fits — which is what this switches DP's default off for. */
-.hero-banner-v3--compact .hero-banner-v3__track:not(
-    [data-fade="l"],
-    [data-fade="r"],
-    [data-fade="lr"]
-  ) {
+.hero-banner-v3--compact
+  .hero-banner-v3__track:not([data-fade="l"], [data-fade="r"], [data-fade="lr"]) {
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -1364,7 +1378,8 @@
    glyph with it in proportion (32 × 46/56 ≈ 26px). Each wrapper centres its
    button with translateY(-50%), so nothing else moves. Scoped to
    `.home-page`: `.top-picks` / `.new-mvs` are reused on other routes. */
-.home-page :is(.hero-banner-v3, .shorts-tpl, .new-mvs, .top-picks)
+.home-page
+  :is(.hero-banner-v3, .shorts-tpl, .new-mvs, .top-picks)
   :is(
     .hero-banner-v3__previous,
     .hero-banner-v3__next,
@@ -1380,7 +1395,8 @@
   height: 46px;
 }
 
-.home-page :is(.hero-banner-v3, .shorts-tpl, .new-mvs, .top-picks)
+.home-page
+  :is(.hero-banner-v3, .shorts-tpl, .new-mvs, .top-picks)
   :is(
     .hero-banner-v3__previous,
     .hero-banner-v3__next,
@@ -2021,11 +2037,17 @@
   max-height: 0 !important;
   margin-bottom: -20px;
   opacity: 0;
-  transition: opacity 0.3s ease, max-height 0.38s ease 0.22s, margin 0.38s ease 0.22s;
+  transition:
+    opacity 0.3s ease,
+    max-height 0.38s ease 0.22s,
+    margin 0.38s ease 0.22s;
 }
 
 .agent-msg--think.agent-msg--gone {
-  transition: opacity 0.16s ease, max-height 0.26s ease 0.06s, margin 0.26s ease 0.06s;
+  transition:
+    opacity 0.16s ease,
+    max-height 0.26s ease 0.06s,
+    margin 0.26s ease 0.06s;
 }
 
 .agent-msg--agent,
@@ -2125,7 +2147,9 @@
   line-height: 18px;
   vertical-align: baseline;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
 .agent-pick:hover {
@@ -2837,7 +2861,9 @@
   background: var(--neutral-dark-09);
   box-shadow: 0 -10px 15px rgba(0, 0, 0, 0.35);
   animation: agent-slide-up 280ms ease-out;
-  transition: transform 0.2s ease, opacity 0.14s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.14s ease;
 }
 
 .agent-survey--drag {
@@ -4957,4 +4983,32 @@ a.shorts-recent__item {
   right: 0;
   z-index: 10;
   background: var(--color-bg-primary);
+}
+
+/* Home's community rails (product owner, 2026-12-24): the card's byline is its
+   creator — avatar + username — where the subtitle was (`Card`, `username`
+   with community=false). On phones it takes the subtitle's own 9px type
+   (NewMVsSection.css / TopPicksSection.css, gated verbatim, hence here) and
+   the Explore grid's 12px avatar (MVDetailPage.css), so the cards keep their
+   height. */
+@media (max-width: 767px) {
+  .app-layout--mobile-app :is(.new-mvs, .top-picks) .card__byline .card__avatar {
+    width: 12px;
+    height: 12px;
+  }
+
+  .app-layout--mobile-app :is(.new-mvs, .top-picks) .card__byline .card__avatar-icon {
+    width: 6px;
+    height: 6px;
+  }
+
+  .app-layout--mobile-app :is(.new-mvs, .top-picks) .card__byline .card__username {
+    font-size: 9px;
+    line-height: 11px;
+    letter-spacing: -0.09px;
+  }
+
+  .app-layout--mobile-app .top-picks .card__byline .card__username {
+    color: var(--neutral-dark-74);
+  }
 }

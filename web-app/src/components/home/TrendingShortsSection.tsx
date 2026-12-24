@@ -15,7 +15,8 @@ import { localePath } from "@/lib/i18n/config";
 /**
  * Home's "Made with AI Shorts" rail (product owner, 2026-12-03): brand and
  * user AI Shorts mixed — so the title names the tool, not who made them —
- * above Trending Music Videos. Each card's subtitle is the skill that made it.
+ * above Trending Music Videos. Each card's byline is its creator — avatar and
+ * username (product owner, 2026-12-24; it was the skill).
  * See all → `/explore/shorts`, like the MV and Song rails. Dressed as
  * `NewMVsSection` — the same `.new-mvs` block, card and 46px hover arrows — so
  * the two rails read as one family. A card opens the Short's own page
@@ -49,7 +50,7 @@ export function TrendingShortsSection() {
                 <Card
                   type="Video"
                   title={s.title}
-                  subtitle={s.type}
+                  username={s.creator}
                   badge={s.badge ?? undefined}
                   coverImage={s.skill.poster}
                 />

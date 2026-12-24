@@ -105,7 +105,7 @@ export function NewMVsSection() {
                   type="Video"
                   ratio={mvCoverRatio(mv.id)}
                   title={mv.title}
-                  subtitle={mv.meta}
+                  username={mv.creator}
                   badge={mv.badge ?? undefined}
                   coverImage={mv.thumb}
                 />
