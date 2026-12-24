@@ -52,7 +52,9 @@ interface CardProps {
   title: string;
   /** Shown when community=false. */
   subtitle?: string;
-  /** Shown when community=true. */
+  /** Shown when community=true. With community=false it replaces `subtitle`
+   *  as a byline — avatar + username, no like count, not a link of its own —
+   *  for Home's community rails (product owner, 2026-12-24). */
   username?: string;
   likes?: number;
   /** Falls back to a placeholder icon when omitted — most users won't have uploaded one. */
@@ -192,6 +194,17 @@ export function Card({
               <DpIcon name="ic_favorite_off" className="card__likes-icon" />
               <span className="card__likes-count">{formatCount(likes ?? 0)}</span>
             </span>
+          </div>
+        ) : username ? (
+          <div className="card__user-row card__byline">
+            <span className="card__avatar">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="card__avatar-image" />
+              ) : (
+                <DpIcon name="ic_account" className="card__avatar-icon" />
+              )}
+            </span>
+            <span className="card__username">{username}</span>
           </div>
         ) : (
           <p className="card__subtitle">{subtitle}</p>

@@ -258,7 +258,7 @@ export function TopPicksSection({
                 <Card
                   type="Song"
                   title={song.title}
-                  subtitle="AI Song"
+                  username={song.creator}
                   badge={song.badge ?? undefined}
                   coverImage={song.cover}
                   isPlaying={previewId === song.id && playing}

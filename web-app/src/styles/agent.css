@@ -4842,3 +4842,31 @@ a.shorts-recent__item {
   z-index: 10;
   background: var(--color-bg-primary);
 }
+
+/* Home's community rails (product owner, 2026-12-24): the card's byline is its
+   creator — avatar + username — where the subtitle was (`Card`, `username`
+   with community=false). On phones it takes the subtitle's own 9px type
+   (NewMVsSection.css / TopPicksSection.css, gated verbatim, hence here) and
+   the Explore grid's 12px avatar (MVDetailPage.css), so the cards keep their
+   height. */
+@media (max-width: 767px) {
+  .app-layout--mobile-app :is(.new-mvs, .top-picks) .card__byline .card__avatar {
+    width: 12px;
+    height: 12px;
+  }
+
+  .app-layout--mobile-app :is(.new-mvs, .top-picks) .card__byline .card__avatar-icon {
+    width: 6px;
+    height: 6px;
+  }
+
+  .app-layout--mobile-app :is(.new-mvs, .top-picks) .card__byline .card__username {
+    font-size: 9px;
+    line-height: 11px;
+    letter-spacing: -0.09px;
+  }
+
+  .app-layout--mobile-app .top-picks .card__byline .card__username {
+    color: var(--neutral-dark-74);
+  }
+}

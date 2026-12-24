@@ -108,7 +108,7 @@ export function NewMVsSection() {
                   // YMW261111P0002 (product owner, via YMW261021P0001): Home MV
                   // cards show the creator, not "Popular | 2-3 min". The hero
                   // carousels switched on 2026-10-29; this rail was missed.
-                  subtitle={mv.creator}
+                  username={mv.creator}
                   badge={mv.badge ?? undefined}
                   coverImage={mv.thumb}
                 />
