@@ -7,6 +7,7 @@ import { TrendingShortsSection } from "./TrendingShortsSection";
 import { TopPicksSection } from "./TopPicksSection";
 import { NewSongsSection } from "./NewSongsSection";
 import { ChallengeBanner } from "./ChallengeBanner";
+import { ContinueRow } from "./ContinueRow";
 import { useMediaQuery, PHONE_QUERY } from "@/lib/ssr";
 
 /**
@@ -117,11 +118,13 @@ export function HomeView() {
           `HeroBannerSection` stay in the tree until the design is signed off,
           so reverting is a small change. */}
       <AgentComposer onModeChange={() => setTabSwitches((n) => n + 1)} />
-      {/* AI Music Video Challenge (ported from main, 2026-12-24): straight under
-          Recent, the composer's last row, at every width (product owner). The
-          728×90 desktop banner, or the compact card on phones — see
+      {/* AI Music Video Challenge (ported from main, 2026-12-24): between
+          Quick Start (the composer's last row) and Recent Creation, at every
+          width (product owner, 2026-12-29; it sat under Recent until then).
+          The 728×90 desktop banner, or the compact card on phones — see
           ChallengeBanner. */}
       <ChallengeBanner compact={isPhone} />
+      <ContinueRow />
       {/* Shelves: Made with AI Shorts (2026-12-03), MVs, then the two Songs
           shelves (Top Picks, New Songs).
           New Songs was dropped by the 2026-11-26 redesign and restored on

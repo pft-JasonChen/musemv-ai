@@ -14,8 +14,9 @@ import { RECENT_SHORTS, type AgentFlowId } from "@/lib/agent/content";
 import { localePath } from "@/lib/i18n/config";
 
 /**
- * "Recent" — the signed-in user's own recent work, across all three
- * products (home redesign, 2026-11-26). It is the one row on Home that is
+ * "Recent Creation" (product owner, 2026-12-29; "Recent" until then) — the
+ * signed-in user's own recent work, across all three products (home
+ * redesign, 2026-11-26). It is the one row on Home that is
  * about the person rather than the catalogue, which is most of what makes a
  * screen read as a home (ElevenLabs' "Recent projects", Fresha's "Recently
  * viewed", Figma's Recents).
@@ -125,8 +126,8 @@ export function ContinueRow() {
     );
 
   return (
-    <section className="shorts-recent home-recent" aria-label="Recent">
-      <SectionHeader title="Recent" seeAllHref="/history" />
+    <section className="shorts-recent home-recent" aria-label="Recent Creation">
+      <SectionHeader title="Recent Creation" seeAllHref="/history" />
       <div className="shorts-recent__list">
         {items.map((it) => {
           const body = (

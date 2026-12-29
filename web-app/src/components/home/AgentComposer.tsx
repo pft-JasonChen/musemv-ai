@@ -27,7 +27,6 @@ import { DanceRecipeEditor, RecipeEditor } from "./RecipeEditor";
 import { MvInput, type MvPick } from "./MvInput";
 import { SongInput } from "./SongInput";
 import { ExploreRow } from "./ExploreRow";
-import { ContinueRow } from "./ContinueRow";
 import { revealInRow } from "@/lib/revealInRow";
 import type { TemplateOption } from "@/lib/mv/mock";
 
@@ -695,11 +694,12 @@ export function AgentComposer({
         />
       </section>
       {/* Music Video styles and AI Shorts skills in one row, whichever tab is
-          open; Recent comes after it (product owner, 2026-11-26). */}
+          open. Recent Creation follows on Home, below the challenge banner
+          (HomeView; product owner, 2026-12-29 — it was this component's last
+          row until then). */}
       {!solo && (
         <ExploreRow onTemplate={openMvTemplate} onSkill={(flow) => go(`/agent?flow=${flow}`)} />
       )}
-      {!solo && <ContinueRow />}
     </>
   );
 }
