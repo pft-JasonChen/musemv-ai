@@ -9,13 +9,6 @@
   (Guideline_YCM 4854:71391), desktop the reference the product owner
   supplied; both get restyled when the final Figma lands. Behaviour and copy
   are fixed by the YCA handoff and are not the styling's to change.
-
-  ON MAIN (2026-12-04): the AI Shorts page, the `/agent` chat and the Shorts
-  player came over from `feature/video-agent-home`; Home's redesign did not.
-  So this copy leaves out the branch's rules that restyle the EXISTING Home
-  (the phone colourflow + header, `.home-page` section gaps and rail heights,
-  the 46px carousel arrows) and the Choose Song tab skin (an MV room change).
-  Bring them back with Home's redesign.
 */
 
 /* ── Guide hint (handoff §3.1) ─────────────────────────────────────────── */
@@ -96,8 +89,20 @@
 }
 
 .edge-fade[data-fade="lr"] {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent
+  );
 }
 
 /* ── Home composer ─────────────────────────────────────────────────────── */
@@ -220,6 +225,44 @@
   from {
     opacity: 0;
     transform: translateY(var(--tab-fade-distance));
+  }
+}
+
+/* ── Phone Home: the colourflow video and the header over it ───────────────
+   Figma 5582:199130 (product owner, 2026-10-30): Home plays the same looping
+   background on phones as on desktop, behind the header and the composer,
+   fading to the page colour about 40% down the screen. AppLayout.css hides
+   it below 768px and MobileHeader.css draws an opaque, blurred header (both
+   gated verbatim, hence here). Only Home renders the video
+   (`HomeBackground`), so these rules reach nowhere else. */
+@media (max-width: 767px) {
+  .app-layout.app-layout--mobile-app .app-layout__background {
+    display: block;
+    height: 40vh;
+  }
+
+  .app-layout.app-layout--mobile-app .app-layout__background-scrim {
+    display: block;
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(9, 9, 11, 0) 22vh,
+        var(--color-bg-primary) 40vh,
+        var(--color-bg-primary) 100%
+      ),
+      rgba(0, 0, 0, 0.7);
+  }
+
+  /* Header - Sticky: 8px top and bottom (44px tall), a 66% → clear fade and
+     no blur, so the video shows through it. */
+  .mobile-header {
+    padding: 8px 16px;
+  }
+
+  .app-layout__main:has(> .app-layout__background) .mobile-header {
+    background: linear-gradient(to bottom, rgba(9, 9, 11, 0.66), rgba(9, 9, 11, 0));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -570,6 +613,17 @@
     width: calc(100% + 32px);
   }
 
+  /* Phone Home's section rhythm (Figma 5582:199130): 16px from the chips to
+     the skills and from the skills to Trending MV, 12px below that — not
+     HomePage.css's 24px (gated verbatim, hence here). */
+  .home-page {
+    gap: 16px;
+  }
+
+  .home-page > .top-picks,
+  .home-page > .new-songs {
+    margin-top: -4px;
+  }
   /* 8px sides (was 10): the group pills — Music Video · Song · Creator
      Shorts · Marketing Shorts since 2026-12-03 — in one row that scrolls
      sideways when it runs out of room. */
@@ -771,11 +825,8 @@
    finite rail now, so it fades like every other one (`.edge-fade[data-fade]`,
    set by `useEdgeFade`): only the end that has more cards, none at all when
    everything fits — which is what this switches DP's default off for. */
-.hero-banner-v3--compact .hero-banner-v3__track:not(
-    [data-fade="l"],
-    [data-fade="r"],
-    [data-fade="lr"]
-  ) {
+.hero-banner-v3--compact
+  .hero-banner-v3__track:not([data-fade="l"], [data-fade="r"], [data-fade="lr"]) {
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -1235,7 +1286,11 @@
    owner, 2026-10-30) — between the phone's 12 and the desktop's 24. The
    DP sections' 24px is gated verbatim, hence here. */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .shorts-tpl {
+  .shorts-tpl,
+  .home-page > .agent-inspo,
+  .home-page > .new-mvs,
+  .home-page > .top-picks,
+  .home-page > .new-songs {
     gap: 16px;
   }
 }
@@ -1243,7 +1298,11 @@
 /* Desktop: 16px (product owner, 2026-11-26; was DP's 24px). Same list as the
    tablet rule above, so every Home section keeps one rhythm per breakpoint. */
 @media (min-width: 1024px) {
-  .shorts-tpl {
+  .shorts-tpl,
+  .home-page > .agent-inspo,
+  .home-page > .new-mvs,
+  .home-page > .top-picks,
+  .home-page > .new-songs {
     gap: 16px;
   }
 }
@@ -1269,7 +1328,10 @@
    blur — instead of Tabs.css's flat dark fill (product owner, 2026-10-29),
    with Tabs.css's own white-60 label (Figma 5559:195043, 2026-10-30).
    Scoped to this row; History's tabs keep the component default. */
-.shorts-tpl__cats .tabs__tab:not(.tabs__tab--active) {
+.shorts-tpl__cats .tabs__tab:not(.tabs__tab--active),
+/* Choose Song's My Songs / Sample Songs (product owner, 2026-12-03): the same
+   main-tab look; on the sheet's dark fill DP's flat fill could not be seen. */
+.mv-song-picker__tabs .tabs__tab:not(.tabs__tab--active) {
   background: var(--white-15);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -1307,6 +1369,48 @@
   opacity: 0;
   transition: opacity 0.2s ease;
   pointer-events: none;
+}
+
+/* Home's carousel arrows at 46px, not IconButton's 56px "large" (product
+   owner, 2026-10-29) — every row on the home page: the hero inspiration strip,
+   the AI Shorts skills, Trending MV and Top Picks Songs. Still the large ghost
+   (glass fill, hairline border, white glyph); only the box shrinks, and the
+   glyph with it in proportion (32 × 46/56 ≈ 26px). Each wrapper centres its
+   button with translateY(-50%), so nothing else moves. Scoped to
+   `.home-page`: `.top-picks` / `.new-mvs` are reused on other routes. */
+.home-page
+  :is(.hero-banner-v3, .shorts-tpl, .new-mvs, .top-picks)
+  :is(
+    .hero-banner-v3__previous,
+    .hero-banner-v3__next,
+    .shorts-tpl__previous,
+    .shorts-tpl__next,
+    .new-mvs__previous,
+    .new-mvs__next,
+    .top-picks__previous,
+    .top-picks__next
+  )
+  .icon-button--large {
+  width: 46px;
+  height: 46px;
+}
+
+.home-page
+  :is(.hero-banner-v3, .shorts-tpl, .new-mvs, .top-picks)
+  :is(
+    .hero-banner-v3__previous,
+    .hero-banner-v3__next,
+    .shorts-tpl__previous,
+    .shorts-tpl__next,
+    .new-mvs__previous,
+    .new-mvs__next,
+    .top-picks__previous,
+    .top-picks__next
+  )
+  .icon-button--large
+  .icon-button__icon {
+  width: 26px;
+  height: 26px;
 }
 
 .shorts-tpl__previous {
@@ -1933,11 +2037,17 @@
   max-height: 0 !important;
   margin-bottom: -20px;
   opacity: 0;
-  transition: opacity 0.3s ease, max-height 0.38s ease 0.22s, margin 0.38s ease 0.22s;
+  transition:
+    opacity 0.3s ease,
+    max-height 0.38s ease 0.22s,
+    margin 0.38s ease 0.22s;
 }
 
 .agent-msg--think.agent-msg--gone {
-  transition: opacity 0.16s ease, max-height 0.26s ease 0.06s, margin 0.26s ease 0.06s;
+  transition:
+    opacity 0.16s ease,
+    max-height 0.26s ease 0.06s,
+    margin 0.26s ease 0.06s;
 }
 
 .agent-msg--agent,
@@ -2037,7 +2147,9 @@
   line-height: 18px;
   vertical-align: baseline;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
 .agent-pick:hover {
@@ -2749,7 +2861,9 @@
   background: var(--neutral-dark-09);
   box-shadow: 0 -10px 15px rgba(0, 0, 0, 0.35);
   animation: agent-slide-up 280ms ease-out;
-  transition: transform 0.2s ease, opacity 0.14s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.14s ease;
 }
 
 .agent-survey--drag {
@@ -4087,6 +4201,14 @@
   cursor: pointer;
 }
 
+/* Disabled until GENRE and MOOD are both picked (product owner, 2026-12-08) —
+   the same Neutral/Dark/14 fill and Neutral/Dark/44 mark as the survey's Next. */
+.song-style__done:disabled {
+  background: var(--neutral-dark-14);
+  color: var(--neutral-dark-44);
+  cursor: default;
+}
+
 .song-style__done-icon {
   width: 18px;
   height: 18px;
@@ -4548,6 +4670,26 @@ a.shorts-recent__item {
     display: flex;
   }
 
+  /* One card height across the three product shelves (desktop). Each rail's own
+     width formula is DP's (gated verbatim), so the height is set by picking
+     the width that gives it: 4:3 for Shorts, 3:4 for Music Video, 1:1 for Song
+     covers. Tablet and phone keep their own sizing. */
+  .home-page {
+    --home-rail-h: 232px;
+  }
+
+  .home-page .shorts-card {
+    width: calc(var(--home-rail-h) * 4 / 3);
+    min-width: 0;
+  }
+
+  .home-page .new-mvs__row-wrapper {
+    --new-mvs-card-width: calc(var(--home-rail-h) * 3 / 4);
+  }
+
+  .home-page .top-picks__row-wrapper {
+    --top-picks-card-width: var(--home-rail-h);
+  }
 }
 
 /* Explore row (mixed Music Video styles + AI Shorts skills): its chips are the

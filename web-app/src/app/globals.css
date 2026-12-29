@@ -31,18 +31,19 @@
    is irrelevant (disjoint selectors: `.faq-*` vs the two lyric-line classes),
    unlike the four imports above `designer-overrides.css`. */
 @import "../styles/lyric-seek.css";
-/* The AI Shorts landing (`/shorts`), the `/agent` chat and the Shorts player.
-   Disjoint `.agent-*` / `.shorts-*` selectors, so its order against the files
-   above does not matter; see the file's header. */
+/* Fifth: the Video Shorts Agent (feature/video-agent-home) — Home's composer
+   and the `/agent` chat. Disjoint `.agent-*` / `.shorts-*` selectors, so its
+   order against the files above does not matter; see the file's header. */
 @import "../styles/agent.css";
-/* Fifth: the AI Music Video Challenge promo — Home's banner and the sidebar
-   entry. Disjoint `.challenge-*` / `.sidebar__challenge*` selectors (the
-   latter are new names, not overrides of Sidebar.css); see the file's header. */
+/* The AI Music Video Challenge promo (ported from main, 2026-12-24) — Home's
+   banner and the sidebar entry. Disjoint `.challenge-*` / `.sidebar__challenge*`
+   selectors (the latter are new names, not overrides of Sidebar.css), so its
+   order does not matter; see the file's header. */
 @import "../styles/challenge.css";
-/* Sixth: the holiday discount promotion (SAMPLE, `?demo=1` switch). Disjoint
+/* The holiday discount promotion (SAMPLE, `?demo=1` switch). Disjoint
    `.holiday-*` selectors; see the file's header. */
 @import "../styles/holiday-promo.css";
-/* Seventh: Change Cover on /mv/edit (ported from muse-ai-web PR #581). Its own
+/* Change Cover on /mv/edit (ported from muse-ai-web PR #581). Its own
    `.cover-*` / `.mv-edit__change-cover-*` selectors plus two `:has()` z-index
    lifts, so it must load after `designer-overrides.css`; see its header. */
 @import "../styles/change-cover.css";

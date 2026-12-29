@@ -101,6 +101,22 @@ export const SAMPLE_SONGS: Song[] = [
   },
 ];
 
+/**
+ * Each Sample Song's genre, for Choose Song's genre tabs (product owner,
+ * 2026-12-03). PLACEHOLDER picks from `GENRES`. Kept beside the songs rather
+ * than on them: `Song` is `SongSchema` (C2 contract surface), and a genre on it
+ * would be a wire change for a picker filter.
+ */
+export const SAMPLE_SONG_GENRE: Record<string, (typeof GENRES)[number]> = {
+  s1: "Hip-Hop",
+  s2: "Electronic",
+  s3: "Country",
+  s4: "Pop",
+  s5: "Electronic",
+  s6: "R&B",
+  s7: "Classical",
+};
+
 export const MY_SONGS: Song[] = [
   {
     id: "m1",
@@ -120,60 +136,547 @@ export const MY_SONGS: Song[] = [
   },
 ];
 
-export const SAMPLE_FACES: string[] = Array.from(
-  { length: 8 },
-  (_, i) => `/assets/images/character-photos/samples/Sample_P${i + 1}.jpg`,
-);
+/**
+ * `/mv/room`'s "Sample Characters" row: a face to drop into a character slot, with
+ * a name under it. The names are placeholders (the photos came without any) —
+ * rename freely. To add one, drop `Sample_P<n>.jpg` next to the others and append here.
+ */
+export const SAMPLE_CHARACTERS: { name: string; url: string }[] = [
+  "Emma",
+  "Liam",
+  "Zara",
+  "Noah",
+  "Yuki",
+  "Kenji",
+  "Marco",
+  "Sofia",
+].map((name, i) => ({
+  name,
+  url: `/assets/images/character-photos/samples/Sample_P${i + 1}.jpg`,
+}));
 
 export interface TemplateOption {
   id: string;
   name: string;
   cover: string;
-  prompt: string;
-  /** A preview clip, played by `TemplateTile` / `TemplateListSheet` when present. */
+  /** A short clip of the template; plays while its thumbnail is hovered. */
   video?: string;
+  prompt: string;
+  /** Its look, one of `MV_TEMPLATE_CATEGORIES` — Home's Quick Start sub-tabs. */
+  category: MvTemplateCategory;
 }
 
-export const TEMPLATES: TemplateOption[] = [
+/**
+ * Music Video template categories (product owner, 2026-12-24): Home's Quick
+ * Start splits the Music Video chip by these, as it splits the two AI Shorts
+ * chips by their skill categories. Grouped by each template's look (its
+ * prompt's Style section), in this order; every template has exactly one —
+ * `MV_CATEGORY_OF` below, checked by `templates.test.ts`.
+ */
+export const MV_TEMPLATE_CATEGORIES = [
+  "Concert",
+  "Cinematic",
+  "Urban & Neon",
+  "Retro",
+  "Dark & Fantasy",
+  "Art & Animation",
+] as const;
+export type MvTemplateCategory = (typeof MV_TEMPLATE_CATEGORIES)[number];
+
+/**
+ * A template's prompt is written in the same seven sections every time (product
+ * owner, 2026-11-27): Theme, Character Setting, Costume Design, Style, Scene and
+ * Background, Camera Shot, Ending. Each template supplies the creative parts; the
+ * face-identity rules and the base camera instruction are shared so they stay
+ * consistent. Every prompt must fit the description box (`DESCRIPTION_MAX`) —
+ * `templates.test.ts` holds that.
+ */
+const CHARACTER_CORE =
+  "Keep the figure moving gracefully to the melody and never stop. Strictly keep the input character's face ID, face shape, skin color and overall look in every scene; the character stays the same, realistic and recognizable. Smooth, young, flawless skin with natural foundation, no moles, no spots, no wrinkles. Small face, tall model, half body view, elegant presence.";
+
+interface PromptSpec {
+  /** Setting → Inciting Incident & Motive → Development & Climax → Resolution & Meaning. */
+  theme: string;
+  /** Added after the shared character rules (performance, or the art style the face is drawn in). */
+  character: string;
+  costume: string;
+  style: string;
+  scene: string;
+  /** Added after the shared "smooth and natural" camera instruction. */
+  camera: string;
+  /** The closing image; every ending is a zoom out. */
+  ending: string;
+}
+
+function buildPrompt(p: PromptSpec): string {
+  return [
+    `Theme:\n${p.theme}`,
+    `Character Setting:\n${CHARACTER_CORE} ${p.character}`,
+    `Costume Design:\n${p.costume}`,
+    `Style:\n${p.style}`,
+    `Scene and Background (no logo, no brand):\n${p.scene}`,
+    `Camera Shot: Ensure smooth and natural background camera movement. ${p.camera}`,
+    `Ending:\n${p.ending}`,
+  ].join("\n\n");
+}
+
+/**
+ * Sample reference images for `/mv/room`'s "Visual Style" row (product owner,
+ * 2026-11-30): `public/assets/images/visual-style/vs_<name>.jpg`, 4:3. The names are
+ * drafts — "Hologram Stage" labels the file that came as `vs_Rectangle.jpg`.
+ */
+export const VISUAL_STYLES: { name: string; url: string }[] = [
+  ["Arena Lights", "Arena Lights"],
+  ["Celestial Bloom", "Celestial Bloom"],
+  ["Concrete Pulse", "Concrete Pulse"],
+  ["Dust & Chrome", "Dust & Chrome"],
+  ["Gilded Baroque", "Gilded Baroque"],
+  ["Golden Hour Anthem", "Golden Hour Anthem"],
+  ["Monochrome Noir", "Monochrome Noir"],
+  ["Neon Mirage", "Neon Mirage"],
+  ["Hologram Stage", "Rectangle"],
+  ["Sakura Anime Dream", "Sakura Anime Dream"],
+  ["Super 8 Nostalgia", "Super 8 Nostalgia"],
+  ["Vaporwave Static", "Vaporwave Static"],
+].map(([name, file]) => ({
+  name,
+  url: encodeURI(`/assets/images/visual-style/vs_${file}.jpg`),
+}));
+
+/** The templates (product owner, 2026-11-30): each is a cover and a 10s clip in
+ *  `public/assets/videos/mv_template/<file>.jpg|.mp4`. The clip plays when the thumbnail
+ *  is hovered. `file` is the base name of the pair; `name` defaults to it. */
+const TEMPLATE_DIR = "/assets/videos/mv_template";
+
+interface TemplateDef {
+  file: string;
+  name?: string;
+  spec: PromptSpec;
+}
+
+const TEMPLATE_DEFS: TemplateDef[] = [
   {
-    id: "t1",
-    name: "Neon City",
-    cover: "/assets/videos/sample-mvs/mv_03_neon_city.jpg",
-    prompt:
-      "A glamorous night drive through a neon-lit city, reflections shimmering on wet streets.",
+    file: "Caught in the Blue",
+    spec: {
+      theme:
+        "A carefree summer day by the sea. Setting: a sunlit beach with rolling turquoise waves. Inciting Incident & Motive: the character arrives smiling, wanting to leave every worry behind. Development & Climax: she dances along the waterline as the chorus lifts and the waves crash with the beat. Resolution & Meaning: with arms open to the horizon, she lets the day wash over her, free and happy.",
+      character: "Radiant, joyful expression with light, dancing movement.",
+      costume:
+        "A blue-and-white floral sundress with tie straps, small gold hoop earrings, loose wavy hair and natural rosy makeup.",
+      style:
+        "Bright summer cinematography: crisp blue skies and turquoise water, golden sunlight, soft sea haze, natural skin tones, a fresh and breezy mood.",
+      scene:
+        "A wide sandy beach, foamy waves rolling in, glittering sunlight on the water, a clear horizon and footprints in wet sand.",
+      camera: "Gentle tracking along the shoreline and soft push-ins on the face.",
+      ending: "Sun glitter fills the frame. Ending is zoom out over the open sea.",
+    },
   },
   {
-    id: "t2",
-    name: "Cinematic Dark",
-    cover: "/assets/videos/sample-mvs/mv_01_cinematic_dark.jpg",
-    prompt:
-      "Moody cinematic close-ups under dramatic low-key lighting, deep shadows and rim light.",
+    file: "Cheer for you",
+    name: "Cheer for You",
+    spec: {
+      theme:
+        "A dazzling pop concert built around one song of encouragement. Setting: a grand arena stage ringed with giant crystals and a glowing screen. Inciting Incident & Motive: the character steps into the spotlight to sing for fans who have waited all night. Development & Climax: lasers, haze and crystal light bloom as the chorus lands and the crowd cheers along. Resolution & Meaning: he ends with a smile, promising the audience he will always cheer for them.",
+      character: "Charismatic idol performance with sharp, confident choreography.",
+      costume:
+        "A silver sequined sheer top, bright white tailored trousers, white sneakers, a clean styled hairstyle and a small wireless headset.",
+      style:
+        "Polished K-pop concert cinematography: cool blue and violet lighting, sparkling crystals, volumetric beams, crisp stage reflections and a glamorous, high-energy mood.",
+      scene:
+        "A huge stage with a mirror-bright floor, tall quartz-like crystal formations, a giant LED screen showing glacier peaks, truss lights and rolling stage fog.",
+      camera: "Wide crane reveals of the stage with quick push-ins to close-ups.",
+      ending: "Confetti and light beams sweep the arena. Ending is zoom out to the whole stage.",
+    },
   },
   {
-    id: "t3",
-    name: "Late Night Stage",
-    cover: "/assets/videos/sample-mvs/mv_02_late_night_stage.jpg",
-    prompt: "A spotlit performance on a smoky late-night stage, intimate and emotional.",
+    file: "Crisp and Gold",
+    spec: {
+      theme:
+        "A bold pop-art adventure across a golden alien landscape. Setting: a surreal desert of sculpted honey-gold dunes and crystal outcrops under a huge sun. Inciting Incident & Motive: the character sets out on foot, curious about what lies past the curved cliffs. Development & Climax: she strides through shifting rock arches as the beat builds and the sky glows brighter. Resolution & Meaning: at the ridge she stops, confident that she has found a world of her own.",
+      character: "Confident, striding movement with a determined, cool attitude.",
+      costume:
+        "A golden bomber jacket with dark trim over a black top, orange cargo pants with utility straps, chunky yellow-and-grey sneakers, a layered chain necklace and long flowing blonde hair.",
+      style:
+        "Graphic comic-book illustration: bold black ink outlines, halftone dots, a saturated orange, mustard and gold palette, flat shading with dramatic shadows, a stylized pop-art mood.",
+      scene:
+        "Giant porous gold rock arches, crystal clusters, distant spires, a large pale sun and billowing clouds over a cracked white desert floor.",
+      camera: "Smooth side-tracking shots with graphic, poster-like framing.",
+      ending:
+        "The sun blazes behind the character's silhouette. Ending is zoom out over the golden landscape.",
+    },
   },
   {
-    id: "t4",
-    name: "Anime Style",
-    cover: "/assets/videos/sample-mvs/mv_05_anime_style.jpg",
-    prompt: "Stylized anime visuals with vibrant colors and expressive motion.",
+    file: "Dressing For You",
+    spec: {
+      theme:
+        "A glamorous fashion fantasy in a pink walk-in wardrobe. Setting: a luxurious dressing room with floor-to-ceiling windows over a city skyline. Inciting Incident & Motive: the character chooses an outfit, wanting to look perfect for someone special. Development & Climax: racks of sequined gowns shimmer as she tries looks to the beat, twirling in front of the windows. Resolution & Meaning: she settles on her favorite dress and walks out radiant.",
+      character: "Playful, glamorous and flirty, with graceful, posed movement.",
+      costume:
+        "A fitted rose-pink sequined long-sleeve dress, layered pearl and gold necklaces, long wavy blonde hair with pink highlights, glossy pink makeup.",
+      style:
+        "Luxury fashion-film look: a soft pink and champagne palette, glittering highlights, bright airy window light, glossy surfaces and a dreamy, feminine mood.",
+      scene:
+        "A huge pink dressing room with racks of sparkling gowns, a crystal chandelier, tall sheer curtains, gold hanging rails and a bright city skyline outside.",
+      camera: "Smooth glides along the clothing racks and elegant orbits around the character.",
+      ending: "Sequins sparkle in the window light. Ending is zoom out across the whole wardrobe.",
+    },
   },
   {
-    id: "t5",
-    name: "Nature Earth",
-    cover: "/assets/videos/sample-mvs/mv_07_nature_earth.jpg",
-    prompt: "Sweeping natural landscapes at golden hour, organic and serene.",
+    file: "Echoes in Glass",
+    spec: {
+      theme:
+        "An intimate confession in a cold, modern space. Setting: a bare concrete room lit by a single vertical blue light. Inciting Incident & Motive: the character looks straight into the camera, ready to say what she has held back. Development & Climax: the song rises as reflections and light shift across her face, her expression moving from doubt to resolve. Resolution & Meaning: she finishes in calm silence, finally at peace with what she said.",
+      character: "Direct, emotional close-up performance with subtle expression changes.",
+      costume:
+        "A black fine-knit turtleneck, small silver hoop earrings and loose, natural blonde waves.",
+      style:
+        "Minimal cinematic realism: cool blue and grey tones, soft diffused window light, a thin neon accent, shallow depth of field, intimate and introspective.",
+      scene:
+        "A sparse concrete interior with clean angles, a tall blue light strip, a doorway in soft shadow and glass surfaces catching faint reflections.",
+      camera: "Slow push-in on the face with gentle focus shifts.",
+      ending:
+        "The blue light fades to soft grey. Ending is zoom out from her face into the empty room.",
+    },
   },
   {
-    id: "t6",
-    name: "Urban Performer",
-    cover: "/assets/videos/sample-mvs/mv_09_urban_performer.jpg",
-    prompt: "Raw urban rooftop performance, city skyline behind, energetic handheld camera.",
+    file: "Echoes in the Crypt",
+    spec: {
+      theme:
+        "A gothic tragedy whispered in an abandoned cathedral. Setting: a candlelit crypt of stone arches, with shafts of pale light and scattered rose petals. Inciting Incident & Motive: the character returns to the statue of someone he lost, carrying roses. Development & Climax: as the music swells, light cracks through the windows and the stone figure seems to listen. Resolution & Meaning: he lays down the roses and walks into the light, mourning turned to acceptance.",
+      character: "Brooding, tragic expression with slow, deliberate movement.",
+      costume:
+        "A black embroidered velvet coat with silver filigree, a white lace collar, tousled dark hair and a bouquet of deep-red roses.",
+      style:
+        "Dark gothic cinematography: deep shadows, cold blue-grey haze, warm candle highlights, volumetric light beams, rich textures and a solemn, romantic mood.",
+      scene:
+        "A vaulted stone cathedral, a cracked marble angel statue, wet flagstones strewn with red petals, tall stained-glass windows and clusters of candles.",
+      camera: "Slow dolly moves between the character and the statue with drifting light.",
+      ending:
+        "A last beam of light touches the statue. Ending is zoom out through the cathedral nave.",
+    },
+  },
+  {
+    file: "Floral Dining Car",
+    spec: {
+      theme:
+        "A romantic journey on a vintage luxury train. Setting: polished wooden carriages at golden hour with fields passing outside. Inciting Incident & Motive: the character walks through the train, searching for the companion she has been writing to. Development & Climax: sunlight pours through the windows as she passes carriage after carriage and the melody opens up. Resolution & Meaning: she reaches the dining car and smiles, certain the journey was worth it.",
+      character: "Graceful, poised walking with a warm, quietly confident expression.",
+      costume:
+        "A cream satin shirt-dress with balloon sleeves and a tied sash, a delicate gold pendant necklace and soft, loose blonde waves.",
+      style:
+        "Warm vintage-film cinematography: honeyed golden-hour light, rich mahogany tones, soft glow, gentle film grain and a romantic, nostalgic mood.",
+      scene:
+        "A wood-paneled train corridor with brass handles, large windows over sunlit fields, a dining car with floral tablecloths and small table lamps.",
+      camera: "Smooth backward tracking in front of the character along the corridor.",
+      ending: "Golden light fills the carriage. Ending is zoom out down the long corridor.",
+    },
+  },
+  {
+    file: "Golden Terrace",
+    spec: {
+      theme:
+        "A heartfelt open-air performance at sunset. Setting: a stone terrace with a balustrade, framed by tall trees and low golden light. Inciting Incident & Motive: the character steps to a lone microphone to sing a song she has never shared. Development & Climax: sunlight streams through the leaves in rainbow flares as her voice grows stronger. Resolution & Meaning: she closes her eyes on the last note, feeling truly heard.",
+      character: "Emotional live singing, eyes often closed, hands holding the microphone.",
+      costume:
+        "A white off-the-shoulder chiffon mini dress with sheer sleeves, small gold earrings and long straight dark hair.",
+      style:
+        "Warm golden-hour concert-in-nature look: backlit haze, soft lens flares, glowing leaves, gentle contrast and an intimate, hopeful mood.",
+      scene:
+        "A sunlit stone terrace with a carved balustrade, a microphone stand, tall green trees, dappled shadows and rays of light across the paving.",
+      camera: "Slow push-ins and gentle circular moves around the singer.",
+      ending: "Light rays shimmer across the terrace. Ending is zoom out over the garden.",
+    },
+  },
+  {
+    file: "J-Pop Idol",
+    spec: {
+      theme:
+        "A sparkling J-pop idol debut on a pastel stage. Setting: a dreamy holographic stage with rainbow light panels and floating crystals. Inciting Incident & Motive: the character steps forward for her first song, nervous and bright-eyed. Development & Climax: rainbow lights sweep the stage as she dances and the chorus pops. Resolution & Meaning: she waves to the crowd with a big smile, a star in the making.",
+      character: "Cute, polished idol expression with light, synchronized choreography.",
+      costume:
+        "A silver holographic one-shoulder outfit studded with rhinestones, a crystal choker and a short pastel rainbow-dyed bob with bangs.",
+      style:
+        "Kawaii pop-idol aesthetic: pastel lavender, pink and mint, holographic rainbow glints, soft glow, sparkles, crisp bright lighting and a dreamy, cheerful mood.",
+      scene:
+        "A round pastel stage with rainbow prism panels, floating crystals, tall light towers, soft fog and sparkling confetti.",
+      camera: "Bouncy, smooth push-ins and sweeping arcs around the stage.",
+      ending: "Rainbow light bursts across the stage. Ending is zoom out to the full pastel set.",
+    },
+  },
+  {
+    file: "Midnight Static",
+    spec: {
+      theme:
+        "A lonely night walk through a rain-soaked old city. Setting: narrow cobblestone alleys lit by sparse street lamps. Inciting Incident & Motive: the character leaves a place she can no longer stay in, a radio hiss still in her head. Development & Climax: she moves through reflections and shadows as the music builds and the static fades into melody. Resolution & Meaning: she steps into the light of the last lamp, ready to begin again.",
+      character: "Quiet, determined walking with a distant, thoughtful gaze.",
+      costume:
+        "A belted trench coat over a plain dark top, a thin silver chain necklace, small earrings and loose, tousled wavy hair.",
+      style:
+        "Black-and-white film noir: high-contrast monochrome, deep shadows, glowing lamp halos, wet reflections, fine film grain and a melancholic, cinematic mood.",
+      scene:
+        "A narrow stone alley with old brick walls, iron wall lamps, glistening wet cobblestones, a distant street and drifting mist.",
+      camera: "Slow backward tracking close to her face, with soft focus on the lamps.",
+      ending: "The lamplight glows through the rain. Ending is zoom out down the empty alley.",
+    },
+  },
+  {
+    file: "Neon Night",
+    spec: {
+      theme:
+        "A street-culture anthem under neon lights. Setting: a graffiti-covered alley glowing pink, green and blue after dark. Inciting Incident & Motive: the character walks in to claim the alley as his stage, a crew lurking in the shadows. Development & Climax: neon murals pulse with the beat as he raps and moves, the hooded figures swaying behind him. Resolution & Meaning: he finishes the verse with a nod, the whole alley his.",
+      character: "Bold, intense street swagger with sharp, rhythmic movement.",
+      costume:
+        "A glossy lime-green track jacket with black piping, a thick silver chain necklace, a small stud earring and short twisted hair.",
+      style:
+        "Neon street cinematography: vivid magenta, cyan and acid-green lights, glossy reflections, shallow depth of field, grainy night texture and an edgy, energetic mood.",
+      scene:
+        "A narrow back alley covered in colorful graffiti murals, neon tube signs, hooded silhouettes, wet pavement and glowing windows.",
+      camera: "Close, low-angle tracking shots and quick but smooth push-ins.",
+      ending: "The neon murals flash to the beat. Ending is zoom out down the alley.",
+    },
+  },
+  {
+    file: "No Air",
+    spec: {
+      theme:
+        "A haunting dream of a flooded mansion. Setting: a drowned corridor of peeling blue walls and old wooden doors, a chandelier floating overhead. Inciting Incident & Motive: the character walks in holding a single flame she must keep alive. Development & Climax: water rises and fabric drifts around her as the music swells, door after door opening on darkness. Resolution & Meaning: the flame holds, and she breathes out, no longer afraid.",
+      character: "Haunted, breathless expression with slow, floating movement.",
+      costume:
+        "A deep navy sweetheart-neckline gown with layers of drifting tulle, a delicate pendant necklace and long blonde hair floating around her.",
+      style:
+        "Dark fantasy cinematography: deep teal and midnight blue, a warm flame highlight, underwater haze, floating particles, moody low-key lighting and a dreamlike atmosphere.",
+      scene:
+        "A flooded Victorian hallway with peeling wallpaper, tall wooden doors, a chandelier with candles above, a shimmering water surface and glowing dust.",
+      camera: "Slow floating moves that drift like underwater.",
+      ending: "The flame glows in the dark water. Ending is zoom out down the corridor.",
+    },
+  },
+  {
+    file: "One Light One Voice",
+    spec: {
+      theme:
+        "A solo acoustic song to a sea of lights. Setting: a dark concert hall filled with thousands of glowing phone lights. Inciting Incident & Motive: the character sits alone with her guitar, ready to sing a song for everyone listening. Development & Climax: the first verse is a whisper, then the lights sway as the crowd joins in the chorus. Resolution & Meaning: with one light and one voice, she brings the hall together.",
+      character: "Heartfelt, raw singing while playing the guitar, eyes often closed.",
+      costume:
+        "A black fine-knit turtleneck, a thin gold choker necklace, small hoop earrings, long loose blonde waves and a steel-string acoustic guitar.",
+      style:
+        "Warm intimate concert cinematography: golden spotlight, thousands of soft bokeh lights, deep blacks, gentle haze and an emotional, heartfelt mood.",
+      scene:
+        "A dark arena with a single spotlight, a wooden stool, an acoustic guitar and a crowd glowing with small lights.",
+      camera:
+        "Slow push-ins from the stage to a close-up, with soft rack focus on the crowd lights.",
+      ending: "The crowd's lights sway together. Ending is zoom out over the glowing hall.",
+    },
+  },
+  {
+    file: "Painted Serenity",
+    spec: {
+      theme:
+        "A gentle harvest day painted in warm light. Setting: a sunlit apple orchard in early autumn. Inciting Incident & Motive: a young woman helps an old farmer gather the last apples of the season. Development & Climax: they trade stories under the branches as the melody flows and golden light deepens. Resolution & Meaning: she lifts a perfect apple and smiles, grateful for the quiet, simple moment.",
+      character: "Warm, gentle and content, with unhurried, natural movement.",
+      costume:
+        "A cream peasant blouse with a rust-and-sage skirt, a hand-knitted mustard shawl and long flowing blonde hair; the old farmer wears a green vest, a rolled-sleeve shirt and suspenders.",
+      style:
+        "Classical oil-painting look: soft brushstrokes, a warm autumn palette of reds, golds and greens, glowing sunlight, painterly texture and a peaceful, nostalgic mood.",
+      scene:
+        "An orchard of heavy red apple trees, a wooden ladder, a woven basket of apples, a grassy path and warm light through the leaves.",
+      camera: "Slow, gentle pans between the two figures with soft drifts.",
+      ending: "Golden light fills the orchard. Ending is zoom out across the trees.",
+    },
+  },
+  {
+    file: "Past to Present",
+    spec: {
+      theme:
+        "A young artist's story from bedroom to stage. Setting: a small bedroom walled in graffiti, captured through a fisheye lens. Inciting Incident & Motive: the character starts recording a song in his room, dreaming of something bigger. Development & Climax: the room fills with energy as he raps toward the lens, the walls seeming to move with the beat. Resolution & Meaning: he grins at the camera, sure that where he started is where it all begins.",
+      character:
+        "Energetic, charismatic rapper performing straight to camera with big expressions.",
+      costume:
+        "A plain white oversized tee, a gold chain with a green gemstone pendant, short curly hair and casual hand gestures.",
+      style:
+        "Raw social-video aesthetic: fisheye wide lens, warm indoor lamp light, saturated graffiti colors, slight handheld energy, authentic and playful.",
+      scene:
+        "A small bedroom with a made bed, a desk with a monitor and lamp, white walls covered in bold graffiti lettering and a wooden door.",
+      camera: "Close fisheye framing with smooth, slightly bouncy moves toward the lens.",
+      ending:
+        "He leans into the lens with a grin. Ending is zoom out to show the whole graffiti room.",
+    },
+  },
+  {
+    file: "Pink Shine",
+    spec: {
+      theme:
+        "A futuristic party inside a giant boombox. Setting: a neon-lit stage of glowing grid floors and chrome speakers above a purple city skyline. Inciting Incident & Motive: the character strides out to turn the volume all the way up. Development & Climax: the speakers pulse pink as she dances and the grid lights race with the beat. Resolution & Meaning: she poses at the center, queen of the retro-future dance floor.",
+      character: "Bubbly, confident dancing with playful attitude.",
+      costume:
+        "A holographic lilac cropped jacket with a heart patch, matching metallic cargo trousers, a white crop top, layered silver necklaces and blonde twin braids.",
+      style:
+        "Retro-futuristic synthwave look: glossy chrome, pastel lilac and hot pink, cyan neon grid lines, bright glow, reflective floors and a playful, glossy mood.",
+      scene:
+        "A circular stage inside a huge chrome boombox with pink-lit speaker cones, a glowing neon grid floor and a skyline of towers at dusk.",
+      camera: "Rhythmic push-ins and sweeping arcs that follow the beat.",
+      ending: "The speakers flash pink in time. Ending is zoom out through the boombox arch.",
+    },
+  },
+  {
+    file: "Reach for the Stars",
+    spec: {
+      theme:
+        "A dreamer's night in the city. Setting: a rain-slicked brick alley under glowing street lamps. Inciting Incident & Motive: the character leaves a late shift, determined to chase something bigger. Development & Climax: lights flicker on one by one as the song builds, and he walks taller with every step. Resolution & Meaning: at the alley's end he looks up past the skyline, ready to reach for the stars.",
+      character: "Determined, quietly confident gaze with steady, rising energy.",
+      costume:
+        "A retro blue windbreaker with orange geometric panels, a dark grey tee, layered silver chains with a round pendant and short curly blonde hair.",
+      style:
+        "Moody urban night cinematography: deep blue shadows, warm sodium lamp glow, wet reflections, shallow depth of field and a hopeful, cinematic mood.",
+      scene:
+        "A narrow brick alley with fire escapes, graffiti on the walls, dumpsters, puddles reflecting amber lamps and tall lit towers in the distance.",
+      camera: "Slow backward tracking in front of the character and a gentle tilt up at the end.",
+      ending: "The city lights glow above. Ending is zoom out down the alley.",
+    },
+  },
+  {
+    file: "Retro Heartbeat",
+    spec: {
+      theme:
+        "A cute pixel-art romance inside a retro computer lab. Setting: a pastel lab of glowing heart-screen monitors and checkered pixel floors. Inciting Incident & Motive: the character logs on and finds a message from someone special. Development & Climax: hearts pop up on every screen as she dances and the beat quickens. Resolution & Meaning: the screens form one big heart, and she smiles, her feelings finally sent.",
+      character:
+        "Rendered as a cheerful anime character with bouncy dance moves, while keeping the face ID recognizable.",
+      costume:
+        "A sailor-style school uniform with a red ribbon, a pink cardigan, a navy pleated skirt, white socks, brown loafers and long blonde hair.",
+      style:
+        "Retro anime and pixel-art aesthetic: a pastel pink and blue palette, 8-bit hearts, bright flat lighting, glossy reflections and a sweet, playful mood.",
+      scene:
+        "A long computer lab with rows of monitors showing pixel hearts, pink chairs, a giant pixel heart on the wall and a floor of pastel pixel tiles.",
+      camera: "Smooth symmetrical push-ins down the aisle between the desks.",
+      ending: "Pixel hearts burst on every screen. Ending is zoom out to show the whole lab.",
+    },
+  },
+  {
+    file: "Shanghai Velvet",
+    spec: {
+      theme:
+        "A nostalgic 1930s-40s Shanghai romance unfolds like a vintage film reel. Setting: a rain-slicked old city at dusk beside glowing theater marquees. Inciting Incident & Motive: a woman in an ornate qipao waits by a lace-curtained window with a cigarette holder, as someone arrives with a leather suitcase. Development & Climax: their paths cross beneath a grand cinema marquee, fur stoles swaying as they pass a red telephone booth. Resolution & Meaning: the couple reunites in a jewel-toned parlor lit by candlelight, resolving into quiet elegance and unspoken devotion.",
+      character: "Elegant, composed and nostalgic, moving with slow, graceful poise.",
+      costume:
+        "Fitted qipao/cheongsam dresses in silk brocade with floral or star patterns, mandarin collars, frog-button closures, paired with fur stoles or feathered wraps. Vintage tailored double-breasted suits with checked wool, patterned neckties for menswear looks. Accessories include pearl necklaces, jade bangles, gemstone rings, and finger-wave hairstyles with ornate hairpins.",
+      style:
+        "Cinematic vintage film photography evoking 1930s-1940s Shanghai glamour and film-noir romance. Warm amber and jewel-toned color grading, moody low-key lighting with dramatic shadows, soft film grain, nostalgic yet luxurious atmosphere.",
+      scene:
+        "Weathered wooden doorways, glowing vintage theater marquees, antique parlors with beaded curtains, candelabras and leather armchairs, lace-curtained windows, cobblestone streets lit by lamp posts, and a red phone booth on a quiet old-town corner.",
+      camera: "Slow, elegant dolly moves with soft focus on the lamplight.",
+      ending: "Candlelight glows over the quiet parlor. Ending is zoom out.",
+    },
+  },
+  {
+    file: "Silken Vows",
+    spec: {
+      theme:
+        "A solemn gothic wedding song sung by candlelight. Setting: a vaulted hall of candles and velvet drapes, guests seated in the dim aisles. Inciting Incident & Motive: the character steps up to sing the vows she wrote herself. Development & Climax: candle flames rise as her voice fills the hall and the guests lean in. Resolution & Meaning: hand over her heart, she finishes with a radiant smile, her promise sealed in song.",
+      character: "Heartfelt, uplifting singing with a hand over her heart and a radiant smile.",
+      costume:
+        "A black velvet high-neck gown with a lace collar and lace cuffs, puffed shoulders, a braided updo with loose strands and a subtle dark lip.",
+      style:
+        "Gothic romance cinematography: deep black and burgundy, warm candle bokeh, soft haze, rich velvet texture and a solemn yet hopeful mood.",
+      scene:
+        "A cathedral-like hall with tall arches, hanging chandeliers, rows of candles, dark red velvet curtains and seated guests in formal black.",
+      camera: "Slow dolly-in down the aisle with gentle focus shifts to candle glow.",
+      ending: "The candles glow warm. Ending is zoom out down the long aisle.",
+    },
+  },
+  {
+    file: "Sweet Halloween",
+    spec: {
+      theme:
+        "A cozy felt-and-yarn Halloween village. Setting: a pastel handmade town of woolly lavender houses, glowing jack-o'-lanterns and hanging ghosts. Inciting Incident & Motive: the character in a little witch hat wanders in on Halloween night, delighted by everything. Development & Climax: pumpkins flicker on one by one and tiny bats flutter as the music skips along. Resolution & Meaning: she reaches the giant pumpkin in the square and twirls, the whole village alive for her.",
+      character: "Playful, wide-eyed wonder with light, twirling movement.",
+      costume:
+        "A lavender off-the-shoulder tulle dress with a corset-style back and a bow, a small purple witch hat, flowing blonde hair and tiny star hair clips.",
+      style:
+        "Handmade felt and knitted-wool stop-motion look: pastel lavender, cream and orange, soft fuzzy textures, warm glowing pumpkins and a sweet, whimsical mood.",
+      scene:
+        "A miniature village of felted lavender houses with lit windows, a giant cream wool pumpkin on a stone plinth, jack-o'-lanterns, black cats, and ghosts and bats hanging from star-dotted strings.",
+      camera: "Gentle, floating miniature-style moves with tilt-shift depth.",
+      ending: "The pumpkins glow warmly. Ending is zoom out over the little village.",
+    },
+  },
+  {
+    file: "The Streets",
+    spec: {
+      theme:
+        "An ordinary evening that turns into a turning point. Setting: a city sidewalk at dusk outside a lit storefront, commuters flowing past. Inciting Incident & Motive: the character walks home with an iced coffee, lost in thought about a decision she must make. Development & Climax: the crowd moves around her in slow rhythm as the song builds and she makes up her mind. Resolution & Meaning: she lifts her head and walks on with new clarity.",
+      character: "Thoughtful, natural walking that gradually turns confident.",
+      costume:
+        "A light-wash denim jacket over a white tee, matching loose jeans, a brown leather crossbody bag, an iced coffee cup and long dark wavy hair.",
+      style:
+        "Naturalistic indie-film cinematography: cool blue dusk, warm shop light, soft contrast, subtle grain, shallow depth of field and a reflective, everyday mood.",
+      scene:
+        "A sidewalk beside a low white storefront with glowing windows, passers-by in casual layers, a quiet road and a dusky blue sky.",
+      camera: "A steady tracking shot beside the character with slow focus pulls.",
+      ending: "The crowd blurs as she walks ahead. Ending is zoom out along the street.",
+    },
+  },
+  {
+    file: "Velvet Satellite_Male",
+    name: "Velvet Satellite",
+    spec: {
+      theme:
+        "A smooth 1970s crooner under a warm spotlight. Setting: a small vintage stage with deep red velvet curtains. Inciting Incident & Motive: the character steps to a classic microphone to sing a slow, romantic number. Development & Climax: the spotlight warms and the melody swells as he leans into every line. Resolution & Meaning: he holds the final note and lowers the mic, a quiet bow to the room.",
+      character: "Smooth, romantic crooner delivery with relaxed, charming movement.",
+      costume:
+        "An open-collar champagne satin shirt, cream high-waisted trousers, feathered mid-length wavy hair and a vintage chrome microphone.",
+      style:
+        "Warm 1970s variety-show look: amber spotlight, velvet reds, soft film glow, gentle grain and a smooth, nostalgic mood.",
+      scene:
+        "A small stage with heavy red curtains, a vintage chrome microphone on a stand, a warm pool of spotlight and soft haze.",
+      camera: "Slow, smooth push-ins and gentle side drifts.",
+      ending: "The spotlight narrows on his smile. Ending is zoom out to the red curtains.",
+    },
   },
 ];
+
+/** Each template's category, by its file name (see `MV_TEMPLATE_CATEGORIES`). */
+const MV_CATEGORY_OF: Record<string, MvTemplateCategory> = {
+  // Live stages and performances.
+  "Cheer for you": "Concert",
+  "Golden Terrace": "Concert",
+  "J-Pop Idol": "Concert",
+  "One Light One Voice": "Concert",
+  // Present-day, naturally lit film looks.
+  "Caught in the Blue": "Cinematic",
+  "Dressing For You": "Cinematic",
+  "Echoes in Glass": "Cinematic",
+  "The Streets": "Cinematic",
+  // City nights, neon and social-video energy.
+  "Neon Night": "Urban & Neon",
+  "Pink Shine": "Urban & Neon",
+  "Reach for the Stars": "Urban & Neon",
+  "Past to Present": "Urban & Neon",
+  // Period film looks: 1930s–1970s, noir, vintage grain.
+  "Floral Dining Car": "Retro",
+  "Midnight Static": "Retro",
+  "Shanghai Velvet": "Retro",
+  "Velvet Satellite_Male": "Retro",
+  // Gothic and dark-fantasy moods.
+  "Echoes in the Crypt": "Dark & Fantasy",
+  "No Air": "Dark & Fantasy",
+  "Silken Vows": "Dark & Fantasy",
+  // Drawn, painted, pixel or stop-motion rather than filmed.
+  "Crisp and Gold": "Art & Animation",
+  "Painted Serenity": "Art & Animation",
+  "Retro Heartbeat": "Art & Animation",
+  "Sweet Halloween": "Art & Animation",
+};
+
+export const TEMPLATES: TemplateOption[] = TEMPLATE_DEFS.map((d, i) => ({
+  id: `t${i + 1}`,
+  name: d.name ?? d.file,
+  cover: encodeURI(`${TEMPLATE_DIR}/${d.file}.jpg`),
+  video: encodeURI(`${TEMPLATE_DIR}/${d.file}.mp4`),
+  prompt: buildPrompt(d.spec),
+  // A template missing from the map is a build-time gap, not a runtime one:
+  // `templates.test.ts` fails on it.
+  category: MV_CATEGORY_OF[d.file],
+}));
 
 // `IDEAS` and `SONG_IDEAS` lived here until 2026-08-06. They fed the "Idea" /
 // "Ideas" buttons on /mv/room and /song/create, which V1 does not ship — see

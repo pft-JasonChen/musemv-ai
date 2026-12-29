@@ -59,6 +59,8 @@ export function SongInput({
   const { openBuyCredits } = useSubscribe();
   const { songCompose: s, patchSongCompose: patch, resetForNewSong } = useSongFlow();
   const [styleOpen, setStyleOpen] = useState(false);
+  /** The sheet was opened by Create (no style yet): applying it goes on to create. */
+  const [createAfterStyle, setCreateAfterStyle] = useState(false);
   const styleRef = useRef<HTMLButtonElement>(null);
 
   const custom = s.mode === "custom";
@@ -66,6 +68,9 @@ export function SongInput({
   const text = s[field];
   const cost = songCost(s.instrumental);
   const ready = isSongReady(s);
+  /** Custom needs a Song Style — GENRE and MOOD — before it can create (product
+   *  owner, 2026-12-08). */
+  const hasStyle = !!s.genre && !!s.mood;
   const picks = [s.genre, s.mood, s.instrumental ? null : s.vocal].filter((p): p is string => !!p);
 
   /** Instrumental clears `vocal` — the same rule as `/song/create`. */
@@ -82,8 +87,20 @@ export function SongInput({
       router.push(localePath(locale, "/song/creating"));
     });
 
+  /** Create in Custom with no Song Style opens the sheet instead; ✓ there then
+   *  carries on to create. ✕ just closes it. */
+  const onCreate = () => {
+    if (custom && !hasStyle) {
+      setCreateAfterStyle(true);
+      setStyleOpen(true);
+      return;
+    }
+    create();
+  };
+
   // Custom can Create with an empty box (`isSongReady`: Song Style alone is
-  // enough), so its hint says so (product owner, 2026-10-30); Simple cannot.
+  // enough, and Create asks for one if it is missing), so its hint says so
+  // (product owner, 2026-10-30); Simple cannot.
   const placeholder = custom
     ? s.instrumental
       ? "Describe the mood or vibe of your instrumental, or leave it blank..."
@@ -137,7 +154,10 @@ export function SongInput({
               type="button"
               className="agent-song__style"
               aria-haspopup="dialog"
-              onClick={() => setStyleOpen(true)}
+              onClick={() => {
+                setCreateAfterStyle(false);
+                setStyleOpen(true);
+              }}
             >
               <DpIcon name="ic_song" className="agent-song__style-icon" />
               <span className="agent-song__style-label">
@@ -202,7 +222,7 @@ export function SongInput({
             type="button"
             className={`agent-composer__create agent-composer__create--song${ready ? " agent-composer__create--on" : ""}`}
             disabled={!ready}
-            onClick={create}
+            onClick={onCreate}
             aria-label={`Create, ${cost} credits`}
           >
             Create
@@ -221,8 +241,15 @@ export function SongInput({
         onApply={(st) => {
           patch(st);
           setStyleOpen(false);
+          if (createAfterStyle) {
+            setCreateAfterStyle(false);
+            create();
+          }
         }}
-        onClose={() => setStyleOpen(false)}
+        onClose={() => {
+          setStyleOpen(false);
+          setCreateAfterStyle(false);
+        }}
       />
     </>
   );

@@ -9,6 +9,9 @@ import { useMediaQuery } from "@/lib/ssr";
  * 2026-10-29). The artwork is only the background; title, subtitle and CTA are
  * live text so they can change without new artwork.
  *
+ * feature/video-agent-home (2026-12-24): one slot at every width, straight
+ * under Home's Recent row; the placements below are `main`'s.
+ *
  * Two treatments, picked by `HomeView`'s existing phone branch:
  * · desktop — 728×90 under the hero (5447:90699): centred copy, a "Get Started"
  *   pill on the right, balanced by an invisible copy on the left;

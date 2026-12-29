@@ -1,46 +1,55 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useToastTimer } from "@/components/ui/useToastTimer";
 import { EnhanceButton } from "@/components/ui/EnhanceButton";
 import { DpIcon } from "@/components/ui/DpIcon";
 import { FloatingCTA } from "@/components/ui/FloatingCTA";
-import { ListItem } from "@/components/ui/ListItem";
 import { RoomNavbar } from "@/components/shell/RoomNavbar";
 import { ChooseSongModal } from "./ChooseSongModal";
-import { TrimAudioModal, MIN_TRIM_SEC } from "./TrimAudioModal";
+import { TrimAudioModal } from "./TrimAudioModal";
+import { importAudioFile } from "./importAudio";
 import { FacePickerModal } from "./FacePickerModal";
 import { FaceConsentDialog } from "./FaceConsentDialog";
 import { SettingsModal } from "./SettingsModal";
+import { useEdgeFade } from "@/components/agent/useEdgeFade";
+import { RowArrows } from "./RowArrows";
+import { revealInRow } from "@/lib/revealInRow";
+import { useMediaQuery } from "@/lib/ssr";
 import { ModeModal } from "./ModeModal";
-import { TemplateSheet } from "./TemplateSheet";
+import { TemplateListSheet } from "./TemplateListSheet";
+import { TemplateTile } from "./TemplateTile";
+import { TemplateRail } from "./TemplateRail";
+import { CharacterListSheet } from "./CharacterListSheet";
+import { VisualStyleRow, type VisualStyleValue } from "./VisualStyleRow";
+import { VisualStyleListSheet } from "./VisualStyleListSheet";
 import { BuyCreditsModal } from "@/components/credits/BuyCreditsModal";
 import { useMvFlow } from "@/components/providers/MvFlowProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCredits } from "@/components/providers/CreditsProvider";
-import { creationHref, useOpenCreation } from "@/components/history/useOpenCreation";
-import { useMyCreations } from "@/components/history/useMyCreations";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { localePath } from "@/lib/i18n/config";
 import { useAudioPlayer } from "@/components/audio/useAudioPlayer";
 import {
   MV_TYPES,
-  SAMPLE_FACES,
+  SAMPLE_CHARACTERS,
   TEMPLATES,
   formatDuration,
   type TemplateOption,
 } from "@/lib/mv/mock";
-import { NEW_MVS } from "@/lib/mv/community";
 import { grantFaceConsent, hasFaceConsent } from "@/lib/mv/faceConsent";
+import { consumeSpentCompose } from "@/lib/mv/composeSpent";
 import {
   createMvCost,
+  DEFAULT_COMPOSE,
   resolutionOf,
   scriptCost,
   DESCRIPTION_MAX,
   effectiveDurationSec,
+  emptyCharacterNames,
+  MAX_CHARACTERS,
   isComposeReady,
   MV_AUTHOR_MAX,
   type CharacterPhoto,
@@ -100,37 +109,136 @@ import {
  * Lifting it to the provider (rather than the photo) keeps it out of C2 while
  * still surviving the navigation DP's page-local approach could not.
  */
+/** The character slots' empty labels, one per `MAX_CHARACTERS` slot. */
+const SLOT_LABELS = ["Main Character", "2nd Character", "3rd Character", "4th Character"];
+
 export function MvRoom() {
   const router = useRouter();
   const { compose, setCompose, patchCompose, resetForNewMv, characterNames, setCharacterNames } =
     useMvFlow();
+  // After an MV has been made, coming back here starts from an empty form (product
+  // owner, 2026-11-27). A layout effect, so the old inputs never paint. Only an
+  // untouched, spent form is cleared — see `composeSpent.ts`.
+  useLayoutEffect(() => {
+    if (!consumeSpentCompose(compose)) return;
+    setCompose(DEFAULT_COMPOSE);
+    setCharacterNames(emptyCharacterNames());
+    // Arrival only: `compose` is read once, here, on purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { loggedIn, profile, requireLogin } = useAuth();
-  const openCreation = useOpenCreation();
   const { credits } = useCredits();
   const { locale } = useLocale();
 
-  // Live session jobs MERGED WITH THE SAME SEEDED CREATIONS `/history` SHOWS
-  // (YMW260902P0013, 2026-09-09) — see `useMyCreations` for why the rails
-  // reading only the empty session provider was the bug. `loggedIn` is folded
-  // into the hook.
-  const myMvs = useMyCreations("mv");
-  // Designer decision, 2026-08-07 (revised same day): keep items 4/5's
-  // original `loggedIn && myMvs.length > 0` — a visitor with zero finished MVs
-  // sees Trending, same as before signing in. The brief `loggedIn` alone +
-  // empty-state attempt (matching DP's `isSignedIn` exactly) was tried and
-  // reverted: seeing "My Creations" over a blank card read as broken, not
-  // empty. The guard stays for the signed-OUT case; the signed-in branch is
-  // simply no longer empty by default.
-  const showMine = myMvs.length > 0;
   const [songOpen, setSongOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The applied template is DERIVED from the description: a template is "on"
+  // exactly while the box still holds its prompt. That is the rule Home's MV
+  // input already uses to carry a template into this room, and it means picking,
+  // un-picking and hand-editing all stay consistent without a second state.
+  const selectedTemplate = TEMPLATES.find((t) => t.prompt === compose.description) ?? null;
+  // Both thumbnail rows fade at whichever edge has more to scroll to (product owner,
+  // 2026-11-27) — the same `.edge-fade` mask the Home Explore row uses.
+  const tplFadeRef = useEdgeFade<HTMLDivElement>();
+  const sampleFadeRef = useEdgeFade<HTMLDivElement>();
+  // The four character slots are one row at every width; on phones it scrolls
+  // sideways (product owner, 2026-12-03), so it fades like the other rows and
+  // brings a newly filled slot into view.
+  const photosFadeRef = useEdgeFade<HTMLDivElement>();
   const [templatesOpen, setTemplatesOpen] = useState(false);
-  // Product owner request, 2026-08-13 (Figma node 1344:25723) — the
-  // Templates button shows the applied template's own cover + name once
-  // one's been picked, instead of always reading "Templates". Local to
-  // this component: `TemplateSheet` only ever hands back the FULL template
-  // (see its own onApply type), never persists a choice itself.
-  const [selectedTemplate, setSelectedTemplate] = useState<TemplateOption | null>(null);
+  // The template whose tile opened the sheet (tablet / phone), or null for "See all".
+  const [templatesFrom, setTemplatesFrom] = useState<string | null>(null);
+  // Below desktop a tile does not apply on tap: it opens the sheet on that template, to
+  // look at and then Apply (product owner, 2026-11-30); a tap on the APPLIED tile
+  // deselects it instead. Desktop applies on tap and previews on hover.
+  const compactPick = useMediaQuery("(max-width: 1023px)");
+  const [charsOpen, setCharsOpen] = useState(false);
+  const [stylesOpen, setStylesOpen] = useState(false);
+  // ── Visual Style (product owner, 2026-11-30) ──
+  // The first tile is only ever the user's OWN photo; the applied template appears as its
+  // own tile beside it (and goes when the template does), and samples follow. Exactly one
+  // of them is selected at a time. A template never touches the user's photo.
+  const [style, setStyle] = useState<VisualStyleValue | null>(null);
+  const [styleSel, setStyleSel] = useState<
+    "custom" | "template" | { name: string; url: string } | null
+  >(() => (selectedTemplate ? "template" : null));
+  const customSelected = styleSel === "custom" && style !== null;
+  const templateSelected = styleSel === "template" && selectedTemplate !== null;
+  const sampleStyle = typeof styleSel === "object" && styleSel !== null ? styleSel : null;
+  /** The uploaded photo's object URL, to release when it is removed, replaced or we unmount. */
+  const uploadUrl = useRef<string | null>(null);
+  function releaseUpload() {
+    if (uploadUrl.current) URL.revokeObjectURL(uploadUrl.current);
+    uploadUrl.current = null;
+  }
+  useEffect(() => releaseUpload, []);
+  function uploadStyle(file: File) {
+    const name = file.name.toLowerCase();
+    const ok =
+      [".jpg", ".jpeg", ".png"].some((ext) => name.endsWith(ext)) ||
+      /image\/(jpeg|png)/.test(file.type);
+    if (!ok) {
+      showToast("This image format isn't supported. Please use JPG or PNG.");
+      return;
+    }
+    releaseUpload();
+    uploadUrl.current = URL.createObjectURL(file);
+    setStyle({ url: uploadUrl.current, name: "Custom Photo" });
+    setStyleSel("custom");
+  }
+  /** Write a template's prompt; its tile appears in the Visual Style row, selected. */
+  function applyTemplate(t: TemplateOption) {
+    patchCompose({ description: t.prompt });
+    setStyleSel("template");
+  }
+  /** Apply a template, or unselect it when it is the one already applied. */
+  function pickTemplate(t: TemplateOption) {
+    const unselecting = selectedTemplate?.id === t.id;
+    if (unselecting) patchCompose({ description: "" });
+    else applyTemplate(t);
+    if (!unselecting) showTemplateArea();
+  }
+  // Applying a template scrolls the page so the template row and the prompt box it just
+  // filled are in view (product owner, 2026-11-27) — only on a pick the user makes, never
+  // on mount (a template carried in from Home). Either way the Idea box it filled comes
+  // into view and glows once so the change is seen. Below desktop the row sits right
+  // under that box (2026-12-03), so the box goes to the top and the row follows it; on
+  // desktop the templates are the sticky right rail, so the box moves only as far as
+  // it has to.
+  const descSectionRef = useRef<HTMLDivElement>(null);
+  function showTemplateArea() {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = reduce ? "auto" : "smooth";
+    const desc = descSectionRef.current;
+    desc?.scrollIntoView({ behavior, block: compactPick ? "start" : "nearest" });
+    if (!reduce)
+      desc
+        ?.querySelector(".mv-create__input-box")
+        ?.animate(
+          [
+            { boxShadow: "0 0 0 2px rgba(168, 85, 247, 0.7)" },
+            { boxShadow: "0 0 0 2px rgba(168, 85, 247, 0)" },
+          ],
+          { duration: 1200, easing: "ease-out" },
+        );
+  }
+  // However a template gets picked (the row, or the See all sheet), the row scrolls
+  // so its tile is fully in view, clear of the faded edge (product owner, 2026-11-27).
+  const selectedTemplateId = selectedTemplate?.id ?? null;
+  useEffect(() => {
+    if (!selectedTemplateId) return;
+    const tile = tplFadeRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (tile) revealInRow(tile);
+  }, [selectedTemplateId, tplFadeRef]);
+  const photoCount = compose.photos.length;
+  const prevPhotoCount = useRef(photoCount);
+  useEffect(() => {
+    const grew = photoCount > prevPhotoCount.current;
+    prevPhotoCount.current = photoCount;
+    if (!grew) return;
+    const slot = photosFadeRef.current?.children[photoCount - 1];
+    if (slot instanceof HTMLElement) revealInRow(slot);
+  }, [photoCount, photosFadeRef]);
   const [modeOpen, setModeOpen] = useState(false);
   const [buyOpen, setBuyOpen] = useState(false);
   const { toast, show: showToast, hold: toastHold } = useToastTimer(2600);
@@ -213,70 +321,45 @@ export function MvRoom() {
     setPendingPhoto(URL.createObjectURL(file));
     setFaceOpen(true);
   }
-  /** Import a local audio file → derive duration from metadata → open the trim dialog. */
+  /** Import a local audio file → derive duration from metadata → open the trim
+   *  dialog. The rules (MV-02 formats / size, S2's 30s floor) live in
+   *  `importAudio.ts`, shared with Home's MV input since 2026-10-30. */
   function importAudio(file: File) {
-    // MV-02: accept only MP3 / AAC / WAV / M4A up to 50MB; reject anything else.
-    const name = file.name.toLowerCase();
-    const okExt = [".mp3", ".aac", ".wav", ".m4a"].some((ext) => name.endsWith(ext));
-    const okType = /audio\/(mpeg|mp3|aac|wav|x-wav|wave|mp4|x-m4a)/.test(file.type);
-    if (!okExt && !okType) {
-      showToast("Unsupported format. Use MP3, AAC, WAV, or M4A.");
-      return;
-    }
-    if (file.size > 50 * 1024 * 1024) {
-      showToast("File too large. Maximum size is 50MB.");
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    const title = file.name.replace(/\.[^/.]+$/, "").trim() || "Imported audio";
-    const open = (durationSec: number) => {
-      // MV-01 / S2, added 2026-09-01 (product owner). An MV needs at least 30s
-      // of audio, and `TrimAudioModal` already enforces that on the SELECTION.
-      // But a track that is itself shorter than 30s cannot be trimmed UP to it,
-      // so letting it through opened the trim dialog on a dead end: red
-      // "· minimum 30s", Confirm permanently disabled, and no way forward
-      // except closing. Reject it here instead, with the same toast treatment
-      // the format and size rules above already use.
-      //
-      // `durationSec === 0` is the probe's FAILURE fallback (metadata never
-      // loaded), not a zero-length file — do not reject on it, or an
-      // unreadable-but-valid track becomes unusable. It falls through to the
-      // trim dialog, which is the pre-existing behaviour for that case.
-      if (durationSec > 0 && durationSec < MIN_TRIM_SEC) {
-        showToast(`Audio must be at least ${MIN_TRIM_SEC} seconds.`);
-        URL.revokeObjectURL(url);
-        return;
-      }
-      pickSong({
-        id: crypto.randomUUID(),
-        source: "import",
-        title,
-        durationSec,
-        // A user's own local file has no album art this app can read (no
-        // ID3/metadata extraction, no backend) — leave it empty so every
-        // `song.art && <img .../>` consumer falls through to its CSS
-        // `--neutral-dark-24` placeholder background instead of a fake cover.
-        art: "",
-        url,
-      });
-    };
-    const probe = new Audio();
-    probe.preload = "metadata";
-    probe.src = url;
-    probe.addEventListener(
-      "loadedmetadata",
-      () => open(Number.isFinite(probe.duration) ? Math.round(probe.duration) : 0),
-      { once: true },
-    );
-    probe.addEventListener("error", () => open(0), { once: true });
+    importAudioFile(file, pickSong, showToast);
   }
   function addCroppedPhoto(url: string) {
     const photo: CharacterPhoto = { id: crypto.randomUUID(), url };
-    setCompose((c) => ({ ...c, photos: [...c.photos, photo].slice(0, 2) }));
+    setCompose((c) => ({ ...c, photos: [...c.photos, photo].slice(0, MAX_CHARACTERS) }));
   }
-  function addSampleFace(url: string) {
-    const photo: CharacterPhoto = { id: crypto.randomUUID(), url, fromSample: true };
-    setCompose((c) => ({ ...c, photos: [...c.photos, photo].slice(0, 2) }));
+  /** Sample Characters fill the next free slots, in order, AND carry their names into
+   *  those slots' Name labels (product owner, 2026-11-27); the user can still edit them. */
+  function addSampleFaces(picks: { url: string; name: string }[]) {
+    const start = compose.photos.length;
+    const room = picks.slice(0, Math.max(0, MAX_CHARACTERS - start));
+    if (room.length === 0) return;
+    const photos: CharacterPhoto[] = room.map((p) => ({
+      id: crypto.randomUUID(),
+      url: p.url,
+      fromSample: true,
+    }));
+    setCompose((c) => ({ ...c, photos: [...c.photos, ...photos].slice(0, MAX_CHARACTERS) }));
+    setCharacterNames((names) => names.map((n, i) => (room[i - start] ? room[i - start].name : n)));
+  }
+  /** The "See all" sheet's Apply: the picked characters REPLACE the sample characters in
+   *  the slots, in pick order, with their names. Photos the user uploaded stay, and keep
+   *  their names and the first slots; the picks take what is left. */
+  function setSampleFaces(picks: { url: string; name: string }[]) {
+    const kept = compose.photos
+      .map((photo, i) => ({ photo, name: characterNames[i] ?? "" }))
+      .filter((x) => !x.photo.fromSample);
+    const room = picks.slice(0, Math.max(0, MAX_CHARACTERS - kept.length));
+    const photos: CharacterPhoto[] = [
+      ...kept.map((x) => x.photo),
+      ...room.map((p) => ({ id: crypto.randomUUID(), url: p.url, fromSample: true })),
+    ];
+    const names = [...kept.map((x) => x.name), ...room.map((p) => p.name)];
+    setCompose((c) => ({ ...c, photos }));
+    setCharacterNames(emptyCharacterNames().map((n, i) => names[i] ?? n));
   }
   function setPhotoName(index: number, name: string) {
     setCharacterNames((names) => names.map((n, i) => (i === index ? name : n)));
@@ -341,7 +424,7 @@ export function MvRoom() {
                   <button
                     key={t.id}
                     type="button"
-                    className={`mv-create__style-card${active ? " mv-create__style-card--active" : ""}`}
+                    className={`mv-create__style-card${active ? " mv-create__style-card--active mv-create__tpl--checked" : ""}`}
                     onClick={() => patchCompose({ mvType: t.id as MvType })}
                     aria-pressed={active}
                   >
@@ -359,6 +442,7 @@ export function MvRoom() {
                       aria-hidden="true"
                     />
                     <div className="mv-create__style-scrim" aria-hidden="true" />
+                    <span className="mv-create__tpl-check" aria-hidden="true" />
                     <p className="mv-create__style-name">{t.name}</p>
                   </button>
                 );
@@ -485,7 +569,7 @@ export function MvRoom() {
             />
           </div>
 
-          <div className="mv-create__section">
+          <div ref={descSectionRef} className="mv-create__section mv-create__section--idea">
             <p className="mv-create__label">
               DESCRIBE YOUR VIDEO IDEA <span className="mv-create__label-optional">(Required)</span>
             </p>
@@ -499,41 +583,30 @@ export function MvRoom() {
               />
               <div className="mv-create__input-footer">
                 <div className="mv-create__input-actions">
-                  {/* Product owner request, 2026-08-13 (Figma node 1762:38446
-                      unselected / 1344:25723 selected) — circular thumbnail(s)
-                      replace the old `ic_video` icon. Unselected: a stack of
-                      3 (the first 3 catalog entries, standing in for "these
-                      are templates" the same way Figma's own mockup uses 3
-                      generic covers — not a specific selection). Selected:
-                      just the applied template's own cover + its name. */}
-                  <button
-                    type="button"
-                    className="mv-create__idea-btn"
-                    onClick={() => setTemplatesOpen(true)}
-                  >
-                    <span className="mv-create__idea-thumbs">
-                      {selectedTemplate ? (
+                  {/* The applied template, as the Templates button DP's box carries
+                      (product owner, 2026-11-27): its cover and name, and a ✕ — one
+                      tap removes it and empties the prompt it filled. Shown only while
+                      a template is applied, and the group stays when it is not: the
+                      footer is `justify-content: space-between`, so without a left
+                      child the Enhance / count group slides to the left. */}
+                  {selectedTemplate && (
+                    <button
+                      type="button"
+                      className="mv-create__idea-btn"
+                      aria-label={`Remove template ${selectedTemplate.name}`}
+                      onClick={() => patchCompose({ description: "" })}
+                    >
+                      <span className="mv-create__idea-thumbs">
                         <img
                           src={selectedTemplate.cover}
                           alt=""
                           className="mv-create__idea-thumb"
                         />
-                      ) : (
-                        TEMPLATES.slice(0, 3).map((t) => (
-                          <img key={t.id} src={t.cover} alt="" className="mv-create__idea-thumb" />
-                        ))
-                      )}
-                    </span>
-                    {selectedTemplate ? selectedTemplate.name : "Templates"}
-                  </button>
-                  {/* The "Ideas" button was REMOVED 2026-08-06 — V1 ships no
-                      canned-sample fillers (product owner). Note this is a
-                      deliberate deviation FROM DP, not a fidelity fix: DP has
-                      `.mv-create__idea-btn` on this box too
-                      (`MVCreatePage.tsx:1182`), so the next drop will bring it
-                      back and the removal has to be re-applied. Templates
-                      stays — it opens `TemplateSheet`, a real feature, not a
-                      mock-data filler. */}
+                      </span>
+                      {selectedTemplate.name}
+                      <DpIcon name="ic_close" className="mv-create__idea-remove" />
+                    </button>
+                  )}
                 </div>
                 <div className="mv-create__footer-right">
                   {/* RESTORED 2026-08-27 (product owner) — RD confirmed the
@@ -567,10 +640,61 @@ export function MvRoom() {
             </div>
           </div>
 
-          <div className="mv-create__section">
-            <p className="mv-create__label">UPLOAD CHARACTER PHOTO</p>
-            <div className="mv-create__photos">
-              {[0, 1].map((slot) => {
+          {/* Order (product owner, 2026-12-03): MV type → Song → Idea → Characters →
+              Style Reference → Settings. Below desktop the template row sits right
+              under the Idea box it fills (product owner, 2026-12-03); on desktop the
+              templates are the right rail (`TemplateRail`) and this row is hidden. */}
+          <div className="mv-create__section mv-create__section--template">
+            <div className="mv-create__label-row">
+              <p className="mv-create__label">
+                START FROM A TEMPLATE <span className="mv-create__label-optional">(Optional)</span>
+              </p>
+              <button
+                type="button"
+                className="section-header__see-all mv-create__see-all"
+                onClick={() => {
+                  setTemplatesFrom(null);
+                  setTemplatesOpen(true);
+                }}
+              >
+                See all
+                <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
+              </button>
+            </div>
+            {/* Tap to apply, tap again to unselect (product owner, 2026-11-27: no
+                preview popup). Nothing is preselected. "Applied" is derived from
+                the description itself — the rule Home's MV input uses — so editing
+                the text by hand also deselects, with no second state to drift. */}
+            <div className="mv-create__row-wrap">
+              <div ref={tplFadeRef} className="mv-create__tpl-row edge-fade">
+                {TEMPLATES.map((t) => (
+                  <TemplateTile
+                    key={t.id}
+                    template={t}
+                    on={selectedTemplate?.id === t.id}
+                    onClick={() => {
+                      // Below desktop a tap opens the sheet — except on the applied tile,
+                      // where a second tap deselects it (product owner, 2026-11-30).
+                      if (compactPick && selectedTemplate?.id !== t.id) {
+                        setTemplatesFrom(t.id);
+                        setTemplatesOpen(true);
+                      } else {
+                        pickTemplate(t);
+                      }
+                    }}
+                  />
+                ))}
+              </div>
+              <RowArrows rowRef={tplFadeRef} />
+            </div>
+          </div>
+
+          <div className="mv-create__section mv-create__section--chars">
+            <p className="mv-create__label">
+              CHARACTER PHOTOS <span className="mv-create__label-optional">(Optional)</span>
+            </p>
+            <div ref={photosFadeRef} className="mv-create__photos edge-fade">
+              {SLOT_LABELS.map((slotLabel, slot) => {
                 const photo = compose.photos[slot];
                 return (
                   <div key={slot} className="mv-create__photo-slot">
@@ -581,12 +705,19 @@ export function MvRoom() {
                           <button
                             type="button"
                             className="mv-create__photo-circle-btn"
-                            onClick={() =>
+                            onClick={() => {
                               setCompose((c) => ({
                                 ...c,
                                 photos: c.photos.filter((p) => p.id !== photo.id),
-                              }))
-                            }
+                              }));
+                              // Names are held by slot index, so they shift up with the
+                              // photos; otherwise a removed sample's name would stay and
+                              // land on the next photo added to that slot.
+                              setCharacterNames((names) => [
+                                ...names.filter((_, i) => i !== slot),
+                                "",
+                              ]);
+                            }}
                             aria-label="Remove photo"
                           >
                             <DpIcon name="ic_close" className="mv-create__photo-circle-icon" />
@@ -630,11 +761,7 @@ export function MvRoom() {
                         <span className="mv-create__photo-add-circle">
                           <DpIcon name="ic_add" className="mv-create__photo-add-icon" />
                         </span>
-                        <span className="mv-create__photo-add-text">
-                          {slot === 0 ? "1st face photo" : "2nd face photo"}
-                          <br />
-                          <span className="mv-create__photo-add-optional">(Optional)</span>
-                        </span>
+                        <span className="mv-create__photo-add-text">{slotLabel}</span>
                       </button>
                     )}
                   </div>
@@ -652,20 +779,72 @@ export function MvRoom() {
                 e.target.value = "";
               }}
             />
-            <p className="mv-create__sample-label">Sample Photos</p>
-            <div className="mv-create__samples">
-              {SAMPLE_FACES.map((src) => (
-                <button
-                  key={src}
-                  type="button"
-                  className="mv-create__sample"
-                  onClick={() => addSampleFace(src)}
-                  aria-label="Use sample photo"
-                >
-                  <img src={src} alt="" />
-                </button>
-              ))}
+            <div className="mv-create__label-row">
+              <p className="mv-create__sample-label">Sample Characters</p>
+              <button
+                type="button"
+                className="section-header__see-all mv-create__see-all"
+                disabled={compose.photos.filter((p) => !p.fromSample).length >= MAX_CHARACTERS}
+                onClick={() => setCharsOpen(true)}
+              >
+                See all
+                <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
+              </button>
             </div>
+            <div className="mv-create__row-wrap">
+              <div ref={sampleFadeRef} className="mv-create__face-row edge-fade">
+                {SAMPLE_CHARACTERS.map((c) => (
+                  <button
+                    key={c.url}
+                    type="button"
+                    className="mv-create__face"
+                    onClick={(e) => {
+                      revealInRow(e.currentTarget);
+                      addSampleFaces([c]);
+                    }}
+                    aria-label={`Use ${c.name}`}
+                  >
+                    <img src={c.url} alt="" className="mv-create__face-thumb" />
+                    <span className="mv-create__face-name">{c.name}</span>
+                  </button>
+                ))}
+              </div>
+              <RowArrows rowRef={sampleFadeRef} />
+            </div>
+          </div>
+
+          <div className="mv-create__section">
+            <div className="mv-create__label-row">
+              <p className="mv-create__label">
+                STYLE REFERENCE <span className="mv-create__label-optional">(Optional)</span>
+              </p>
+              <button
+                type="button"
+                className="section-header__see-all mv-create__see-all"
+                onClick={() => setStylesOpen(true)}
+              >
+                See all
+                <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
+              </button>
+            </div>
+            <VisualStyleRow
+              value={style}
+              template={selectedTemplate}
+              customSelected={customSelected}
+              templateSelected={templateSelected}
+              sampleUrl={sampleStyle?.url ?? null}
+              onUpload={uploadStyle}
+              onToggleCustom={() => setStyleSel((cur) => (cur === "custom" ? null : "custom"))}
+              onToggleTemplate={() =>
+                setStyleSel((cur) => (cur === "template" ? null : "template"))
+              }
+              onPickSample={(sample) => setStyleSel(sample)}
+              onDelete={() => {
+                releaseUpload();
+                setStyle(null);
+                setStyleSel((cur) => (cur === "custom" ? null : cur));
+              }}
+            />
           </div>
 
           <div className="mv-create__section">
@@ -717,106 +896,17 @@ export function MvRoom() {
           </FloatingCTA>
         </div>
 
-        {/*
-          ── THE SIDE RAIL HAS TWO MODES, AND THE DATA SWITCHES WITH THE TITLE ──
-
-          DP: `{isSignedIn ? 'My Creations' : 'Trending MVs'}`, with "See all"
-          rendered only in the signed-out branch.
-
-          G7 finding 3g-3 was that WA had the title switching and the DATA not:
-          it said "My Creations" over `NEW_MVS`, community fixtures with other
-          creators' names. That was fixed by pinning the title to "Trending MVs",
-          which was honest but lost DP's signed-in state entirely. This restores
-          it properly — the title, the rows and the "See all" all switch
-          together (product owner, 2026-08-06).
-
-          **The condition is `loggedIn` AND "has actually made something".** DP
-          can say `isSignedIn` alone because its `MY_CREATIONS` is a fixture that
-          is never empty. WA's used to come from the session-local History ALONE,
-          so a user who had just signed in had none — and since 2026-09-09
-          (YMW260902P0013) it comes from `useMyCreations`, which merges that with
-          the same seeded creations `/history` shows. So the signed-in branch is
-          no longer empty by default, and this screen no longer disagrees with
-          `/song/create` purely because of which flow the user happened to run.
-
-          The guard itself stays, for the signed-OUT case and because the
-          alternative was tried: an empty-state card (designer request,
-          2026-08-07) was reverted the same day — seeing it right after signing
-          in read as broken, not empty.
-        */}
-        <div className="mv-create__side">
-          <div className="mv-create__side-header">
-            <p className="mv-create__side-title">{showMine ? "My Creations" : "Trending MVs"}</p>
-            {!showMine && (
-              <Link href={localePath(locale, "/explore/mvs")} className="mv-create__side-see-all">
-                See all
-                <DpIcon name="ic_chevron-right" className="mv-create__side-see-all-icon" />
-              </Link>
-            )}
-          </div>
-          <div className="mv-create__side-list">
-            {showMine
-              ? myMvs.slice(0, 7).map((mv) => (
-                  <Link
-                    key={mv.id}
-                    href={localePath(locale, creationHref({ id: mv.id, kind: "mv" }))}
-                    className="mv-create__side-item"
-                    onClick={(e) => {
-                      // Seed-then-navigate, exactly as /history does — the
-                      // result screen guards on flow state. Consequence, and it
-                      // is the same one /history's "Edit MV" has always had:
-                      // this replaces the compose draft being edited above.
-                      e.preventDefault();
-                      openCreation({
-                        id: mv.id,
-                        kind: "mv",
-                        title: mv.title,
-                        thumb: mv.thumb,
-                        resultUrl: mv.resultUrl,
-                        date: mv.date,
-                      });
-                    }}
-                  >
-                    {/* Figma node 1762:38446 (2311:58208, "My Creations") —
-                        same community-style row as Trending MVs below.
-                        Stats come from `useMyCreations`: real numbers for a
-                        seeded creation, and genuinely 0 for a just-created
-                        unpublished one (`HistoryItem` carries no stats, see
-                        HistoryProvider.tsx) — not a fabricated stand-in. */}
-                    <ListItem
-                      variant="community"
-                      title={mv.title}
-                      coverImage={mv.thumb}
-                      // My own creations: no username (it is always me) and
-                      // the date it was made instead (Figma 1367:34073, product
-                      // owner 2026-11-26). A just-made one has no stored date —
-                      // `/mv/result` calls it "just now" and so does this.
-                      date={mv.date ?? "Just now"}
-                      plays={mv.plays}
-                      likes={mv.likes}
-                      shares={mv.shares}
-                    />
-                  </Link>
-                ))
-              : NEW_MVS.slice(0, 7).map((mv) => (
-                  <Link
-                    key={mv.id}
-                    href={localePath(locale, `/watch?id=${mv.id}`)}
-                    className="mv-create__side-item"
-                  >
-                    <ListItem
-                      variant="community"
-                      title={mv.title}
-                      coverImage={mv.thumb}
-                      username={mv.creator}
-                      plays={mv.plays}
-                      likes={mv.likes}
-                      shares={mv.shares}
-                    />
-                  </Link>
-                ))}
-          </div>
-        </div>
+        {/* Desktop's right rail is the templates (product owner, 2026-12-03); it
+            replaced My Creations, which `/history` lists. Hidden below 1024px,
+            where the panel's own template row is shown instead. */}
+        <TemplateRail
+          selectedId={selectedTemplateId}
+          onPick={pickTemplate}
+          onSeeAll={() => {
+            setTemplatesFrom(selectedTemplateId);
+            setTemplatesOpen(true);
+          }}
+        />
       </div>
 
       <ChooseSongModal open={songOpen} onClose={() => setSongOpen(false)} onPick={pickSong} />
@@ -865,13 +955,34 @@ export function MvRoom() {
           {toast}
         </div>
       )}
-      <TemplateSheet
+      <TemplateListSheet
         open={templatesOpen}
         onClose={() => setTemplatesOpen(false)}
-        onApply={(template) => {
-          patchCompose({ description: template.prompt });
-          setSelectedTemplate(template);
+        selectedId={selectedTemplateId}
+        initialId={templatesFrom}
+        onApply={(t) => {
+          applyTemplate(t);
           setTemplatesOpen(false);
+          showTemplateArea();
+        }}
+      />
+      <CharacterListSheet
+        open={charsOpen}
+        onClose={() => setCharsOpen(false)}
+        initialPicked={compose.photos.filter((p) => p.fromSample).map((p) => p.url)}
+        maxPick={MAX_CHARACTERS - compose.photos.filter((p) => !p.fromSample).length}
+        onApply={(picks) => {
+          setSampleFaces(picks);
+          setCharsOpen(false);
+        }}
+      />
+      <VisualStyleListSheet
+        open={stylesOpen}
+        onClose={() => setStylesOpen(false)}
+        selectedUrl={sampleStyle?.url ?? null}
+        onApply={(sample) => {
+          setStyleSel(sample);
+          setStylesOpen(false);
         }}
       />
       {preparing && (

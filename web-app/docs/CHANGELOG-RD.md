@@ -36,6 +36,51 @@ the C4 history hook are unchanged, and a run opens `/agent?flow=` rather than a 
 
 - **What RD must do:** nothing yet. Later: a user's AI Shorts runs come from the backend and
   replace `RECENT_SHORTS` everywhere it is read.
+## 2026-10-30 — **C7 ADDITIVE (branch `feature/video-agent-home` only)** — `/history?tab=shorts`
+
+**Surface: C7 — one new value for an existing query param; no route added or changed.** `/history`
+gains an "AI Shorts" tab, and `?tab=shorts` opens on it (beside the existing `mv` / `songs`);
+`/shorts`' "View all in History" links there. `src/app/**/page.tsx` is untouched.
+
+No C1–C6/C8 change. The tab lists `RECENT_SHORTS` (`src/lib/agent/content.ts`), the same two
+placeholder Agent runs `/shorts` shows — not `useHistory` rows: `HistorySample` and the C4
+history hook are unchanged, and a run opens `/agent?flow=` rather than a result screen.
+
+- **What RD must do:** nothing yet. Later: a user's AI Shorts runs come from the backend and
+  replace `RECENT_SHORTS` in both places.
+
+---
+
+## 2026-10-29 — **C7 ADDITIVE (branch `feature/video-agent-home` only)** — new route `/[locale]/shorts`
+
+**Surface: C7 — one route added, none changed.** `src/app/[locale]/shorts/page.tsx` is the AI
+Shorts landing page: the Agent composer (AI Shorts only), a "Recent" row and the full skill
+catalogue. Public like `/` (starting a skill asks for sign-in); no query params. The Sidebar gains
+an "AI Shorts" item (`nav.shorts`, English only — the other locales fall back) that also lights
+up on `/agent`. Same rule as `/agent`: branch only, lands on `main` as its own PR once signed off.
+
+No C1–C6/C8 change. The catalogue copy (`CATEGORY_DESC`, `SKILL_DESC`) and the two "Recent"
+entries (`RECENT_SHORTS`) in `src/lib/agent/content.ts` are placeholders, not data RD serves.
+
+- **What RD must do:** nothing yet. Later: the real skill catalogue and a user's recent AI Shorts
+  runs replace those three constants.
+
+---
+
+## 2026-10-28 — **C7 ADDITIVE (branch `feature/video-agent-home` only)** — new route `/[locale]/agent`
+
+**Surface: C7 — one route added, none changed.** `src/app/[locale]/agent/page.tsx` is the
+Video Shorts Agent chat (YCA handoff 2026-10-27), behind `AuthGuard`. Query params, read
+client-side only: `flow=ugc|pet|bag`, and for `ugc` `product=url|photo|none`. Every existing URL
+shape is untouched. This lives on the feature branch for the CEO's UX review and is NOT on `main`;
+per the C7 rule it lands on `main` as its own PR once the flow is signed off.
+
+No C1–C6/C8 change: the demo's credit charge is a local `COST_VIDEO_SHORT` placeholder in
+`src/lib/agent/content.ts` (not in `lib/mv/types.ts`), spent through the existing
+`useCredits().addCredits`.
+
+- **What RD must do:** nothing yet. When the branch is approved, RD names the real Video Shorts
+  price (it becomes a C8 `COST_*`) and the agent endpoint the scripted engine stands in for.
 
 ---
 

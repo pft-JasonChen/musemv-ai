@@ -16,7 +16,9 @@ import { FeedEmpty } from "@/components/community/FeedEmpty";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
+import { useEdgeFade } from "@/components/agent/useEdgeFade";
 import { SongPlayBar } from "@/components/song/SongPlayBar";
+import { onSongPreviewRequest, publishSongPlaying } from "@/lib/songPreviewBus";
 
 /**
  * ── MIGRATED FROM THE DESIGNER PROTOTYPE (landing page, the 17th route) ─────
@@ -81,7 +83,9 @@ export function TopPicksSection({
   const isPhone = useMediaQuery(PHONE_QUERY);
   const audioRef = useRef<HTMLAudioElement>(null);
   useModeration();
-  const rowRef = useRef<HTMLDivElement>(null);
+  // Fades whichever edge still has cards beyond it — the same treatment as
+  // the AI Shorts skill rails (product owner, 2026-10-29).
+  const rowRef = useEdgeFade<HTMLDivElement>();
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -201,6 +205,19 @@ export function TopPicksSection({
     setPreviewId(songId);
   }
 
+  // The composer's Song inspiration covers play their song here, in this
+  // section's bar (`songPreviewBus`, 2026-11-02) — the same catalogue, so
+  // the same handler as this row's own ▶. Re-subscribed every render so the
+  // handler always sees the current preview state.
+  useEffect(() => onSongPreviewRequest((id) => handlePlayClick(id)));
+
+  // …and tell them which one is playing, so that cover shows ⏸.
+  const playingId = playing && previewId ? previewId : null;
+  useEffect(() => {
+    publishSongPlaying(playingId);
+    return () => publishSongPlaying(null);
+  }, [playingId]);
+
   function stepPreview(delta: 1 | -1) {
     const index = TOP_PICKS_SONGS.findIndex(
       (s) => s.id === previewId && !isPubliclyRemoved("song", s.id),
@@ -241,7 +258,7 @@ export function TopPicksSection({
         <FeedEmpty />
       ) : (
         <div className="top-picks__row-wrapper">
-          <div className="top-picks__row" ref={rowRef} onScroll={updateScrollState}>
+          <div className="top-picks__row edge-fade" ref={rowRef} onScroll={updateScrollState}>
             {TOP_PICKS_SONGS.filter((s) => !isPubliclyRemoved("song", s.id)).map((song) => (
               <Link
                 key={song.id}

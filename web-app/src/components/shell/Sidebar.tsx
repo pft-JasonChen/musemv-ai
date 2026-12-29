@@ -201,7 +201,11 @@ export function Sidebar() {
             className="sidebar__challenge"
             aria-label={collapsed ? t("nav.challenge") : undefined}
           >
-            <span className="sidebar__challenge-icon" style={mask("ic_trophy")} aria-hidden="true" />
+            <span
+              className="sidebar__challenge-icon"
+              style={mask("ic_trophy")}
+              aria-hidden="true"
+            />
             <span className="sidebar__challenge-label">{t("nav.challenge")}</span>
           </button>
         </nav>

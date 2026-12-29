@@ -13,6 +13,7 @@
 import { isPubliclyRemoved } from "@/lib/contentModeration";
 import type { HistoryItem } from "@/components/providers/HistoryProvider";
 import { getCommunityMv, getCommunitySong } from "@/lib/mv/community";
+import { getCommunityShort } from "@/lib/agent/content";
 import { SAMPLE_AUDIO, SAMPLE_RESULT_VIDEO, HISTORY_SAMPLES } from "@/lib/mv/mock";
 import { MOCK_USER } from "@/lib/user";
 
@@ -50,6 +51,18 @@ export function resolveShare(id: string | null, history: HistoryItem[]): SharedM
       posterUrl: cMv.thumb,
       videoUrl: cMv.video,
       creator: cMv.creator,
+    };
+  }
+  // An AI Short (2026-12-03) is a video, so it opens as one: the share page
+  // has two kinds — video and audio — and `mv` is the video one.
+  const cShort = getCommunityShort(id);
+  if (cShort) {
+    return {
+      kind: "mv",
+      title: cShort.title,
+      posterUrl: cShort.skill.poster,
+      videoUrl: cShort.skill.video,
+      creator: cShort.creator,
     };
   }
   const cSong = getCommunitySong(id);

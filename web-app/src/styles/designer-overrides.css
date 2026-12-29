@@ -1614,10 +1614,42 @@ a.mv-song-picker__info:focus-visible .mv-song-picker__title {
   font-weight: var(--font-weight-bold);
 }
 
-.mv-song-picker__tab:not(.mv-song-picker__tab--active) {
-  color: rgba(255, 255, 255, 0.6);
+@media (min-width: 768px) {
+  .mv-sheet.mv-song-picker {
+    height: min(700px, 90vh);
+    max-height: 90vh;
+  }
 }
 
+/* Same date — on MY SONGS only, the ALBUM ART plays or pauses a preview, so it
+   is a real `<button>` there (a `<span>` under a clickable row on Sample Songs,
+   which have no detail page and keep the whole-row play): strip the
+   button's own chrome and keep DP's box. My Songs' name + duration are ONE link
+   to the song's result page (its lyrics): no underline, inherit colour, and the title turns
+   purple on hover. */
+button.mv-song-picker__art {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+a.mv-song-picker__info {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.mv-song-picker__info .mv-song-picker__title {
+  transition: color 0.15s ease;
+}
+
+a.mv-song-picker__info:hover .mv-song-picker__title,
+a.mv-song-picker__info:focus-visible .mv-song-picker__title {
+  color: var(--color-accent-purple);
+}
+
+/* (Choose Song's My Songs / Sample Songs tabs used DP's `.mv-song-picker__tab`
+   with local fixes here until 2026-12-03; they are now DP's shared
+   `.tabs__tab`, styled like Home Quick Start's — agent.css.) */
 /* Figma's "Use" pill: 5px/6px padding (was 6px/12px), a 16px radius (was a
    full pill), and a 48px min-width so the label doesn't hug the padding on
    its own — a visibly tighter, less rounded chip than shipped. */
@@ -1825,6 +1857,15 @@ a.mv-song-picker__info:focus-visible .mv-song-picker__title {
    135deg value — not switched over here since that wasn't asked for). */
 .mv-create__cta--active {
   background: var(--gradient-mv);
+}
+
+/* Product owner, 2026-11-27 — the DISABLED Create button is a solid grey, not
+   see-through. The site-wide `button:disabled { opacity: 0.4 }` (A33) turns this
+   floating pill translucent, so the page scrolls visibly behind it. Opacity goes
+   back to 1 here; the grey is DP's own opaque `--neutral-dark-24` background, and
+   the label keeps DP's dimming on the <span>. */
+.mv-create__cta:disabled {
+  opacity: 1;
 }
 
 /* Product owner, 2026-09-22 — "Create MV Directly" (not "Create Storyboard
@@ -6800,25 +6841,6 @@ button:disabled {
   line-height: 16px;
 }
 
-/* Product owner, 2026-11-26 — a community row's optional third line: when the
-   creation was made (`ListItem`'s `date`, used by the "My Creations" rails on
-   /mv/room and /song/create in place of the username). Figma 1367:34073:
-   Caption/M — 11px / 16px Medium, -0.11px, Neutral/Dark/54, one line that
-   ellipsizes. DP's body gap is 3px; Figma puts 4px between the stats and the
-   date, hence the 1px. DP's list-item CSS has no such element at all. */
-.list-item__date {
-  overflow: hidden;
-  margin: 1px 0 0;
-  color: var(--neutral-dark-54);
-  font-family: var(--font-family-primary);
-  font-size: 11px;
-  font-weight: var(--font-weight-medium);
-  line-height: 16px;
-  letter-spacing: -0.11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Card — Figma's flat Video 4:3 variant (Card set, node 5459:91262), added
    2026-10-28 for the Video Shorts template rails. DP's Card.css only draws the
    flat (community=off) Video card at 3:4; every other value of the variant —
@@ -6856,4 +6878,961 @@ button:disabled {
 .upgrade-dialog__tag {
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
+}
+
+/* Product owner, 2026-11-26 — a community row's optional third line: when the
+   creation was made (`ListItem`'s `date`, used by the "My Creations" rails on
+   /mv/room and /song/create in place of the username). Figma 1367:34073:
+   Caption/M — 11px / 16px Medium, -0.11px, Neutral/Dark/54, one line that
+   ellipsizes. DP's body gap is 3px; Figma puts 4px between the stats and the
+   date, hence the 1px. DP's list-item CSS has no such element at all. */
+.list-item__date {
+  overflow: hidden;
+  margin: 1px 0 0;
+  color: var(--neutral-dark-54);
+  font-family: var(--font-family-primary);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ONE corner radius for every picture, tile, card and field on /mv/room (product owner,
+   2026-11-30). It was five: 22px (MV type cards), 14px (buttons, slots, boxes), 12px
+   (template tiles, sample characters) and DP's 13.2px (My Creations). 14px is the one most
+   of the page already used. */
+.mv-create,
+.mv-sheet-overlay {
+  /* The sheets are portalled out of `.mv-create`, and their tiles use it too. */
+  --mv-create-radius: 14px;
+  /* The name on every thumbnail — templates, visual styles, sample characters, and the upload
+     tile's label — is one size (product owner, 2026-11-30). It was 12px on templates and 11px
+     on the rest. */
+  --mv-create-label-size: 12px;
+}
+
+/* Product owner, 2026-11-27 — /mv/room rework (wireframe: MV Feature Room).
+
+   "Start from a Template" (`.mv-create__tpl*`): a row of 4:3 thumbnails; the applied
+   one gets a purple ring and a tick in its top-right corner. Tap a tile to apply it,
+   tap again to unselect.
+   "Sample Characters" (`.mv-create__face*`) is a separate, square-tile row: the two
+   used to share classes and the template redesign should not drag the faces along. */
+.mv-create__tpl-row,
+.mv-create__face-row {
+  display: flex;
+  gap: 12px;
+  /* Room for the active ring (5.5px), which the scroller would otherwise clip. */
+  margin: -6px;
+  padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mv-create__tpl-row::-webkit-scrollbar,
+.mv-create__face-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Templates ── */
+.mv-create__tpl {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  /* Tile width is set from HOW MANY tiles the row shows (product owner, 2026-11-30), so the
+     peek is the same at every window width: `(row - gaps) / count`, with one 12px gap before
+     each tile that follows a whole one. Template row — phone 2.2, tablet 3.5, desktop 3.5
+     (and 3.25 on a full-width panel, 1440px+). `%` is the row's own width. */
+  width: calc((100% - 24px) / 2.2); /* fallback */
+  width: round(calc((100% - 24px) / 2.2), 4px);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .mv-create__tpl {
+    width: calc((100% - 36px) / 3.5); /* fallback */
+    width: round(calc((100% - 36px) / 3.5), 4px);
+  }
+}
+
+@media (min-width: 1440px) {
+  .mv-create__tpl {
+    width: calc((100% - 24px) / 3.25); /* fallback */
+    width: round(calc((100% - 24px) / 3.25), 4px);
+  }
+}
+
+.mv-create__tpl-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  /* No border: a transparent one leaves a gap that reads as a stray outline. Rings
+     are box-shadows drawn OUTSIDE the picture. */
+  border: 0;
+  border-radius: var(--mv-create-radius);
+  object-fit: cover;
+  transition: box-shadow 0.15s ease;
+}
+
+.mv-create__tpl:hover .mv-create__tpl-thumb {
+  box-shadow: 0 0 0 2px var(--white-15);
+}
+
+.mv-create__tpl.mv-create__tpl--active .mv-create__tpl-thumb {
+  box-shadow:
+    0 0 0 2.5px var(--color-accent-purple),
+    0 0 0 5.5px rgba(168, 85, 247, 0.25);
+}
+
+/* The hover preview (`TemplateTile`): the clip sits exactly over the cover and fades in
+   once it is playing. It is under the tick and the name, which come later in the DOM. */
+.mv-create__tpl-video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--mv-create-radius);
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.mv-create__tpl-video--playing {
+  opacity: 1;
+}
+
+/* The name sits ON the bottom of the picture over a black fade. */
+.mv-create__tpl-name {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 20px 8px 7px;
+  border-radius: 0 0 var(--mv-create-radius) var(--mv-create-radius);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: var(--mv-create-label-size);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.12px;
+  line-height: 16px;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* Tick, top-right — shown ONLY on the applied template (product owner, 2026-11-27:
+   no hollow checkbox on the others). Purple disc with a white check. */
+.mv-create__tpl-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-purple);
+  pointer-events: none;
+}
+
+.mv-create__tpl--checked .mv-create__tpl-check {
+  display: flex;
+}
+
+.mv-create__tpl-check::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  -webkit-mask: url("/assets/icons/ui/ic_check.svg") center / contain no-repeat;
+  mask: url("/assets/icons/ui/ic_check.svg") center / contain no-repeat;
+}
+
+/* "See all" beside the section title, and the sheet it opens (product owner,
+   2026-11-27). The link is the Home section headers' own `.section-header__see-all`
+   (purple, chevron) on a <button>, a size down to sit beside a 15px label. */
+.mv-create__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mv-create__see-all {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: var(--font-body-m);
+  line-height: var(--line-height-body-m, 20px);
+}
+
+.mv-create__see-all:hover {
+  background-color: var(--white-15);
+}
+
+.mv-create__see-all .section-header__see-all-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Sheet: every template as a grid of the row's own tiles. Taller than the song
+   picker needs to be, so it takes the height of its content (capped by `.mv-sheet`'s
+   80vh) and scrolls inside the body. */
+@media (min-width: 768px) {
+  .mv-template-list {
+    max-width: 720px;
+  }
+}
+
+.mv-template-list .mv-sheet__header {
+  flex-shrink: 0;
+}
+
+.mv-template-list .mv-sheet__body {
+  flex: 1;
+  min-height: 0;
+  /* Room for the selected ring (5.5px) inside the scroller. */
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--white-15) transparent;
+}
+
+/* Fade the grid out where it is cut off, so a half-visible row reads as "more
+   below" rather than as a hard crop (set by `TemplateListSheet`'s scroll handler). */
+.mv-template-list .mv-sheet__body[data-fade="b"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+}
+
+.mv-template-list .mv-sheet__body[data-fade="t"] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 56px);
+  mask-image: linear-gradient(to bottom, transparent, #000 56px);
+}
+
+.mv-template-list .mv-sheet__body[data-fade="tb"] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent
+  );
+}
+
+.mv-template-list__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .mv-template-list__grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Apply: the gradient button under the grid on desktop / tablet, centred at
+   Button.css's 230px minimum for a large primary. On a phone it is the check in the
+   sheet's header instead (`MvSheet` `confirm`), so the button is not drawn there.
+   The sheet's own Cancel / Confirm footer (≥768px) is hidden — this button is the
+   confirm. */
+.mv-template-list__actions {
+  display: grid;
+  grid-template-columns: 230px;
+  flex-shrink: 0;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+@media (max-width: 767px) {
+  .mv-template-list__actions {
+    display: none;
+  }
+}
+
+.mv-template-list .mv-sheet__footer {
+  display: none;
+}
+
+/* Tablet / phone layout (`TemplateListSheet`, product owner, 2026-11-30): a main display
+   of the template last tapped, over a single row of the same 4:3 tiles. The covers are
+   16:9, so the display shows them whole. */
+/* The compact body is not a scroller: its row bleeds sideways into the sheet's padding,
+   which inside a scroll container made a stray horizontal scrollbar. */
+.mv-template-list .mv-template-list__body--compact {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.mv-template-list__stage {
+  flex-shrink: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+}
+
+.mv-template-list__stage-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The row bleeds to the sheet's edges (its padding is 20px on a phone, 32px on a
+   tablet), so the next tiles peek in; the sheet's body scrolls vertically only if the
+   window is too short for display + row. */
+.mv-template-list__row {
+  flex-shrink: 0;
+  margin: 4px -20px -6px;
+  padding: 6px 20px;
+}
+
+.mv-template-list__row .mv-create__tpl {
+  width: 112px;
+}
+
+/* Previous / Next on the row (product owner, 2026-12-08; `RowArrows`, skinned by
+   `.mv-create__row-wrap`). The wrapper takes the row's bleed so the row keeps its faded
+   ends at the sheet's edges; the arrows sit over them, centred on the tiles. */
+.mv-template-list__row-wrap {
+  flex-shrink: 0;
+  margin: 4px -20px -6px;
+}
+
+.mv-template-list__row-wrap .mv-template-list__row {
+  margin: 0;
+}
+
+/* The arrows' outer edges line up with the display above (the sheet's padding: 20px on
+   a phone, 32px from 768px), not the sheet's edges (product owner, 2026-12-08). */
+.mv-template-list__row-wrap .mv-create__row-prev {
+  left: 20px;
+}
+
+.mv-template-list__row-wrap .mv-create__row-next {
+  right: 20px;
+}
+
+@media (min-width: 768px) {
+  .mv-template-list__row-wrap .mv-create__row-prev {
+    left: 32px;
+  }
+
+  .mv-template-list__row-wrap .mv-create__row-next {
+    right: 32px;
+  }
+}
+
+@media (min-width: 768px) {
+  .mv-template-list__row-wrap {
+    margin-right: -32px;
+    margin-left: -32px;
+  }
+
+  .mv-template-list__row {
+    margin-right: -32px;
+    margin-left: -32px;
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+
+  .mv-template-list__row .mv-create__tpl {
+    width: 144px;
+  }
+}
+
+.mv-template-list__grid .mv-create__tpl {
+  width: 100%;
+}
+
+/* ── Sample Characters: square tiles, name over a black fade ── */
+.mv-create__face {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: 56px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* Sizes set by eye (product owner, 2026-11-30): 56px on a phone, 72px from tablet up.
+   64px — the "My Creations" thumbnail's size — read smaller on screen than it measures,
+   because these tiles are portraits with a caption over them. */
+@media (min-width: 768px) {
+  .mv-create__face {
+    width: 72px;
+  }
+}
+
+.mv-create__face-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: var(--mv-create-radius);
+  object-fit: cover;
+  transition: box-shadow 0.15s ease;
+}
+
+.mv-create__face:hover .mv-create__face-thumb {
+  box-shadow: 0 0 0 2px var(--white-15);
+}
+
+.mv-create__face-name {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 16px 4px 5px;
+  border-radius: 0 0 var(--mv-create-radius) var(--mv-create-radius);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: var(--mv-create-label-size);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.12px;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Character Photo slots (product owner, 2026-11-27 / 2026-11-30). 120px below desktop —
+   DP's 180px is a lot of empty box for an optional upload. From desktop (1024px) they are
+   as tall as the template thumbnails, whose width there is `(row - 36px) / 3.5` (and
+   `(row - 24px) / 3.25` from 1440px): so three quarters of that. The section is a size
+   container so `cqw` is the same row width the tile's own `%` resolves against. Tablet and
+   phone keep 120px. */
+.mv-create__section--chars {
+  container-type: inline-size;
+}
+
+.mv-create__photo-slot {
+  height: 120px;
+}
+
+@media (min-width: 1024px) {
+  .mv-create__photo-slot {
+    height: calc((100cqw - 36px) / 3.5 * 0.75); /* fallback */
+    height: calc(round(calc((100cqw - 36px) / 3.5), 4px) * 0.75);
+  }
+}
+
+@media (min-width: 1440px) {
+  .mv-create__photo-slot {
+    height: calc((100cqw - 24px) / 3.25 * 0.75); /* fallback */
+    height: calc(round(calc((100cqw - 24px) / 3.25), 4px) * 0.75);
+  }
+}
+
+/* Product owner, 2026-11-27 — the phone header's confirm check is a SOLID purple
+   disc, not DP's 20% tint (which reads as an inactive grey-violet). `.mv-sheet__confirm`
+   is shared by every `MvSheet` that confirms — Settings, the Template sheets, Trim,
+   the Face picker's siblings — so one rule fixes them all together. */
+.mv-sheet__confirm {
+  background: var(--color-accent-purple);
+}
+
+/* Disabled confirm (product owner, 2026-11-27; Figma "Settings" sheet): a SOLID grey
+   disc with a dimmed check, not the site-wide 40%-opacity purple (A33), which read as
+   a faded violet. Applies to every `MvSheet` confirm that can be disabled (the
+   Templates sheet while nothing is marked, Trim below its 30s floor). */
+.mv-sheet__confirm:disabled {
+  background: var(--neutral-dark-24);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.mv-sheet__confirm:disabled .mv-sheet__confirm-icon {
+  opacity: 0.4;
+}
+
+/* The Templates sheet's own Apply button, disabled: the same solid grey as the
+   disabled Create Music Video button, label dimmed. */
+.mv-template-list__actions .button:disabled {
+  background: var(--neutral-dark-24);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.mv-template-list__actions .button:disabled .button__label {
+  opacity: 0.4;
+}
+
+/* Sample Characters "See all" sheet (product owner, 2026-11-27): up to two picks,
+   numbered in pick order. Shell, Apply button and bottom fade are the Templates
+   sheet's (`.mv-template-list*`); only the grid, the tiles' picked state and the
+   number badge are new. */
+.mv-character-list__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .mv-character-list__grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.mv-character-list__grid .mv-create__face {
+  width: 100%;
+}
+
+.mv-create__face--picked .mv-create__face-thumb {
+  box-shadow:
+    0 0 0 2.5px var(--color-accent-purple),
+    0 0 0 5.5px rgba(168, 85, 247, 0.25);
+}
+
+.mv-create__face-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-purple);
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* A face already in a slot, or any unpicked face once the slots are spoken for. */
+.mv-create__face[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+
+/* The ✕ at the end of the applied-template button in the description box. A DpIcon
+   (mask set inline), so it needs its own size and a fill. */
+.mv-create__idea-remove {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-left: 2px;
+  background-color: currentColor;
+  opacity: 0.7;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+/* Product owner, 2026-11-30 — the description box is taller on desktop and tablet. A
+   template now writes a ~1,500-1,900 character, seven-section prompt, and DP's 84px
+   (four lines) showed the first sentence of it. Phones keep DP's height. Lowered from
+   240px to 160px on 2026-12-03 (product owner): the box was taller than it needed to be,
+   and a template's full prompt scrolls inside it. */
+@media (min-width: 768px) {
+  .mv-create__textarea {
+    min-height: 160px;
+  }
+}
+
+/* Visual Style row (`VisualStyleRow`, product owner, 2026-11-30): the template row's own
+   4:3 tiles, plus an upload tile (the first one, empty) and the same tile filled with the
+   image in use and a ✕ to remove it. */
+/* The empty first tile is the 2nd Character slot's empty state — DP's `.mv-create__photo-add`
+   (dashed border, glass circle, 14px/20px medium label) at the template tile's 4:3 size.
+   The extra class beats `.mv-create__tpl`'s resets above. */
+.mv-create__tpl--upload.mv-create__photo-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  aspect-ratio: 4 / 3;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px dashed var(--white-15);
+  border-radius: 14px;
+  background: var(--neutral-dark-04);
+}
+
+/* The filled first tile: its select button covers the tile, and the delete button (the
+   Character Photo slot's own frosted circle, `.mv-create__photo-circle-btn`) sits over its
+   bottom-right corner. */
+.mv-create__tpl-main {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.mv-create__tpl-action {
+  position: absolute;
+  right: 8px;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.mv-create__tpl-action--bottom {
+  bottom: 8px;
+}
+
+/* Keep a long name clear of the delete button. */
+.mv-create__tpl--filled .mv-create__tpl-name {
+  padding-right: 48px;
+}
+
+/* Every frosted circle button on a thumbnail — the Delete / Edit buttons on a filled
+   Character Photo slot and on the Visual Style tile — blurs what is behind it (product
+   owner, 2026-11-30). DP's own blur is 2px; 4px reads on a photo. Both properties, as
+   everywhere (the build repairs the unprefixed one; see AGENTS.md). */
+.mv-create__photo-circle-btn {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* "Select MV Type" cards (product owner, 2026-11-30): the same selected signal as every
+   thumbnail below them — the purple ring drawn OUTSIDE the picture (2.5px + a 3px glow) and
+   the tick in the top-right corner — instead of DP's 4px inset border. The border goes, so
+   the video fills the card edge to edge like the template tiles. The tick is
+   `.mv-create__tpl-check`, shown by `.mv-create__tpl--checked` on the active card. */
+.mv-create__style-card {
+  border: 0;
+  border-radius: var(--mv-create-radius);
+  transition: box-shadow 0.15s ease;
+}
+
+.mv-create__style-card:hover {
+  box-shadow: 0 0 0 2px var(--white-15);
+}
+
+.mv-create__style-card.mv-create__style-card--active {
+  box-shadow:
+    0 0 0 2.5px var(--color-accent-purple),
+    0 0 0 5.5px rgba(168, 85, 247, 0.25);
+}
+
+.mv-create__style-card .mv-create__tpl-check {
+  z-index: 1;
+}
+
+/* Product owner, 2026-11-30 — a little more air between the room's sections: 28px, up from
+   DP's 24px (the selected ring now spills 5.5px into the gap, which made 24px read tight).
+   The 12px between a section's title and its content is unchanged. */
+.mv-create__panel {
+  gap: 28px;
+}
+
+/* The Visual Style row is the quiet one (product owner, 2026-11-30): its tiles are about
+   two thirds the size of the Template row's, so the templates read as the headline. Same
+   4:3, same radius, same ring and tick — just smaller, with the parts inside scaled to fit. */
+/* Visual Style: phone 3.2 tiles, tablet 4.5, desktop 4.2 (product owner, 2026-11-30), by
+   the same `(row - gaps) / count` rule as the Template row. */
+.mv-create__tpl-row--compact .mv-create__tpl {
+  width: calc((100% - 36px) / 3.2); /* fallback */
+  width: round(calc((100% - 36px) / 3.2), 4px);
+}
+
+@media (min-width: 768px) {
+  .mv-create__tpl-row--compact .mv-create__tpl {
+    width: calc((100% - 48px) / 4.5); /* fallback */
+    width: round(calc((100% - 48px) / 4.5), 4px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .mv-create__tpl-row--compact .mv-create__tpl {
+    width: calc((100% - 48px) / 4.2); /* fallback */
+    width: round(calc((100% - 48px) / 4.2), 4px);
+  }
+}
+
+.mv-create__tpl-row--compact .mv-create__tpl-name {
+  padding: 14px 6px 5px;
+}
+
+.mv-create__tpl-row--compact .mv-create__tpl-check {
+  top: 6px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+}
+
+.mv-create__tpl-row--compact .mv-create__tpl-check::after {
+  width: 11px;
+  height: 11px;
+}
+
+.mv-create__tpl-row--compact .mv-create__tpl-action {
+  right: 6px;
+  bottom: 6px;
+}
+
+.mv-create__tpl-row--compact .mv-create__photo-circle-btn {
+  width: 14px;
+  height: 14px;
+  padding: 3px;
+}
+
+.mv-create__tpl-row--compact .mv-create__photo-circle-icon {
+  width: 9px;
+  height: 9px;
+}
+
+/* The empty upload tile: a smaller circle and label so the pair still fits the shorter tile. */
+.mv-create__tpl-row--compact .mv-create__tpl--upload.mv-create__photo-add {
+  gap: 6px;
+  padding: 6px;
+}
+
+.mv-create__tpl-row--compact .mv-create__photo-add-circle {
+  width: 14px;
+  height: 14px;
+  padding: 6px;
+}
+
+.mv-create__tpl-row--compact .mv-create__photo-add-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.mv-create__tpl-row--compact .mv-create__photo-add-text {
+  font-size: var(--mv-create-label-size);
+  line-height: 16px;
+  letter-spacing: -0.12px;
+  white-space: nowrap;
+}
+
+/* Phones: "Upload photo" fills the 92px tile edge to edge, so it reads "Upload" (product
+   owner, 2026-11-30). The button keeps `aria-label="Upload photo"`. */
+@media (max-width: 767px) {
+  .mv-create__tpl-row--compact .mv-create__photo-add-noun {
+    display: none;
+  }
+}
+
+/* Whole-pixel tile sizes (product owner, 2026-11-30: no decimals). Every width above is
+   rounded to the nearest 4px with `round()`, so the 4:3 height (width x 3/4) is a whole
+   number too; the declaration before each one is the unrounded fallback for a browser
+   without `round()`. The visible count stays within a hair of the target (2.5 stays 2.5). */
+
+
+/* /mv/room — Previous / Next on the Template, Sample Characters and Style
+   Reference rows (product owner, 2026-12-02; `RowArrows.tsx`). Same treatment
+   as Home's rails: a ghost IconButton at Home's 46px size, centred on the row,
+   revealed while the row is hovered, and only rendered while the row can still
+   scroll that way. Touch-only devices swipe, so the buttons are not shown there. */
+.mv-create__row-wrap {
+  position: relative;
+}
+
+.mv-create__row-prev,
+.mv-create__row-next {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.mv-create__row-prev {
+  left: 8px;
+}
+
+.mv-create__row-next {
+  right: 8px;
+}
+
+.mv-create__row-wrap:hover :is(.mv-create__row-prev, .mv-create__row-next),
+.mv-create__row-wrap:focus-within :is(.mv-create__row-prev, .mv-create__row-next) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mv-create__row-wrap :is(.mv-create__row-prev, .mv-create__row-next) .icon-button--large {
+  width: 46px;
+  height: 46px;
+}
+
+.mv-create__row-wrap
+  :is(.mv-create__row-prev, .mv-create__row-next)
+  .icon-button--large
+  .icon-button__icon {
+  width: 26px;
+  height: 26px;
+}
+
+@media (hover: none) {
+  .mv-create__row-prev,
+  .mv-create__row-next {
+    display: none;
+  }
+}
+
+/* Product owner, 2026-12-03 — /mv/room restructure.
+
+   1. The templates are desktop's right rail (`TemplateRail`), in place of My
+      Creations; the panel's own template row shows only below 1024px, where the
+      rail (`.mv-create__side`) is already hidden. The rail stays sticky (DP's
+      `top: 100px`) and is capped to the viewport, so its list scrolls inside it
+      and the whole catalogue is always one scroll away from the form.
+   2. Four character slots, not two: one row of squares (see below). */
+@media (min-width: 1024px) {
+  .mv-create__section--template {
+    display: none;
+  }
+
+  .mv-tpl-rail {
+    max-height: calc(100dvh - 124px);
+  }
+}
+
+/* Two per row at 4:3. The negative margin + padding leaves room for the applied
+   tile's 5.5px ring, which the scroller would otherwise clip (as `.mv-create__tpl-row`). */
+.mv-tpl-rail__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.mv-tpl-rail__list::-webkit-scrollbar {
+  display: none;
+}
+
+.mv-tpl-rail .mv-create__tpl {
+  width: 100%;
+}
+
+/* The vertical twin of `.edge-fade`: fade the end that has more to scroll to. */
+.mv-tpl-rail__list[data-fade="t"] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 48px);
+  mask-image: linear-gradient(to bottom, transparent, #000 48px);
+}
+
+.mv-tpl-rail__list[data-fade="b"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+}
+
+.mv-tpl-rail__list[data-fade="tb"] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 48px,
+    #000 calc(100% - 48px),
+    transparent
+  );
+  mask-image: linear-gradient(to bottom, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
+
+/* One row of square slots at every width. Phones show 2.6 of them and scroll
+   sideways (product owner, 2026-12-03), with the rows' `.edge-fade`; from 768px
+   all four fit. */
+.mv-create__photos {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mv-create__photos::-webkit-scrollbar {
+  display: none;
+}
+
+.mv-create__photos .mv-create__photo-slot {
+  flex: 0 0 auto;
+  width: calc((100% - 24px) / 2.6); /* fallback */
+  width: round(calc((100% - 24px) / 2.6), 4px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* Phones: 2.6 slots per row (120px at 375, product owner 2026-12-03 — was 2.2,
+   140px), so the empty slot's padding and label step down to fit. */
+@media (max-width: 767px) {
+  .mv-create__photos .mv-create__photo-add {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .mv-create__photos .mv-create__photo-add-text {
+    font-size: var(--font-label-m);
+  }
+}
+
+@media (min-width: 768px) {
+  .mv-create__photos .mv-create__photo-slot {
+    flex: 1 1 0;
+    width: auto;
+  }
+}
+
+/* The Idea box is brought into view after a template is applied from the rail
+   (`showTemplateArea`, `block: "nearest"`): the margins keep it clear of the top
+   bar and of the floating Create button docked at the bottom. */
+.mv-create__section--idea {
+  scroll-margin: 100px 0 120px;
+}
+
+/* Product owner, 2026-12-03 — Choose Song's genre tabs under Sample Songs
+   (`ChooseSongModal`). The chips themselves are Home Quick Start's category
+   chips (`.home-explore__sub*` in agent.css); only the spacing under the source
+   tabs is set here. */
+.mv-song-picker__genres {
+  flex-shrink: 0;
+  margin: 0 0 8px;
+}
+
+/* Product owner, 2026-12-03 — Song Library / Import Audio read too big in their
+   stacked (icon over label) layout below desktop: Label/M 13px instead of DP's
+   Title/XS 15px. Desktop's side-by-side buttons keep 15px. */
+@media (max-width: 1023px) {
+  .mv-create__song-option {
+    font-size: var(--font-label-m);
+  }
 }

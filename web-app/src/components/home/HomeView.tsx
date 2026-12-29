@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useMediaQuery, PHONE_QUERY } from "@/lib/ssr";
-import { HeroBannerSection } from "./HeroBannerSection";
-import { HeroBannerSectionV3 } from "./HeroBannerSectionV3";
-import { ToolSelectorSection } from "./ToolSelectorSection";
-import { ToolSelectorSectionV3 } from "./ToolSelectorSectionV3";
-import { ChallengeBanner } from "./ChallengeBanner";
+import { AgentComposer } from "./AgentComposer";
 import { NewMVsSection } from "./NewMVsSection";
+import { TrendingShortsSection } from "./TrendingShortsSection";
 import { TopPicksSection } from "./TopPicksSection";
 import { NewSongsSection } from "./NewSongsSection";
+import { ChallengeBanner } from "./ChallengeBanner";
+import { useMediaQuery, PHONE_QUERY } from "@/lib/ssr";
 
 /**
  * ── MIGRATED TO THE DESIGNER UI — the landing page, and the 17th route ──────
@@ -90,31 +88,46 @@ import { NewSongsSection } from "./NewSongsSection";
  * (`activeSongSection !== null`), passed to `NewSongsSection` as
  * `barVisible` — see its own header comment for why it, not `TopPicksSection`,
  * needs to know that regardless of which section's bar is actually showing.
+ *
+ * The home redesign (2026-11-26) briefly dropped `NewSongsSection`; the product
+ * owner asked for it back on 2026-12-01.
  */
 export function HomeView() {
-  const isPhone = useMediaQuery(PHONE_QUERY);
   const [activeSongSection, setActiveSongSection] = useState<"top-picks" | "new-songs" | null>(
     null,
   );
-
+  // Tab-switch fade-up (product owner, 2026-11-26): every switch bumps this and
+  // the page flips between two identical keyframes ("a" / "b", agent.css) so the
+  // animation restarts WITHOUT remounting a section — a remount would reload the
+  // rails' media and reset their scroll. Absent until the first switch, so the
+  // page load itself does not animate.
+  const [tabSwitches, setTabSwitches] = useState(0);
+  const isPhone = useMediaQuery(PHONE_QUERY);
   return (
-    <div className="home-page">
-      {isPhone ? (
-        <>
-          <HeroBannerSection />
-          <ToolSelectorSection />
-        </>
-      ) : (
-        <>
-          <ToolSelectorSectionV3 />
-          <HeroBannerSectionV3 />
-          {/* AI Music Video Challenge (2026-10-29): desktop puts it straight
-              under the hero, phones further down — see ChallengeBanner. */}
-          <ChallengeBanner />
-        </>
-      )}
+    <div
+      className="home-page"
+      data-tab-switch={tabSwitches === 0 ? undefined : tabSwitches % 2 === 1 ? "a" : "b"}
+    >
+      {/* feature/video-agent-home: the Agent composer replaces both tool
+          selectors, and the hero filmstrip now lives INSIDE it as the Music
+          Video tab's inspiration row (compact, "Use this style" fills the
+          prompt) — so this screen no longer branches on width at all. Phones
+          follow the chat-based Figma draft (4854:71391) and open on the
+          composer. `ToolSelectorSection(V3)` and the phone
+          `HeroBannerSection` stay in the tree until the design is signed off,
+          so reverting is a small change. */}
+      <AgentComposer onModeChange={() => setTabSwitches((n) => n + 1)} />
+      {/* AI Music Video Challenge (ported from main, 2026-12-24): straight under
+          Recent, the composer's last row, at every width (product owner). The
+          728×90 desktop banner, or the compact card on phones — see
+          ChallengeBanner. */}
+      <ChallengeBanner compact={isPhone} />
+      {/* Shelves: Made with AI Shorts (2026-12-03), MVs, then the two Songs
+          shelves (Top Picks, New Songs).
+          New Songs was dropped by the 2026-11-26 redesign and restored on
+          2026-12-01 at the product owner's request. */}
+      <TrendingShortsSection />
       <NewMVsSection />
-      {isPhone && <ChallengeBanner compact />}
       <TopPicksSection
         suspend={activeSongSection === "new-songs"}
         onPreviewOpen={() => setActiveSongSection("top-picks")}
