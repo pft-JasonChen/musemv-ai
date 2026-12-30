@@ -13,7 +13,9 @@ import { GuideHint } from "./GuideHint";
  *   is picked and never shows a price (2026-10-15).
  * · Every row responds, one pick per question (2026-10-08).
  * · The pen row counts as a pick as soon as it is focused or typed in; Enter = Next.
- * · Rows are numbered when there are 3+ (pen row included) or `num` asks for it.
+ * · Rows are numbered whenever there are 2+ options, or `num` asks for it; a lone
+ *   option (a confirm such as "Confirm and continue") stays bare — Figma Agent
+ *   Chat/Survey 6489:2603 (2026-12-30; was 3+ counting the pen row).
  * · ‹ steps back a question and drops its answer.
  * · Dragging the grabber down past 80px (after a 14px dead zone) folds the card
  *   into a bar over the input; tapping the bar opens it again.
@@ -41,7 +43,7 @@ export function AgentSurvey({
   const grab = useRef<{ y: number; moved: boolean; pointer: number } | null>(null);
 
   const q = qs[i];
-  const numbered = q.num || q.options.length + (q.free ? 1 : 0) > 2;
+  const numbered = q.num || q.options.length >= 2;
   const canNext = sel !== null && (sel.index !== -1 || sel.value !== "");
 
   function swap(fn: () => void) {

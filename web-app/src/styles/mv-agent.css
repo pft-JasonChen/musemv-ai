@@ -197,34 +197,38 @@
   background: var(--color-accent-purple);
 }
 
-/* Phones: one column, switched by Chat / Workspace. */
+/* Phones: one column, switched by Chat / Workspace — Figma "Segment Control"
+   (Surface=Solid, 6822:44823): a #212127 track with no inset, 31px tabs, and
+   one white pill for the active tab. */
 .mva-switch {
   display: flex;
   flex-shrink: 0;
-  gap: 4px;
-  margin: 8px 16px;
-  padding: 3px;
-  border-radius: var(--radius-pill);
+  margin: 10px 16px 8px;
+  border-radius: 55px;
   background: var(--neutral-dark-14);
 }
 
 .mva-switch__tab {
   position: relative;
   flex: 1;
-  height: 32px;
+  min-width: 48px;
+  height: 31px;
+  padding: 0 4px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 16px;
   background: transparent;
   color: var(--neutral-dark-64);
   font-family: var(--font-family-primary);
-  font-size: 13px;
-  font-weight: var(--font-weight-bold);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
+  letter-spacing: -0.01em;
   cursor: pointer;
 }
 
 .mva-switch__tab--on {
-  background: var(--neutral-dark-24);
-  color: #fff;
+  background: #fff;
+  color: var(--neutral-dark-04);
 }
 
 .mva-switch__dot {
@@ -1455,9 +1459,15 @@
   cursor: pointer;
 }
 .agent-chats__new-icon {
+  flex-shrink: 0;
   width: 16px;
   height: 16px;
   background: currentColor;
+  /* ic_add.svg is drawn on a 24px grid: without these the mask is clipped to
+     its top-left 16px and the plus sits low and off-centre. */
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
 }
 .agent-chats__list {
   flex: 1;
@@ -1567,4 +1577,600 @@
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.01em;
   outline: none;
+}
+
+/* ── Edit Title & Subtitles (Figma "Agent Editor/Edit Title & Subtitles" 6982:6388,
+   opened by the MV step's Edit — Desktop 6983:60061, Phone 6983:60289). Desktop: a
+   centred dialog, preview left / settings right. Phone: a bottom sheet. ── */
+.mva-tsd {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.mva-tsd--visible {
+  opacity: 1;
+}
+
+.mva-tsd__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+.mva-tsd__card {
+  position: relative;
+  width: min(1200px, 100%);
+  max-height: 100%;
+  border-radius: 26px;
+  background: var(--neutral-dark-09);
+  color: #fff;
+  font-family: var(--font-family-primary);
+  transform: scale(0.96);
+  transition:
+    transform 0.3s ease,
+    height 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  overflow: hidden;
+}
+
+/* Holds the padding, so the card's height is exactly this box's (see Body). */
+.mva-tsd__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 32px;
+}
+
+.mva-tsd--visible .mva-tsd__card {
+  transform: none;
+}
+
+.mva-tsd__handle {
+  display: block;
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--white-15);
+}
+
+.mva-tsd__hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mva-tsd__spacer {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+}
+
+.mva-tsd__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+  font-weight: var(--font-weight-bold);
+  line-height: 24px;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+.mva-tsd__close {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0.6px solid var(--white-15);
+  border-radius: 20px;
+  background: var(--white-15);
+  backdrop-filter: blur(3px);
+  color: #fff;
+  cursor: pointer;
+}
+
+.mva-tsd__close-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.mva-tsd__body {
+  display: flex;
+  gap: 32px;
+  height: min(568px, calc(100dvh - 48px - 64px - 48px));
+  min-height: 0;
+}
+
+/* The stage fits the video by its own ratio (`--r`), never cropped. */
+.mva-tsd__stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  border: 1px solid var(--white-15);
+  border-radius: 14px;
+  background: var(--neutral-dark-04);
+  overflow: hidden;
+  container-type: size;
+}
+
+.mva-tsd__screen {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--r, 1.7778)));
+  aspect-ratio: var(--r, 1.7778);
+  background: var(--neutral-dark-09);
+  container-type: inline-size;
+}
+
+.mva-tsd__video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mva-tsd__watermark {
+  position: absolute;
+  top: 2.2cqw;
+  left: 2.2cqw;
+  width: 18.8cqw;
+  height: auto;
+  pointer-events: none;
+}
+
+.mva-tsd__ov-title {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6cqw;
+  max-width: 34cqw;
+  transform: translate(-50%, -60%);
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 0.6cqw 1.2cqw rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.mva-tsd__ov-name {
+  padding: 0.3cqw 0;
+  border-top: max(1px, 0.3cqw) solid #fff;
+  border-bottom: max(1px, 0.3cqw) solid #fff;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 3.2cqw;
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.mva-tsd__ov-author {
+  font-size: 1.6cqw;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+}
+
+.mva-tsd__ov-sub {
+  position: absolute;
+  bottom: 18%;
+  left: 50%;
+  width: 28cqw;
+  margin: 0;
+  transform: translateX(-50%);
+  color: #fff;
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: 1.9cqw;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.mva-tsd__settings {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 20px;
+  width: 360px;
+  min-height: 0;
+}
+
+.mva-tsd__seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 55px;
+  background: var(--neutral-dark-14);
+}
+
+.mva-tsd__seg-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+
+.mva-tsd__seg-btn--on {
+  background: #fff;
+  color: var(--neutral-dark-04);
+}
+
+.mva-tsd__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.mva-tsd__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mva-tsd__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mva-tsd__label {
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  letter-spacing: -0.01em;
+}
+
+/* Figma "Selection/Toggle" is 42×22 — DP's ToggleSwitch is 36×20. */
+.mva-tsd .toggle-switch__track {
+  width: 42px;
+  height: 22px;
+}
+
+.mva-tsd .toggle-switch__knob {
+  width: 18px;
+  height: 18px;
+}
+
+.mva-tsd .toggle-switch__track--on .toggle-switch__knob {
+  transform: translateX(20px);
+}
+
+.mva-tsd__input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--white-15);
+  border-radius: 14px;
+  background: var(--neutral-dark-09);
+}
+
+.mva-tsd__input input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+
+.mva-tsd__input--off {
+  opacity: 0.4;
+}
+
+.mva-tsd__count {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+}
+
+.mva-tsd__clear {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0.6px solid var(--white-15);
+  border-radius: 20px;
+  background: var(--white-15);
+  color: #fff;
+  cursor: pointer;
+}
+
+.mva-tsd__clear-icon {
+  width: 12px;
+  height: 12px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.mva-tsd__looks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mva-tsd__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mva-tsd__grid--off {
+  opacity: 0.4;
+}
+
+.mva-tsd__look {
+  position: relative;
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border: 1.25px solid var(--white-15);
+  border-radius: 15.5px;
+  background: var(--neutral-dark-14);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.mva-tsd__look:disabled {
+  cursor: default;
+}
+
+.mva-tsd__look img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mva-tsd__look--on {
+  border: 3.3px solid var(--color-accent-purple);
+  box-shadow: 0 0 0 3.3px rgba(168, 85, 247, 0.25);
+}
+
+.mva-tsd__look-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--color-accent-purple);
+  color: #fff;
+}
+
+.mva-tsd__look-check-icon {
+  width: 12px;
+  height: 12px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* "Button/Pill - Credits": accent once there is something to save, grey before. */
+.mva-tsd__save {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-accent-purple);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+
+.mva-tsd__cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+}
+
+.mva-tsd__cost img {
+  width: 14px;
+  height: 14px;
+}
+
+.mva-tsd__save:disabled {
+  background: var(--neutral-dark-24);
+  cursor: default;
+}
+
+.mva-tsd__save:disabled {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.mva-tsd__save:disabled .mva-tsd__cost img {
+  opacity: 0.4;
+}
+
+@media (max-width: 767px) {
+  .mva-tsd {
+    align-items: flex-end;
+    padding: 17px 0 0;
+  }
+
+  .mva-tsd__card {
+    width: 100%;
+    max-height: 100%;
+    border-radius: 26px 26px 0 0;
+    overflow-y: auto;
+    transform: translateY(100%);
+  }
+
+  .mva-tsd__inner {
+    gap: 12px;
+    padding: 12px 16px 24px;
+  }
+
+  .mva-tsd__title {
+    font-size: 15px;
+    line-height: 18px;
+    letter-spacing: 0;
+  }
+
+  .mva-tsd__body {
+    flex-direction: column;
+    gap: 12px;
+    height: auto;
+  }
+
+  .mva-tsd__stage {
+    flex: none;
+    height: 162px;
+  }
+
+  .mva-tsd__settings {
+    gap: 12px;
+    width: 100%;
+  }
+
+  .mva-tsd__seg {
+    gap: 0;
+    padding: 0;
+  }
+
+  .mva-tsd__seg-btn {
+    height: 31px;
+    padding: 0 4px;
+    border-radius: 16px;
+    color: var(--neutral-dark-64);
+  }
+
+  .mva-tsd__seg-btn--on {
+    color: var(--neutral-dark-04);
+  }
+
+  .mva-tsd__content {
+    gap: 16px;
+    overflow: visible;
+  }
+
+  .mva-tsd__looks {
+    gap: 8px;
+  }
+
+  /* One sideways strip of 62px looks, running to the sheet's edge. */
+  .mva-tsd__grid {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: -3px -16px;
+    padding: 3px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .mva-tsd__look {
+    width: 62px;
+    height: 62px;
+    border-width: 0.9px;
+    border-radius: 11.4px;
+  }
+
+  .mva-tsd__look--on {
+    border-width: 2.45px;
+    box-shadow: 0 0 0 2.45px rgba(168, 85, 247, 0.25);
+  }
+
+  .mva-tsd__look-check {
+    top: 4px;
+    right: 4px;
+    padding: 3px;
+  }
+
+  .mva-tsd__look-check-icon {
+    width: 9px;
+    height: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mva-tsd,
+  .mva-tsd__card {
+    transition: none;
+  }
+}
+
+/* Phone Workspace toast: the chat column's toast is hidden with it, so the
+   same pill floats above the bottom of the screen here. */
+.agent-page__toast.mva-work__toast {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+/* Agent scrollers (chat list, Workspace, Chats sheet, editor settings): a thin
+   white-15 thumb on a clear track instead of the OS's grey bar — the same
+   treatment as the template sheet (`.mv-template-list .mv-sheet__body`). The
+   thumb brightens while the pointer is over the scroller (2026-12-30). */
+.agent-page__scroll,
+.mva-work,
+.agent-chats__list,
+.mva-tsd__content {
+  scrollbar-width: thin;
+  scrollbar-color: var(--white-15) transparent;
+}
+
+.agent-page__scroll:hover,
+.mva-work:hover,
+.agent-chats__list:hover,
+.mva-tsd__content:hover {
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
 }

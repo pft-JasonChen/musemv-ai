@@ -14,6 +14,14 @@ import {
   type StepId,
 } from "@/lib/mvAgent/content";
 import type { MvRunState } from "./useMvAgentRun";
+import { MvTitleDialog, type MvTitleSettings } from "./MvTitleDialog";
+import { ChangeCoverDialog } from "@/components/mv/ChangeCoverDialog";
+import { EnhanceButton } from "@/components/ui/EnhanceButton";
+import { useCredits } from "@/components/providers/CreditsProvider";
+import { useSubscribe } from "@/components/providers/SubscribeProvider";
+import { randomCoverImage } from "@/lib/mv/mock";
+import { COST_COVER, DESCRIPTION_MAX } from "@/lib/mv/types";
+import type { CoverSource, FrameScene } from "@/lib/mv/customCover";
 
 /**
  * The MV Agent's workspace — Figma "MV Agent — Panel tabs" (6849:45416):
@@ -21,9 +29,11 @@ import type { MvRunState } from "./useMvAgentRun";
  *
  * · The stepper's Done and Current steps are tabs; Todo steps are not
  *   clickable. The selected step follows the run until the user picks one.
- * · Every Edit — a section's ✎, a storyboard card's Edit, Change cover —
- *   writes a starter request into the chat input (`onEdit`): the Agent is
- *   edited by talking to it, and the dedicated editors are a later phase.
+ * · Most Edits — a section's ✎, a storyboard card's Edit —
+ *   write a starter request into the chat input (`onEdit`): the Agent is
+ *   edited by talking to it. The MV step is the exception: its Edit opens
+ *   the Edit Title & Subtitles editor (`MvTitleDialog`), and Change cover
+ *   opens the shared Change Cover sheet (`ChangeCoverDialog`, as /mv/edit).
  */
 export function MvAgentPanel({
   s,
@@ -33,6 +43,7 @@ export function MvAgentPanel({
   onSelect,
   onEdit,
   onPublish,
+  onToast,
 }: {
   s: MvRunState;
   title: string;
@@ -41,6 +52,7 @@ export function MvAgentPanel({
   onSelect: (id: StepId) => void;
   onEdit: (request: string) => void;
   onPublish: () => void;
+  onToast: (message: string) => void;
 }) {
   return (
     <div className="mva-panel">
@@ -84,7 +96,7 @@ export function MvAgentPanel({
         {selected === "asset" && <AssetTab s={s} characters={characters} onEdit={onEdit} />}
         {selected === "story" && <StoryTab s={s} onEdit={onEdit} />}
         {selected === "storyboard" && <StoryboardTab s={s} onEdit={onEdit} />}
-        {selected === "mv" && <MvTab title={title} onEdit={onEdit} onPublish={onPublish} />}
+        {selected === "mv" && <MvTab title={title} onPublish={onPublish} onToast={onToast} />}
       </div>
     </div>
   );
@@ -413,24 +425,155 @@ function StoryboardTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => vo
   );
 }
 
+/** "mm:ss.cc" → seconds. */
+const toSec = (t: string) => {
+  const [m, sec] = t.trim().split(":");
+  return Number(m) * 60 + Number(sec);
+};
+
+/** Change Cover's Video Frame timeline: one stretch per storyboard segment, all
+ *  cut from the finished MV (the demo's one clip loops inside each). */
+const MV_FRAME_SCENES: FrameScene[] = SEGMENTS.map((s) => {
+  const [a, b] = s.time.split("-");
+  return { video: MV_RESULT.video, thumb: s.thumb, length: toSec(b) - toSec(a) || 5 };
+});
+
+const COVER_PROMPT = `${STORY_CONCEPT.title} — ${STORY_CONCEPT.text}`;
+
 function MvTab({
   title,
-  onEdit,
   onPublish,
+  onToast,
 }: {
   title: string;
-  onEdit: (r: string) => void;
   onPublish: () => void;
+  onToast: (message: string) => void;
 }) {
+  // Edit opens "Agent Editor/Edit Title & Subtitles" (Figma 6983:60061 / 6983:60289).
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState<MvTitleSettings>(() => ({
+    title,
+    titleOn: true,
+    author: "Scott Wu",
+    authorOn: true,
+    titleEffect: "legacy_static",
+    subtitleOn: true,
+    subtitleStyle: "legacy_static",
+    watermarkOn: true,
+  }));
+  const shownTitle = text.title.trim() || title;
+  // Change cover opens the same Change Cover sheet as /mv/edit (2026-12-30).
+  const { credits, addCredits } = useCredits();
+  const { openBuyCredits } = useSubscribe();
+  const [coverOpen, setCoverOpen] = useState(false);
+  const [cover, setCover] = useState<CoverSource>({ kind: "ai" });
+  const [aiCover, setAiCover] = useState(MV_RESULT.poster);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [coverPrompt, setCoverPrompt] = useState(COVER_PROMPT);
+  const coverUrl = cover.kind === "ai" ? aiCover : cover.url;
+  function recreateCover() {
+    if (coverBusy) return;
+    if (credits < COST_COVER) {
+      setCoverOpen(false);
+      openBuyCredits();
+      return;
+    }
+    setCoverBusy(true);
+    addCredits(-COST_COVER);
+    const next = randomCoverImage();
+    window.setTimeout(() => {
+      setAiCover(next);
+      setCoverBusy(false);
+    }, 2200);
+  }
+  const coverPromptBox = (
+    <div className="mv-edit__input-box">
+      <textarea
+        className="mv-edit__textarea"
+        maxLength={DESCRIPTION_MAX}
+        value={coverPrompt}
+        onChange={(e) => setCoverPrompt(e.target.value)}
+        aria-label="Cover description"
+      />
+      <div className="mv-edit__input-footer">
+        <EnhanceButton
+          value={coverPrompt}
+          kind="storyboard"
+          onEnhanced={setCoverPrompt}
+          bem="mv-edit"
+        />
+        <span className="mv-edit__char-count">
+          {coverPrompt.length}/{DESCRIPTION_MAX}
+        </span>
+        {coverPrompt.length > 0 && (
+          <button
+            type="button"
+            className="mv-edit__clear-btn"
+            onClick={() => setCoverPrompt("")}
+            aria-label="Clear cover prompt"
+          >
+            <DpIcon name="ic_close" className="mv-edit__clear-icon" />
+          </button>
+        )}
+      </div>
+      <div className="mv-edit__divider" />
+      <button
+        type="button"
+        className="mv-edit__regen-btn"
+        onClick={recreateCover}
+        disabled={coverBusy}
+      >
+        <DpIcon
+          name="ic_refresh"
+          className={`mv-edit__regen-icon${coverBusy ? " mv-edit__enhance-icon--spinning" : ""}`}
+        />
+        <span>Recreate</span>
+        <span className="mv-edit__regen-credits">
+          <img src="/assets/icons/ui/ic_credit.svg" alt="" />
+          {COST_COVER}
+        </span>
+      </button>
+    </div>
+  );
   return (
     <>
+      <MvTitleDialog
+        open={editing}
+        onClose={() => setEditing(false)}
+        onSave={(next) => {
+          setText(next);
+          setEditing(false);
+          onToast("Title & subtitles saved.");
+        }}
+        saved={text}
+        videoSrc={MV_RESULT.video}
+        poster={MV_RESULT.poster}
+      />
+      <ChangeCoverDialog
+        open={coverOpen}
+        onClose={() => setCoverOpen(false)}
+        ratio="16:9"
+        frameScenes={MV_FRAME_SCENES}
+        cover={cover}
+        currentCoverUrl={coverUrl}
+        aiCoverUrl={aiCover}
+        aiCoverLoading={coverBusy}
+        aiCoverPanel={coverPromptBox}
+        onApply={(next) => {
+          setCover(next);
+          setCoverOpen(false);
+          onToast("Cover updated.");
+        }}
+        onError={onToast}
+      />
       <section className="mva-sec" aria-label="MV">
         <div className="mva-sec__hd">
-          <h3 className="mva-sec__title">{title}</h3>
+          <h3 className="mva-sec__title">{shownTitle}</h3>
           <button
             type="button"
             className="mva-pill mva-pill--icon"
-            onClick={() => onEdit("Edit the MV: ")}
+            aria-haspopup="dialog"
+            onClick={() => setEditing(true)}
           >
             <DpIcon name="ic_edit" className="mva-pill__icon" />
             Edit
@@ -439,7 +582,7 @@ function MvTab({
         <video
           className="mva-mv__video"
           src={MV_RESULT.video}
-          poster={MV_RESULT.poster}
+          poster={coverUrl}
           controls
           playsInline
           preload="metadata"
@@ -448,7 +591,7 @@ function MvTab({
           <a
             className="mva-mv__btn mva-mv__btn--primary"
             href={MV_RESULT.video}
-            download={`${title}.mp4`}
+            download={`${shownTitle}.mp4`}
           >
             <DpIcon name="ic_download" className="mva-mv__btn-icon" />
             Download
@@ -464,9 +607,14 @@ function MvTab({
           <h3 className="mva-sec__title">MV Cover</h3>
         </div>
         <div className="mva-cover">
-          <img className="mva-cover__img" src={MV_RESULT.poster} alt="" />
+          <img className="mva-cover__img" src={coverUrl} alt="" />
           <span className="mva-cover__note">Generated after the final MV</span>
-          <button type="button" className="mva-pill" onClick={() => onEdit("Change the cover: ")}>
+          <button
+            type="button"
+            className="mva-pill"
+            aria-haspopup="dialog"
+            onClick={() => setCoverOpen(true)}
+          >
             Change cover
           </button>
         </div>

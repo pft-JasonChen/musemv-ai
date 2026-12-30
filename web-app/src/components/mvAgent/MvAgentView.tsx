@@ -286,7 +286,15 @@ export function MvAgentView() {
             onSelect={select}
             onEdit={edit}
             onPublish={() => setToast("Publishing arrives with the MV Agent backend.")}
+            onToast={setToast}
           />
+          {/* Phones hide the chat column (and its toast) while Workspace is shown,
+              so Workspace actions — Change cover, Edit title — confirm here. */}
+          {isPhone && tab === "workspace" && toast && (
+            <div className="agent-page__toast mva-work__toast" role="status">
+              {toast}
+            </div>
+          )}
         </section>
       </div>
     </div>
@@ -341,14 +349,12 @@ function Message({
           ))}
         </ul>
       )}
-      {msg.clips && (
+      {/* Progress only while clips are generating — once every clip is done the
+          next message says so, and a full bar adds nothing (2026-12-30). */}
+      {msg.clips && msg.clips.done < msg.clips.total && (
         <div className="mva-clips" role="status">
           <div className="mva-clips__row">
-            <b>
-              {msg.clips.done < msg.clips.total
-                ? `Generating ${msg.clips.total} clips`
-                : `${msg.clips.total} clips ready`}
-            </b>
+            <b>Generating {msg.clips.total} clips</b>
             <span>
               {msg.clips.done} of {msg.clips.total} done
             </span>
