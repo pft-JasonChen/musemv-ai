@@ -17,10 +17,19 @@
  *
  * One size, medium (product owner, 2026-10-30): 15px on an 8 × 18px pill.
  */
-export function HoverCta({ label, onClick }: { label: string; onClick?: () => void }) {
+export function HoverCta({
+  label,
+  ariaLabel,
+  onClick,
+}: {
+  label: string;
+  /** A fuller name when many cards share one short label ("Use"). */
+  ariaLabel?: string;
+  onClick?: () => void;
+}) {
   if (onClick) {
     return (
-      <button type="button" className="hover-cta" onClick={onClick}>
+      <button type="button" className="hover-cta" aria-label={ariaLabel} onClick={onClick}>
         {label}
       </button>
     );

@@ -1,63 +1,70 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { useCredits } from "@/components/providers/CreditsProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useSongFlow } from "@/components/providers/SongFlowProvider";
-import { useSubscribe } from "@/components/providers/SubscribeProvider";
 import { DpIcon } from "@/components/ui/DpIcon";
-import { EnhanceButton, type EnhanceDirection } from "@/components/ui/EnhanceButton";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { localePath } from "@/lib/i18n/config";
-import { SONG_IDEA_PROMPTS, pickIdea } from "@/lib/mv/songIdeas";
+import { useMediaQuery, PHONE_QUERY } from "@/lib/ssr";
 import { DESCRIPTION_MAX, isSongReady, songCost, type SongMode } from "@/lib/mv/types";
 import { SongStyleSheet } from "./SongStyleSheet";
+import type { ChatStart } from "./HomeChat";
 
-/** Custom-mode Enhance asks first when the box may hold lyrics — same two
- *  directions as `/song/create` (SongCompose.tsx, AC-SONG-14). */
-const DIRECTIONS: EnhanceDirection[] = [
-  { kind: "song", label: "Refine Idea", sub: "Sharpen the mood, tone, and detail" },
-  { kind: "lyrics", label: "Refine Lyrics", sub: "Polish wording, rhythm, and flow" },
-];
+/** Home opens Song in Simple (PRD Q5 / SUP-4) — once per document, so a
+ *  later switch to Custom sticks while the user moves around the site. */
+let simpleApplied = false;
 
 /**
- * The Song tab of Home's composer (product owner, 2026-10-30; Figma
- * Guideline_YCM 4829:43216, filled state 4092:162157). The `/song/create`
- * form folded into one card:
+ * The Song type of Home's composer — the home redesign PRD's desktop input
+ * (Scott's final design, confirmed by Cyrus 2026-12-29; Figma Guideline_YCM
+ * 7202:69319):
  *
- * · Custom / Simple tabs and the Instrumental toggle on top, no `+`.
+ * · Custom / Simple and the Instrumental toggle on top; Simple first (Q5).
  * · Custom only: "Song Style" opens `SongStyleSheet`; once picked, the button
  *   reads the picks instead ("Jazz / Calm / Male").
- * · Idea writes a prompt; Enhance appears once there is text, left of Create
- *   (Figma 5543:192609), and behaves as on `/song/create` (the Refine Idea / Refine Lyrics chooser in Custom with
- *   vocals, a single-shot refine otherwise).
- * · Create shows the credit cost and starts the real generation: the same
- *   sign-in gate, GL-01 credit check and `/song/creating` hand-off as
- *   `/song/create`'s "Create Song".
+ * · Create shows the credit cost but spends nothing here (SUP-4, SUP-7): it
+ *   opens AI Song (`/song/create`) with what was typed and picked, where the
+ *   user presses Create to generate. No Idea and no Enhance on Home (CHIP-6).
+ * · Phones keep the simple input: the text and a plain Send, no cost shown.
  *
- * State is `SongFlowProvider`'s `songCompose` — the one `/song/create` and the
- * generating screen read — so nothing is copied between the two screens.
+ * State is `SongFlowProvider`'s `songCompose` — the one `/song/create` reads —
+ * so nothing is copied between the two screens.
  */
 export function SongInput({
   inputRef,
   starter,
   onStyleClear,
+  onSend,
 }: {
   inputRef: RefObject<HTMLTextAreaElement | null>;
   /** With it, the bar opens with a "Song ✕" chip (pill mode). */
   /** The prompt a Song inspiration card wrote, if any — cleared with the style. */
   starter?: string | null;
   onStyleClear?: () => void;
+  /** Home's AI chat (PRD AI-1): with the Song chip on, Send goes through the
+   *  "Assign to AI Song" card first, carrying Mode and Vocals (AG-15). */
+  onSend?: (start: ChatStart) => void;
 }) {
   const router = useRouter();
   const { locale } = useLocale();
   const { requireLogin } = useAuth();
-  const { credits } = useCredits();
-  const { openBuyCredits } = useSubscribe();
-  const { songCompose: s, patchSongCompose: patch, resetForNewSong } = useSongFlow();
+  const { songCompose: s, patchSongCompose: patch } = useSongFlow();
+  const isPhone = useMediaQuery(PHONE_QUERY);
+
+  useEffect(() => {
+    if (simpleApplied) return;
+    simpleApplied = true;
+    if (s.mode !== "simple" && !s.lyrics && !s.describe) patch({ mode: "simple" });
+  }, [s.mode, s.lyrics, s.describe, patch]);
+
+  // Phones have no Custom / Simple switch: what they type is the song idea.
+  useEffect(() => {
+    if (isPhone && s.mode !== "simple") patch({ mode: "simple" });
+  }, [isPhone, s.mode, patch]);
   const [styleOpen, setStyleOpen] = useState(false);
   /** The sheet was opened by Create (no style yet): applying it goes on to create. */
   const [createAfterStyle, setCreateAfterStyle] = useState(false);
@@ -77,15 +84,23 @@ export function SongInput({
   const setInstrumental = (instrumental: boolean) =>
     patch(instrumental ? { instrumental, vocal: null } : { instrumental });
 
+  // Home spends nothing (SUP-7): Create hands over to AI Song, where the
+  // generation and its credit check happen.
   const create = () =>
-    requireLogin(() => {
-      if (credits < cost) {
-        openBuyCredits();
-        return;
-      }
-      resetForNewSong();
-      router.push(localePath(locale, "/song/creating"));
-    });
+    onSend
+      ? onSend({
+          text: (s.mode === "custom" ? s.lyrics : s.describe).trim(),
+          kind: "song",
+          files: { song: null, images: [] },
+          settings: {
+            song: {
+              mode: s.mode === "custom" ? "Custom" : "Simple",
+              vocals: s.instrumental ? "Instrumental" : "With vocals",
+            },
+          },
+          guide: "guide",
+        })
+      : requireLogin(() => router.push(localePath(locale, "/song/create")));
 
   /** Create in Custom with no Song Style opens the sheet instead; ✓ there then
    *  carries on to create. ✕ just closes it. */
@@ -106,6 +121,36 @@ export function SongInput({
       ? "Describe the mood or vibe of your instrumental, or leave it blank..."
       : "Describe your lyrics or song idea here, or leave it blank to let AI write it..."
     : "Describe the song you want to create...";
+
+  if (isPhone) {
+    const canSend = s.describe.trim().length > 0;
+    return (
+      <>
+        <textarea
+          ref={inputRef}
+          className="agent-composer__input agent-song__input"
+          placeholder="Describe the song you want to create..."
+          aria-label="Describe the song you want to create..."
+          maxLength={DESCRIPTION_MAX}
+          value={s.describe}
+          onChange={(e) => patch({ describe: e.target.value })}
+          rows={3}
+        />
+        <div className="agent-composer__bar">
+          <span />
+          <button
+            type="button"
+            className={`agent-composer__create agent-composer__create--icon${canSend ? " agent-composer__create--on" : ""}`}
+            disabled={!canSend}
+            onClick={create}
+            aria-label="Create"
+          >
+            <DpIcon name="ic_arrow_right" className="agent-composer__create-icon" />
+          </button>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -138,10 +183,8 @@ export function SongInput({
         rows={3}
       />
 
-      {/* One grid for the controls under the prompt. Phones (Figma
-          5543:192609): Song Style on its own row, then Idea … Enhance + Create.
-          Desktop / tablet (2026-10-30): Song Style moves up beside Idea, one
-          row shorter. Song Style exists in Custom only. */}
+      {/* Song Style (Custom only) on the left, Create with its cost on the
+          right (final design 7202:69319). */}
       <div
         className={`agent-composer__bar agent-song__bar${custom ? " agent-song__bar--style" : ""}`}
       >
@@ -200,24 +243,7 @@ export function SongInput({
             )}
           </div>
         )}
-        <button
-          type="button"
-          className="agent-song__idea"
-          onClick={() => patch({ [field]: pickIdea(SONG_IDEA_PROMPTS, text) })}
-        >
-          <DpIcon name="ic_lightbulb" className="agent-song__idea-icon" />
-          Idea
-        </button>
-        {/* Enhance sits left of Create (Figma 5543:192609, 2026-10-30) and
-            shows once there is text; the three bar buttons share one height. */}
         <div className="agent-song__cta">
-          <EnhanceButton
-            value={text}
-            kind="song"
-            onEnhanced={(t) => patch({ [field]: t })}
-            bem="agent-song"
-            directions={custom && !s.instrumental ? DIRECTIONS : undefined}
-          />
           <button
             type="button"
             className={`agent-composer__create agent-composer__create--song${ready ? " agent-composer__create--on" : ""}`}

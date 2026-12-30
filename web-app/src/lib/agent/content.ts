@@ -590,6 +590,24 @@ export const RECENT_SHORTS: {
   },
 ];
 
+/** PLACEHOLDER past AI Shorts chats for the phone header's Chats sheet
+ *  (Figma 7247:34757). `flow` reopens a seeded run; the rest reopen as a
+ *  free-prompt chat with the title as the prompt. */
+export const SHORTS_CHATS: {
+  id: string;
+  title: string;
+  group: "Today" | "Yesterday" | "Before";
+  flow?: AgentFlowId;
+}[] = [
+  { id: "c-pet", title: "Pet Diary · First snow", group: "Today", flow: "pet" },
+  { id: "c-bag", title: "Handbag Showcase · Luxury ad", group: "Today", flow: "bag" },
+  { id: "c-serum", title: "Morning skincare routine with my serum", group: "Yesterday" },
+  { id: "c-sneakers", title: "Unboxing my new running sneakers", group: "Yesterday" },
+  { id: "c-cat", title: "My cat meets the robot vacuum", group: "Before" },
+  { id: "c-food", title: "Night-market food tour in Taipei", group: "Before" },
+  { id: "c-gym", title: "Gym outfit try-on for spring", group: "Before" },
+];
+
 /* ── Agent chat copy (handoff §3–§5) ──────────────────────────────────────── */
 
 export const PRODUCT_NAME = "Firming Vegan Collagen Prep Serum";

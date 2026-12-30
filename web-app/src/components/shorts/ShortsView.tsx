@@ -12,9 +12,12 @@ import { useEdgeFade } from "@/components/agent/useEdgeFade";
 import { AgentComposer } from "@/components/home/AgentComposer";
 import { SkillTile } from "@/components/home/ShortsTemplates";
 import { RoomNavbar } from "@/components/shell/RoomNavbar";
+import { AgentBarActions } from "@/components/agent/AgentBarActions";
 import {
   CATEGORY_DESC,
   RECENT_SHORTS,
+  SHORTS_CHATS,
+  AGENT_PROMPT_KEY,
   SHORTS_PLACEHOLDER,
   TEMPLATE_TABS,
   type AgentFlowId,
@@ -121,6 +124,19 @@ export function ShortsView() {
         <RoomNavbar
           title="AI Shorts"
           mobileBackHref="/"
+          mobileActions={
+            <AgentBarActions
+              chats={SHORTS_CHATS}
+              onNewChat={backToComposer}
+              onOpen={(c) => {
+                if (c.flow) return start(c.flow);
+                requireLogin(() => {
+                  sessionStorage.setItem(AGENT_PROMPT_KEY, c.title);
+                  router.push(localePath(locale, "/agent?flow=prompt"));
+                });
+              }}
+            />
+          }
           className={`room-navbar__top--tight shorts-page__bar-top${
             barTitled ? " shorts-page__bar-top--titled" : ""
           }`}
@@ -160,10 +176,10 @@ function RecentShorts({ onOpen }: { onOpen: (flow: AgentFlowId) => void }) {
           h2 — the page needs a real heading outline under its h1. */}
       <div className="section-header">
         <h2 id="shorts-recent-title" className="section-header__title">
-          Recent
+          Recent Creation
         </h2>
         <Link href={localePath(locale, "/history?tab=shorts")} className="section-header__see-all">
-          View all in History
+          See all
           <DpIcon name="ic_chevron-right" className="section-header__see-all-icon" />
         </Link>
       </div>

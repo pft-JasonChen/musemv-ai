@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
+import { useState } from "react";
 import { DpIcon } from "@/components/ui/DpIcon";
 import { useMediaQuery } from "@/lib/ssr";
 
@@ -28,7 +29,12 @@ import { useMediaQuery } from "@/lib/ssr";
  * 2026-10-29).
  */
 const TITLE = "Join the AI Music Video Challenge";
-const SUBTITLE = "$4,400 in Prizes! Ends Dec 20";
+// Home redesign PRD §6 (2026-12-29).
+const SUBTITLE = "US$4,400 in Prizes! Ends Jan. 18";
+/** The challenge ends 2027-01-18 12:00 Taiwan time (UTC+8); the banner goes
+ *  with it (PRD SUP-17). */
+export const CHALLENGE_ENDS_AT = Date.UTC(2027, 0, 18, 4, 0, 0);
+const isOver = () => Date.now() >= CHALLENGE_ENDS_AT;
 const WIDE_ART = "/assets/images/banner/img_leaderboard_contest3.jpg";
 const PHONE_ART = "/assets/images/banner/img_banner_contest2.jpg";
 const ROOMY_QUERY = "(min-width: 480px)";
@@ -41,6 +47,8 @@ export function ChallengeBanner({ compact = false }: { compact?: boolean }) {
   const roomy = useMediaQuery(ROOMY_QUERY);
   const wide = useMediaQuery(WIDE_QUERY);
   const mid = compact && roomy && !wide;
+  const [over] = useState(isOver);
+  if (over) return null;
   // The WHOLE banner is the click target (2026-10-29), so it is one button
   // and the "Get Started" pill / arrow inside it are drawn, not nested
   // buttons. Its children are spans because a button may only hold phrasing

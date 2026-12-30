@@ -71,19 +71,12 @@ export function ContinueRow() {
 
   const items = useMemo<Item[]>(() => {
     if (!loggedIn) return [];
-    const generating: Item[] = history
-      .filter((h) => h.status === "generating" && !removed.has(h.id))
-      .map((h) => ({
-        key: `g-${h.id}`,
-        type: "creation",
-        kind: h.kind,
-        id: h.id,
-        title: h.title,
-        sub: `Generating… · ${KIND[h.kind]}`,
-        generating: true,
-      }));
-    const doneIds = new Set(generating.map((g) => (g.type === "creation" ? g.id : "")));
-    const done = [...mv, ...songs].filter((c) => !doneIds.has(c.id));
+    // Finished work only (PRD RC-2 / SUP-22, Cyrus 2026-12-29): a job still
+    // generating, failed or a draft does not appear here until it is done.
+    const pendingIds = new Set(
+      history.filter((h) => h.status !== "completed" || removed.has(h.id)).map((h) => h.id),
+    );
+    const done = [...mv, ...songs].filter((c) => !pendingIds.has(c.id));
     // `date` is absent on a job from THIS visit ("Just now"): newest first.
     const fresh = done.filter((c) => !c.date);
     const older = done
@@ -108,7 +101,6 @@ export function ContinueRow() {
       sub: `${s.when} · AI Short`,
     }));
     return [
-      ...generating,
       ...fresh.map((c) => toItem(c, `Just now · ${KIND[c.kind]}`)),
       ...shorts,
       ...older.map((c) => toItem(c, `${shortDate(c.date as string)} · ${KIND[c.kind]}`)),

@@ -9,6 +9,9 @@ import { useLocale, useT } from "@/components/providers/LocaleProvider";
 import { localePath } from "@/lib/i18n/config";
 import { SUBSCRIPTION_PLANS, planDisplayName } from "@/lib/user";
 import type { TKey } from "@/lib/i18n/dictionaries/en";
+import { useMyCreations } from "@/components/history/useMyCreations";
+import { useOpenCreation } from "@/components/history/useOpenCreation";
+import { RECENT_SHORTS } from "@/lib/agent/content";
 
 /**
  * ── MIGRATED TO THE DESIGNER UI (plan Phase 2, Slice 2a) ────────────────────
@@ -27,7 +30,7 @@ import type { TKey } from "@/lib/i18n/dictionaries/en";
  * components now (plan CH5).
  */
 
-type NavKey = "home" | "mv" | "song" | "shorts" | "story" | "history" | "blog";
+type NavKey = "home" | "mv" | "song" | "shorts" | "story" | "history" | "liked" | "blog";
 /** `also`: other routes that light this item up (an AI Shorts chat is still AI Shorts).
  *  `badge`: DP's own `.sidebar__nav-badge` pill after the label (DP Sidebar.tsx). */
 type NavItem = {
@@ -49,7 +52,7 @@ const HIDDEN: ReadonlySet<NavKey> = new Set<NavKey>(["story", "blog"]);
 
 const NAV: NavItem[] = [
   { key: "home", href: "/", labelKey: "nav.home", icon: "ic_compass_OL" },
-  { key: "mv", href: "/mv/room", labelKey: "nav.createMv", icon: "ic_video_ai" },
+  { key: "mv", href: "/mv", labelKey: "nav.createMv", icon: "ic_video_ai" },
   // feature/video-agent-home (2026-10-29): the AI Shorts landing, and the
   // `/agent` chat it starts, which has no nav item of its own. Below AI
   // Music Video (product owner, 2026-11-01; it was first from 2026-10-30).
@@ -63,9 +66,22 @@ const NAV: NavItem[] = [
   },
   { key: "song", href: "/song/create", labelKey: "nav.createSong", icon: "ic_song_ai" },
   { key: "story", href: "#", labelKey: "nav.storybook", icon: "ic_story_ai" },
-  { key: "history", href: "/history", labelKey: "nav.history", icon: "ic_history_OL" },
   { key: "blog", href: "/blog", labelKey: "nav.blog", icon: "ic_file_text" },
 ];
+
+/**
+ * LIBRARY (home redesign PRD NAV-1 / NAV-6, Scott 2026-12-28): My Creations is
+ * the old History entry renamed — same icon, same `/history` page — and Liked
+ * opens that page on its Liked tab. Neither shows a count.
+ */
+const LIBRARY: NavItem[] = [
+  { key: "history", href: "/history", labelKey: "nav.myCreations", icon: "ic_history_OL" },
+  { key: "liked", href: "/liked", labelKey: "nav.liked", icon: "ic_favorite_off" },
+];
+
+/** NAV-4: a project list shows five, then "More…" shows the rest. */
+const PROJECTS_SHOWN = 5;
+type Project = { key: string; title: string; open: () => void };
 
 /** Routes (unprefixed) that require sign-in; clicking them logged out opens the gate. */
 // Nav destinations a guest cannot reach at all. The two CREATE entries are
@@ -77,7 +93,7 @@ const NAV: NavItem[] = [
 //   · /mv/room     → "Song library" (needs My Songs) and "Create Music Video"
 //   · /song/create → "Create Song"
 // See `MvRoom.tsx` / `SongCompose.tsx`, spec area 09 §3 and AC-AUTH-01.
-const GATED = new Set(["/history", "/profile", "/settings"]);
+const GATED = new Set(["/history", "/liked", "/profile", "/settings"]);
 
 /** Below Laptop the rail collapses to icon-only by default; the toggle overrides it. */
 const COLLAPSE_QUERY = "(max-width: 1024px)";
@@ -145,11 +161,103 @@ export function Sidebar() {
   }
 
   function onNavClick(e: React.MouseEvent, href: string) {
-    if (!loggedIn && GATED.has(href)) {
+    if (!loggedIn && GATED.has(href.split("?")[0])) {
       e.preventDefault();
       requireLogin(() => router.push(localePath(locale, href)));
     }
   }
+
+  // NAV-3 – NAV-5: AI Music Video and AI Shorts carry the user's projects,
+  // collapsed by default. A product with no projects has no arrow (ST-3), and a
+  // guest has none. Before MV Agent exists, an MV project opens its finished
+  // MV (DEP-2); a Shorts project reopens its AI Shorts chat.
+  const myMvs = useMyCreations("mv");
+  const openCreation = useOpenCreation();
+  const projects: Partial<Record<NavKey, Project[]>> = loggedIn
+    ? {
+        mv: myMvs.map((c) => ({
+          key: c.id,
+          title: c.title,
+          open: () => openCreation(c),
+        })),
+        shorts: RECENT_SHORTS.map((r) => ({
+          key: r.id,
+          title: r.title,
+          open: () => router.push(localePath(locale, `/agent?flow=${r.flow}`)),
+        })),
+      }
+    : {};
+  const [expanded, setExpanded] = useState<Partial<Record<NavKey, boolean>>>({});
+  const [showAll, setShowAll] = useState<Partial<Record<NavKey, boolean>>>({});
+
+  const navLink = (item: NavItem, ...extra: string[]) => (
+    <Link
+      key={item.key}
+      href={localePath(locale, item.href)}
+      className={["sidebar__nav-item", ...extra]
+        .concat(isActive(item.href, item.also) ? "sidebar__nav-item--active" : [])
+        .join(" ")}
+      aria-current={isActive(item.href, item.also) ? "page" : undefined}
+      // Collapsed, the rail is icons only; the name shows on hover (SUP-13).
+      title={collapsed ? t(item.labelKey) : undefined}
+      onClick={(e) => onNavClick(e, item.href)}
+    >
+      <span className="sidebar__nav-icon" style={mask(item.icon)} aria-hidden="true" />
+      <span className="sidebar__nav-label">
+        <span className="sidebar__nav-label-text">{t(item.labelKey)}</span>
+        {item.badge && <span className="sidebar__nav-badge">{item.badge}</span>}
+      </span>
+    </Link>
+  );
+
+  const navEntry = (item: NavItem) => {
+    const list = projects[item.key] ?? [];
+    if (collapsed || list.length === 0) return navLink(item);
+    const open = !!expanded[item.key];
+    const all = !!showAll[item.key];
+    const listId = `sidebar-projects-${item.key}`;
+    return (
+      <div key={item.key} className="sidebar__nav-group">
+        {navLink(item, "sidebar__nav-item--has-toggle")}
+        <button
+          type="button"
+          className="sidebar__nav-toggle"
+          aria-label={`${open ? "Hide" : "Show"} ${t(item.labelKey)} projects`}
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setExpanded((x) => ({ ...x, [item.key]: !open }))}
+        >
+          <span
+            className="sidebar__nav-toggle-icon"
+            style={mask(open ? "ic_chevron-up" : "ic_chevron-down")}
+            aria-hidden="true"
+          />
+        </button>
+        {open && (
+          <ul id={listId} className="sidebar__projects">
+            {(all ? list : list.slice(0, PROJECTS_SHOWN)).map((p) => (
+              <li key={p.key}>
+                <button type="button" className="sidebar__project" onClick={p.open}>
+                  {p.title}
+                </button>
+              </li>
+            ))}
+            {list.length > PROJECTS_SHOWN && (
+              <li>
+                <button
+                  type="button"
+                  className="sidebar__project sidebar__project--more"
+                  onClick={() => setShowAll((x) => ({ ...x, [item.key]: !all }))}
+                >
+                  {all ? t("nav.showLess") : t("nav.more")}
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+    );
+  };
 
   const plan = SUBSCRIPTION_PLANS.find((p) => p.id === subscribedPlan);
   const planName = plan && planDisplayName(plan);
@@ -176,38 +284,11 @@ export function Sidebar() {
         </div>
 
         <nav className="sidebar__nav" aria-label="Primary">
-          {NAV.filter((item) => !HIDDEN.has(item.key)).map((item) => (
-            <Link
-              key={item.key}
-              href={localePath(locale, item.href)}
-              className={`sidebar__nav-item${isActive(item.href, item.also) ? " sidebar__nav-item--active" : ""}`}
-              aria-current={isActive(item.href, item.also) ? "page" : undefined}
-              onClick={(e) => onNavClick(e, item.href)}
-            >
-              <span className="sidebar__nav-icon" style={mask(item.icon)} aria-hidden="true" />
-              <span className="sidebar__nav-label">
-                <span className="sidebar__nav-label-text">{t(item.labelKey)}</span>
-                {item.badge && <span className="sidebar__nav-badge">{item.badge}</span>}
-              </span>
-            </Link>
-          ))}
-          {/* AI Music Video Challenge (Figma 5447:90576, 2026-10-29). The
-              challenge page belongs to another team, so in the prototype the
-              entry is drawn and deliberately does nothing yet. A button, not a
-              Link, because there is no destination to link to. Collapsed, it
-              is the trophy alone, so the label moves to aria-label. */}
-          <button
-            type="button"
-            className="sidebar__challenge"
-            aria-label={collapsed ? t("nav.challenge") : undefined}
-          >
-            <span
-              className="sidebar__challenge-icon"
-              style={mask("ic_trophy")}
-              aria-hidden="true"
-            />
-            <span className="sidebar__challenge-label">{t("nav.challenge")}</span>
-          </button>
+          {NAV.filter((item) => !HIDDEN.has(item.key)).map(navEntry)}
+          {/* The AI Music Video Challenge entry that sat here is gone (PRD
+              SUP-16, Cyrus 2026-12-29): the Home banner is its way in now. */}
+          {!collapsed && <p className="sidebar__section-title">{t("nav.library")}</p>}
+          {LIBRARY.map((item) => navLink(item))}
         </nav>
       </div>
 

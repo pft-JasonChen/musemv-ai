@@ -58,8 +58,20 @@ export function RoomNavbar({
   mobileHeaderActions,
   style,
   className,
+  desktopBack = false,
+  mobileTitle,
+  mobileActions,
 }: {
   title: string;
+  /** Show the `mobileBackHref` back button at every width, not only on
+   *  phones (`/mv/room`, the Studio, 2026-12-29: back to the MV Agent). */
+  desktopBack?: boolean;
+  /** Phones: shown in place of the title (Library's My Creations | Liked
+   *  switch, 2026-12-29). Desktop keeps `title`. */
+  mobileTitle?: React.ReactNode;
+  /** Phones: the bar's right side, in place of the account pair (the agent
+   *  landings' credits + Chats, 2026-12-29). */
+  mobileActions?: React.ReactNode;
   tabsSlot?: React.ReactNode;
   mobileBackHref?: string;
   /** Phone-only: render MobileHeader's subscribe-crown + account-link pair
@@ -100,13 +112,21 @@ export function RoomNavbar({
               e.preventDefault();
               goBack();
             }}
-            className="room-navbar__mobile-back"
+            className={`room-navbar__mobile-back${desktopBack ? " room-navbar__back--desktop" : ""}`}
             aria-label="Back"
           >
             <DpIcon name="ic_arrow_left" className="room-navbar__mobile-back-icon" />
           </a>
         )}
-        <p className="room-navbar__title">{title}</p>
+        <p className={`room-navbar__title${mobileTitle ? " room-navbar__title--desktop" : ""}`}>
+          {title}
+        </p>
+        {mobileTitle && <div className="room-navbar__mobile-title">{mobileTitle}</div>}
+        {mobileActions && (
+          <div className="room-navbar__mobile-actions room-navbar__mobile-actions--agent">
+            {mobileActions}
+          </div>
+        )}
         {mobileHeaderActions && (
           <div className="room-navbar__mobile-actions">
             {hydrated && !subscribed && (

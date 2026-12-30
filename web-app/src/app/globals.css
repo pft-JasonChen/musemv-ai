@@ -40,6 +40,12 @@
    selectors (the latter are new names, not overrides of Sidebar.css), so its
    order does not matter; see the file's header. */
 @import "../styles/challenge.css";
+/* Home redesign PRD + Scott's final design (2026-12-28/29): the sidebar's
+   project lists and LIBRARY, the composer's Guide me menu and Music Video
+   input, the template preview. New `.sidebar__nav-group` / `.home-*` names
+   only, so order does not matter; see the file's header. */
+@import "../styles/home-redesign.css";
+@import "../styles/mv-agent.css";
 /* The holiday discount promotion (SAMPLE, `?demo=1` switch). Disjoint
    `.holiday-*` selectors; see the file's header. */
 @import "../styles/holiday-promo.css";

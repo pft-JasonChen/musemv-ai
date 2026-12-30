@@ -1,0 +1,1226 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Home redesign — the PRD "YCM 首頁改版（MV V3）" and Scott's final design
+   (Figma Guideline_YCM, 2026-12-28; exports under muse-ai-web's
+   `_bmad-output/initiative-home-page-redesign/screens/figma-final/`).
+
+   NEW class names only — nothing here overrides a selector in
+   `src/styles/designer/*.css` (those are copied verbatim from DP), so this
+   file's position among the imports does not matter.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* ── Sidebar: project lists and LIBRARY (NAV-1, NAV-3, NAV-4) ───────────── */
+
+.sidebar__nav-group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Room for the arrow, so a long label cannot run under it. */
+.sidebar__nav-item--has-toggle {
+  padding-right: 44px;
+}
+
+.sidebar__nav-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--neutral-dark-64);
+  cursor: pointer;
+}
+
+.sidebar__nav-toggle:hover {
+  background: var(--white-15);
+  color: var(--neutral-dark-100);
+}
+
+.sidebar__nav-toggle-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+.sidebar__projects {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Text lines up with the parent's label: 12px padding + 20px icon + 12px gap. */
+.sidebar__project {
+  display: block;
+  width: 208px;
+  height: 36px;
+  padding: 0 12px 0 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--neutral-dark-64);
+  font-family: var(--font-family-primary);
+  font-size: var(--font-body-m);
+  line-height: 36px;
+  letter-spacing: -0.14px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.sidebar__project:hover {
+  background: var(--white-15);
+  color: var(--neutral-dark-100);
+}
+
+.sidebar__section-title {
+  margin: 16px 0 0;
+  padding: 0 12px;
+  color: var(--neutral-dark-64);
+  font-family: var(--font-family-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: 0.24px;
+  text-transform: uppercase;
+}
+
+/* ── Composer dropdowns: MV type, video settings, Titles, Guide me ─────────
+   Figma Guideline_YCM "Agent Input / Style Picker" (trigger), "MV Settings"
+   (7155:7835) and "Mode Menu" (6970:6058), final design 2026-12-28. */
+
+.home-menu {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+/* Icon · 14px label · › — no fill; 30px tall like the bar's other controls. */
+.home-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  letter-spacing: -0.14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.home-menu__trigger:hover {
+  opacity: 0.8;
+}
+
+.home-menu__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The Titles button reads the title once there is one; long ones truncate. */
+.home-menu--titles .home-menu__label {
+  max-width: 120px;
+}
+
+.home-menu__icon,
+.home-menu__chevron,
+.home-menu__check,
+.home-clear__icon,
+.home-add__icon,
+.home-add__chevron,
+.home-add-sheet__close-icon {
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+
+.home-menu__icon,
+.home-menu__chevron {
+  width: 16px;
+  height: 16px;
+}
+
+.home-menu__chevron {
+  color: var(--neutral-dark-64);
+}
+
+/* Mode Picker: 13px bold, a ˅, 12px / 8px side padding. */
+.home-menu--guide .home-menu__trigger {
+  gap: 4px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  letter-spacing: -0.13px;
+}
+
+.home-menu--guide .home-menu__trigger:hover,
+.home-menu--guide .home-menu__trigger[aria-expanded="true"] {
+  background: var(--white-15);
+  opacity: 1;
+}
+
+/* The panel: 8px under its trigger, #212127, white-15% stroke, 20px radius. */
+.home-menu__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: min(520px, 70vh);
+  overflow-y: auto;
+  border: 1px solid var(--white-15);
+  border-radius: 20px;
+  background: var(--neutral-dark-14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  animation: agent-fade-in 140ms ease-out;
+}
+
+.home-menu__panel--right {
+  left: auto;
+  right: 0;
+}
+
+/* MV type, Guide me / Auto: a 288px list. */
+.home-menu__panel--list {
+  gap: 4px;
+  width: 288px;
+  padding: 8px;
+}
+
+/* Video settings: 420px of chip groups. */
+.home-menu__panel--settings {
+  gap: 16px;
+  width: 420px;
+  padding: 16px;
+}
+
+/* Titles: 320px, two fields and two switches. */
+.home-menu__panel--form {
+  gap: 16px;
+  width: 320px;
+  padding: 16px;
+}
+
+.home-menu__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-menu__option:hover,
+.home-menu__option:focus-visible,
+.home-menu__option--on {
+  background: var(--neutral-dark-24);
+}
+
+.home-menu__option-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-menu__option-name {
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  letter-spacing: -0.13px;
+}
+
+.home-menu__option-sub {
+  color: var(--neutral-dark-64);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: normal;
+}
+
+.home-menu__check {
+  width: 20px;
+  height: 20px;
+  color: var(--color-accent-purple);
+}
+
+.home-menu__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-menu__section-title,
+.home-field__label,
+.home-menu__switch {
+  margin: 0;
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  letter-spacing: -0.13px;
+}
+
+.home-menu__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+}
+
+/* "Selection / Chip" Size=Small: 30px, min 60px wide. */
+.home-menu__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 30px;
+  min-width: 60px;
+  padding: 0 12px;
+  border: 1px solid var(--white-15);
+  border-radius: 20px;
+  background: var(--neutral-dark-24);
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.home-menu__chip--on {
+  border-color: var(--color-accent-purple);
+  background: rgba(168, 85, 247, 0.1);
+  color: var(--color-accent-purple);
+}
+
+.home-menu__chip:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Titles' fields ("Input Box"): 48px, #151519 with a #383842 stroke. */
+.home-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-field__box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--neutral-dark-24);
+  border-radius: 14px;
+  background: var(--neutral-dark-09);
+}
+
+.home-field__box:focus-within {
+  border-color: var(--neutral-dark-44);
+}
+
+.home-field__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  letter-spacing: -0.14px;
+}
+
+.home-field__input::placeholder {
+  color: var(--white-40);
+}
+
+.home-field__count {
+  color: var(--neutral-dark-64);
+  font-family: var(--font-family-primary);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+}
+
+/* The small round ✕ (Figma "Clear Button"): 20px, white-15%. */
+.home-clear {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0.6px solid var(--white-15);
+  border-radius: 20px;
+  background: var(--white-15);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  color: var(--neutral-dark-100);
+  cursor: pointer;
+}
+
+.home-clear__icon {
+  width: 12px;
+  height: 12px;
+}
+
+.home-menu__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Figma's switch is 42 × 22. */
+.home-menu__switch .toggle-switch__track {
+  width: 42px;
+  height: 22px;
+}
+
+.home-menu__switch .toggle-switch__knob {
+  width: 18px;
+  height: 18px;
+}
+
+.home-menu__switch .toggle-switch__track--on .toggle-switch__knob {
+  transform: translateX(20px);
+}
+
+/* ── `+` menu (Figma "Agent Input / Add Menu" 7121:6998) ─────────────────── */
+
+.home-add {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.home-add__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 240px;
+  padding: 8px;
+  border: 1px solid var(--white-15);
+  border-radius: 20px;
+  background: var(--neutral-dark-14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  animation: agent-fade-in 140ms ease-out;
+}
+
+.home-add__menu--sub {
+  width: 168px;
+}
+
+.home-add__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-add__row:hover,
+.home-add__row:focus-visible,
+.home-add__row--on {
+  background: var(--neutral-dark-24);
+}
+
+/* Character at 4 of 4, Style at 1 of 1. */
+.home-add__row:disabled {
+  opacity: 0.3;
+  background: none;
+  cursor: not-allowed;
+}
+
+.home-add__icon {
+  width: 20px;
+  height: 20px;
+}
+
+.home-add__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  letter-spacing: -0.13px;
+}
+
+.home-add__count {
+  color: var(--neutral-dark-64);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+}
+
+.home-add__chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--neutral-dark-64);
+}
+
+/* Phones: a bottom sheet titled "Add"; a submenu replaces the list. */
+.home-add-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.home-add-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.home-add-sheet__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+  border-radius: 26px 26px 0 0;
+  background: var(--neutral-dark-09);
+  font-family: var(--font-family-primary);
+  animation: agent-fade-in 160ms ease-out;
+}
+
+.home-add-sheet__handle {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--white-15);
+}
+
+.home-add-sheet__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-add-sheet__close {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0.6px solid var(--white-15);
+  border-radius: 20px;
+  background: var(--white-15);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  color: var(--neutral-dark-100);
+  cursor: pointer;
+}
+
+.home-add-sheet__close-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.home-add-sheet__title {
+  flex: 1;
+  margin: 0;
+  color: var(--neutral-dark-100);
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  text-align: center;
+}
+
+.home-add-sheet__spacer {
+  width: 28px;
+  height: 28px;
+}
+
+.home-add-sheet__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-add-sheet__list .home-add__row {
+  height: 48px;
+}
+
+/* ── Music Video input (Figma "Agent Input" Feature=MV Agent) ────────────── */
+
+.home-mv__bar {
+  gap: 12px;
+}
+
+.home-mv__tools {
+  gap: 12px;
+  min-width: 0;
+}
+
+.home-mv__plus {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Song, Characters, Style: 64px slots, 12px apart, left of the prompt. */
+.home-mv__slots {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.home-mv__slots:empty {
+  display: none;
+}
+
+.home-mv__slots .agent-mv__song-slot:not(.agent-mv__song-slot--on) {
+  border-color: var(--neutral-dark-44);
+}
+
+.home-mv__slots .agent-mv__song-label {
+  color: var(--neutral-dark-64);
+  line-height: 16px;
+  letter-spacing: -0.11px;
+}
+
+.home-mv__slots .agent-mv__song-x {
+  top: 2px;
+  right: 2px;
+}
+
+.home-mv__slot-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The count, right-aligned under the prompt, then a ✕ once there is text. */
+.home-mv__count {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 20px;
+  color: var(--neutral-dark-64);
+  font-family: var(--font-family-primary);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.11px;
+}
+
+/* Send: solid grey with its arrow at 40% until there is something to send
+   ("Agent Input / Send" Disabled), and a hint under it on hover. */
+.home-mv__send {
+  position: relative;
+  display: inline-flex;
+}
+
+.home-mv__send .agent-composer__create:disabled {
+  background: var(--neutral-dark-24);
+  box-shadow: none;
+  color: var(--white-40);
+  opacity: 1;
+}
+
+.home-mv__send-hint {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--neutral-dark-24);
+  color: var(--neutral-dark-100);
+  font-family: var(--font-family-primary);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+
+.home-mv__send:hover .home-mv__send-hint {
+  opacity: 1;
+}
+
+/* Phones: no mode menu (CHIP-8) — always Guide me. */
+@media (max-width: 767px) {
+  .home-menu--guide {
+    display: none;
+  }
+
+  .home-mv__slots {
+    gap: 8px;
+  }
+}
+
+/* The empty Song slot's own menu (2026-12-29): Upload / Library / My Songs
+   straight under the slot, no first level. */
+.home-mv__song-anchor {
+  position: relative;
+}
+
+.home-add--song {
+  top: calc(100% + 8px);
+  left: 0;
+}
+
+/* Library on phones (2026-12-29): My Creations | Liked switch in place of the
+   RoomNavbar title. Desktop keeps the title; the sidebar has both pages. */
+.room-navbar__mobile-title {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* AppLayout hides a RoomNavbar on phones unless it has tabs (see
+     designer-overrides.css); Liked has no tabs but needs the switch. */
+  .app-layout--mobile-app .room-navbar:has(.room-navbar__mobile-title) {
+    display: flex;
+  }
+
+  .app-layout--mobile-app .room-navbar:has(.room-navbar__mobile-title) .room-navbar__actions,
+  .app-layout--mobile-app .room-navbar:has(.room-navbar__mobile-title) .room-navbar__login {
+    display: none;
+  }
+
+  .room-navbar__title--desktop {
+    display: none;
+  }
+
+  .room-navbar__mobile-title {
+    display: flex;
+    min-width: 0;
+  }
+}
+
+.library-switch {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.library-switch__item {
+  color: var(--neutral-dark-64);
+  font-family: var(--font-family-primary);
+  font-size: 20px;
+  font-weight: var(--font-weight-bold);
+  line-height: 28px;
+  white-space: nowrap;
+}
+
+.library-switch__item--on {
+  color: var(--neutral-dark-100);
+}
+
+/* ── Home AI chat + assignment card (PRD §4, Figma "AI chat", 2026-12-29) ──
+   After Send with no type chip the page is the conversation: a 720px column,
+   the input docked at the bottom. Phones take the whole screen with their own
+   "AI Agent" bar (Figma phone-chat-01). */
+.home-chat {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  min-height: calc(100dvh - 120px);
+  margin: 0 auto;
+}
+.home-chat__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  padding: 8px 0 24px;
+}
+.home-chat__dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 12px 0 24px;
+  background: linear-gradient(to bottom, transparent, var(--neutral-dark-04) 24px);
+}
+.home-chat__input {
+  min-height: 100px;
+}
+.home-chat__files {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+.home-chat__file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.home-chat__file img {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--neutral-dark-24);
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+.home-chat__file figcaption {
+  color: var(--neutral-dark-64);
+  font-size: 12px;
+  line-height: 16px;
+}
+.home-chat__thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: var(--font-body-m);
+  line-height: 20px;
+}
+.home-chat__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--pf-purple-40);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: home-chat-spin 800ms linear infinite;
+}
+@keyframes home-chat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-chat__spinner {
+    animation: none;
+  }
+}
+.home-chat__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.home-chat__pill {
+  padding: 8px 16px;
+  border: 1px solid var(--neutral-dark-24);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-dark-09);
+  color: var(--neutral-dark-100);
+  font-family: inherit;
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  cursor: pointer;
+}
+.home-chat__pill:hover {
+  background: var(--neutral-dark-24);
+}
+.home-chat__error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-body-m);
+  line-height: 20px;
+}
+.home-chat__error-icon {
+  width: 20px;
+  height: 20px;
+  background: #ef4444;
+}
+.home-chat__error .home-chat__pill {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+.home-chat__agents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  max-width: 560px;
+}
+.home-chat__agent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--neutral-dark-24);
+  border-radius: var(--radius-lg);
+  background: var(--neutral-dark-09);
+  color: var(--neutral-dark-100);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.home-chat__agent:hover {
+  border-color: var(--pf-purple-40);
+}
+.home-chat__agent-name {
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-bold);
+}
+.home-chat__agent-desc {
+  color: var(--neutral-dark-64);
+  font-size: 13px;
+  line-height: 18px;
+}
+.home-chat__draft {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.home-chat__draft-img {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+.home-chat__draft-img img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+.home-chat__draft-x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  cursor: pointer;
+}
+.home-chat__draft-x-icon {
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+}
+
+/* The assignment card (Figma component "Assignment card"). */
+.ga-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  margin-top: 4px;
+  padding: 16px;
+  border: 1px solid var(--neutral-dark-24);
+  border-radius: var(--radius-lg);
+  background: var(--neutral-dark-09);
+}
+.ga-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ga-card__titles {
+  min-width: 0;
+}
+.ga-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: var(--font-weight-bold);
+  line-height: 24px;
+}
+.ga-card__summary {
+  margin: 2px 0 0;
+  color: var(--neutral-dark-64);
+  font-size: 13px;
+  line-height: 18px;
+}
+.ga-card__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.ga-card__btn {
+  min-width: 72px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--neutral-dark-24);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--neutral-dark-100);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+.ga-card__btn--primary {
+  border-color: transparent;
+  background: #9132ff;
+}
+.ga-card__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ga-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ga-card__row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.ga-card__label {
+  color: var(--neutral-dark-64);
+}
+.ga-card__value {
+  min-width: 0;
+}
+.ga-card__muted {
+  color: var(--neutral-dark-64);
+}
+.ga-card__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ga-card__pill {
+  padding: 4px 12px;
+  border: 1px solid var(--neutral-dark-24);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--neutral-dark-100);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+}
+.ga-card__pill--on {
+  border-color: var(--pf-purple-40);
+  background: rgba(145, 50, 255, 0.16);
+}
+.ga-card__pill:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.ga-card__refs {
+  display: flex;
+  gap: 6px;
+}
+.ga-card__refs img {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+.ga-card__idea {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.ga-card__idea-label {
+  color: var(--neutral-dark-64);
+}
+.ga-card__idea-field {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--neutral-dark-24);
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.24);
+  color: var(--neutral-dark-100);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  resize: vertical;
+}
+.ga-card__warn {
+  color: #ef4444;
+  font-size: 12px;
+}
+.ga-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--neutral-dark-24);
+}
+.ga-card__switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: 13px;
+}
+.ga-card__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--neutral-dark-100);
+  font-family: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .home-chat--phone {
+    position: fixed;
+    inset: 0;
+    z-index: 200; /* over the page; under the sign-in sheet (210) */
+    max-width: none;
+    min-height: 0;
+    padding: 0 16px;
+    background: var(--neutral-dark-04);
+  }
+  .home-chat--phone .home-chat__list {
+    overflow-y: auto;
+    padding-top: 16px;
+  }
+  .home-chat__bar {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    align-items: center;
+    margin: 0 -16px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--neutral-dark-24);
+  }
+  .home-chat__back {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--neutral-dark-09);
+    color: var(--neutral-dark-100);
+    cursor: pointer;
+  }
+  .home-chat__back-icon {
+    width: 20px;
+    height: 20px;
+    background: currentColor;
+  }
+  .home-chat__title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: var(--font-weight-bold);
+    text-align: center;
+  }
+  .home-chat__dock {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  /* AI-11: the open card is at most 440px, scrolls inside, buttons stay put. */
+  .ga-card--phone {
+    max-height: 440px;
+  }
+  .ga-card--phone .ga-card__body {
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+  }
+  .ga-card__row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .ga-card__head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ga-card__actions .ga-card__btn {
+    flex: 1;
+  }
+}
+/* The chat sits on the plain page colour, as drawn — no ambient video. */
+.app-layout:has(.home-page--chat) :is(.app-layout__background, .app-layout__background-scrim) {
+  display: none;
+}
+/* AI-10's auto-scroll stops each message clear of the docked input. */
+.home-chat__list > * {
+  scroll-margin-bottom: 180px;
+}
+@media (max-width: 767px) {
+  .home-chat__list > * {
+    scroll-margin-bottom: 16px;
+  }
+}
+.app-layout:has(.home-page--chat) .footer {
+  display: none;
+}
+/* Phones: the chat is its own full screen (its "AI Agent" bar replaces the
+   app header; no tab bar, as drawn). */
+@media (max-width: 767px) {
+  .app-layout:has(.home-chat--phone) :is(.mobile-header, .mobile-tabbar) {
+    display: none;
+  }
+}

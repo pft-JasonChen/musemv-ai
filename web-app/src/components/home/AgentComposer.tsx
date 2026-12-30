@@ -19,14 +19,18 @@ import {
   PICK_CELL,
   SHORTS_PLACEHOLDER,
   SHORTS_SKILL_GROUPS,
+  type AgentFlowId,
   type ShortsSkillGroupId,
+  type TemplateCard,
 } from "@/lib/agent/content";
 import { useMvFlow } from "@/components/providers/MvFlowProvider";
 import { type HeroCard } from "./HeroBannerSectionV3";
 import { DanceRecipeEditor, RecipeEditor } from "./RecipeEditor";
-import { MvInput, type MvPick } from "./MvInput";
+import { MvInput } from "./MvInput";
+import { GuideModeMenu, type GuideMode } from "./ComposerMenu";
 import { SongInput } from "./SongInput";
 import { ExploreRow } from "./ExploreRow";
+import type { ChatStart } from "./HomeChat";
 import { revealInRow } from "@/lib/revealInRow";
 import type { TemplateOption } from "@/lib/mv/mock";
 
@@ -75,6 +79,9 @@ import type { TemplateOption } from "@/lib/mv/mock";
 type Mode = "mv" | "song" | "shorts";
 export type HomeMode = Mode;
 
+/** Home's hint while no type is picked, and during the AI chat (PRD SUP-33). */
+const HOME_PLACEHOLDER = "Tell me what you want to make: a music video, a short video or a song…";
+
 /** What Home opens on before the user has picked anything: nothing selected
  *  — AI Shorts' own prompt, with no pill filled (product owner, 2026-11-27).
  *  Music Video and Song are pills in the skills row under the card, beside
@@ -103,7 +110,7 @@ const MODES: { id: Mode; label: string; placeholder: string; href?: string }[] =
     id: "mv",
     label: "Music Video",
     placeholder: "Describe the mood, story, characters, or visuals you want for your MV...",
-    href: "/mv/room",
+    href: "/mv/agent",
   },
   {
     id: "song",
@@ -116,8 +123,12 @@ const MODES: { id: Mode; label: string; placeholder: string; href?: string }[] =
 export function AgentComposer({
   variant = "home",
   onModeChange,
+  onStartChat,
 }: {
   variant?: "home" | "shorts";
+  /** Home's Generic Agent (PRD §4, 2026-12-29): with no type chip picked,
+   *  Send stays on Home and opens the AI chat, which decides the agent. */
+  onStartChat?: (start: ChatStart) => void;
   /** Called when the user switches to a DIFFERENT tab (never on mount, never
    *  on a click on the tab already open) — Home uses it to replay the
    *  fade-up on every section below the tab bar. */
@@ -139,8 +150,9 @@ export function AgentComposer({
     onModeChange?.();
   };
   const { patchCompose } = useMvFlow();
-  /** What the MV tab's Templates button shows: a template or a hero style. */
-  const [mvPick, setMvPick] = useState<MvPick | null>(null);
+  /** "Guide me / Auto" beside Send (PRD CHIP-8): one value for every type,
+   *  starting on Guide me on every fresh Home (SUP-26). */
+  const [guide, setGuide] = useState<GuideMode>("guide");
 
   const [text, setText] = useState<Record<Mode, string>>({ mv: "", song: "", shorts: "" });
   /** The skill recipe loaded into the prompt: UGC Talking Review's or, since
@@ -223,16 +235,44 @@ export function AgentComposer({
 
   const current = MODES.find((m) => m.id === mode)!;
 
-  // Music Video template (product owner, 2026-12-07): Quick Start's cards are
-  // the room's own templates, and "Use Template" goes straight to `/mv/room`
-  // with the template's prompt in its Idea box — `compose.description`, which
-  // the room reads and matches back to the template, so it shows as applied.
-  // (Until then the cards were Home's own styles, loaded into this composer.)
-  const openMvTemplate = (tpl: TemplateOption) =>
-    requireLogin(() => {
-      patchCompose({ description: tpl.prompt });
-      router.push(localePath(locale, "/mv/room"));
-    });
+  /** Bring the composer back into view and put the caret in it, once the
+   *  newly picked type's input has rendered. */
+  const focusComposer = () => {
+    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+  };
+
+  // Quick Start "Use" (home redesign PRD QS-7): the card's prompt goes into
+  // this input and its type's chip is selected; nothing is sent. A Music
+  // Video template's prompt is `compose.description`, which `/mv/room` reads
+  // and matches back to the template, so it still shows as applied there.
+  const openMvTemplate = (tpl: TemplateOption) => {
+    setMode("mv");
+    patchCompose({ description: tpl.prompt });
+    focusComposer();
+  };
+  /** A Shorts card that starts one of the four Agent demos keeps that demo
+   *  as what Send opens, until the prompt is cleared or the type changes. */
+  const [cardFlow, setCardFlow] = useState<AgentFlowId | null>(null);
+  const openShortsCard = (card: TemplateCard, group: ShortsSkillGroupId) => {
+    setMode("shorts");
+    setSkillGroup(group);
+    setRecipe(null);
+    setText((t) => ({ ...t, shorts: `Make a short video like "${card.label}": ` }));
+    setCardFlow(card.flow ?? null);
+    focusComposer();
+  };
+  // "Show me templates" in the MV `+` menu: Quick Start switches to Music
+  // Video and scrolls into view (there is no in-home chat yet to answer it).
+  const [mvTemplatesRequest, setMvTemplatesRequest] = useState(0);
+  const showMvTemplates = () => {
+    setMvTemplatesRequest((n) => n + 1);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".home-explore")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  };
   const inRecipe = mode === "shorts" && recipe !== null;
   const go = (path: string) => requireLogin(() => router.push(localePath(locale, path)));
 
@@ -309,11 +349,29 @@ export function AgentComposer({
   // prompt, which opens the Agent on it (`fromPrompt` in flows.ts). Dance
   // Video's recipe opens its own script (`dance`, 2026-11-18) with what its
   // chips hold: whether a character photo was picked, and the style.
-  const canSend = mode === "shorts" ? recipe !== null || text.shorts.trim() !== "" : true;
+  // Home's AI chat (PRD §4 / AI-1): every Send without a loaded skill recipe
+  // or a Quick Start card goes through it — no chip, and the Agent picks the
+  // type; the Creator / Marketing Shorts chip, and it is the Shorts Agent.
+  const toChat = !!onStartChat && !solo && mode === "shorts" && recipe === null;
+  const canSend =
+    mode === "shorts"
+      ? recipe !== null || text.shorts.trim() !== "" || (toChat && attached.shorts > 0)
+      : true;
   const send = () => {
     if (!canSend) return;
+    // No chip picked: the Generic Agent reads the text and picks the agent.
+    if (toChat && !cardFlow) {
+      onStartChat!({
+        text: text.shorts.trim(),
+        kind: skillGroup === null ? null : "shorts",
+        files: { song: null, images: Array.from({ length: attached.shorts }, () => IMG.picked) },
+        guide,
+      });
+      return;
+    }
     if (mode !== "shorts") return go(current.href!);
     if (recipe === "ugc") return go(`/agent?flow=ugc&product=${product ? product.type : "none"}`);
+    if (cardFlow && text.shorts.trim()) return go(`/agent?flow=${cardFlow}`);
     if (recipe === "dance") {
       const style = danceStyle ? `&style=${encodeURIComponent(danceStyle)}` : "";
       return go(`/agent?flow=dance&character=${character ? 1 : 0}${style}`);
@@ -414,15 +472,15 @@ export function AgentComposer({
               inputRef={inputRef}
               starter={styles.song?.starter}
               onStyleClear={() => setStyles((st) => ({ ...st, song: null }))}
+              onSend={solo ? undefined : onStartChat}
             />
           ) : mode === "mv" ? (
             <MvInput
               inputRef={inputRef}
-              pick={mvPick}
-              onPick={(p) => {
-                setMvPick(p);
-                if (!p) setStyles((st) => ({ ...st, mv: null }));
-              }}
+              guide={guide}
+              onGuide={setGuide}
+              onShowTemplates={showMvTemplates}
+              onSend={solo ? undefined : onStartChat}
             />
           ) : (
             <>
@@ -515,11 +573,14 @@ export function AgentComposer({
                     // (2026-11-18); the field's accessible name stays put.
                     placeholder={
                       SHORTS_SKILL_GROUPS.find((g) => g.id === skillGroup)?.hint ??
-                      current.placeholder
+                      (solo ? current.placeholder : HOME_PLACEHOLDER)
                     }
                     aria-label={current.placeholder}
                     value={text[mode]}
-                    onChange={(e) => setText({ ...text, [mode]: e.target.value })}
+                    onChange={(e) => {
+                      setText({ ...text, [mode]: e.target.value });
+                      if (!e.target.value.trim()) setCardFlow(null);
+                    }}
                     rows={3}
                   />
                 </div>
@@ -561,6 +622,12 @@ export function AgentComposer({
                   )}
                 </div>
                 <div className="agent-song__cta">
+                  {/* Guide me / Auto (CHIP-8) — Home only, hidden on phones, and
+                      only once a type is picked: the default generic Agent has
+                      no mode (product owner, 2026-12-29). */}
+                  {!solo && (skillGroup !== null || recipe !== null) && (
+                    <GuideModeMenu value={guide} onChange={setGuide} />
+                  )}
                   {/* The arrow alone (Figma 5594:201121, "Create" hidden); the
                       word stays its accessible name. */}
                   <button
@@ -698,7 +765,11 @@ export function AgentComposer({
           (HomeView; product owner, 2026-12-29 — it was this component's last
           row until then). */}
       {!solo && (
-        <ExploreRow onTemplate={openMvTemplate} onSkill={(flow) => go(`/agent?flow=${flow}`)} />
+        <ExploreRow
+          onTemplate={openMvTemplate}
+          onShorts={openShortsCard}
+          mvRequest={mvTemplatesRequest}
+        />
       )}
     </>
   );

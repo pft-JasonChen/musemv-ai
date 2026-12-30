@@ -167,19 +167,19 @@ export interface TemplateOption {
 }
 
 /**
- * Music Video template categories (product owner, 2026-12-24): Home's Quick
- * Start splits the Music Video chip by these, as it splits the two AI Shorts
- * chips by their skill categories. Grouped by each template's look (its
- * prompt's Style section), in this order; every template has exactly one —
- * `MV_CATEGORY_OF` below, checked by `templates.test.ts`.
+ * Music Video template categories — Home's Quick Start sub-tabs under the
+ * Music Video tab, after "All". The home redesign PRD's list (section 5,
+ * 2026-12-29): Stage, Street, Cinematic, Fantasy, Nature. The PRD marks it as
+ * a sample until Jasmine gives the real list from ACMS (QK-1), and so is the
+ * grouping below, done by each template's scene. Every template has exactly
+ * one — `MV_CATEGORY_OF` below, checked by `templates.test.ts`.
  */
 export const MV_TEMPLATE_CATEGORIES = [
-  "Concert",
+  "Stage",
+  "Street",
   "Cinematic",
-  "Urban & Neon",
-  "Retro",
-  "Dark & Fantasy",
-  "Art & Animation",
+  "Fantasy",
+  "Nature",
 ] as const;
 export type MvTemplateCategory = (typeof MV_TEMPLATE_CATEGORIES)[number];
 
@@ -636,35 +636,34 @@ const TEMPLATE_DEFS: TemplateDef[] = [
 
 /** Each template's category, by its file name (see `MV_TEMPLATE_CATEGORIES`). */
 const MV_CATEGORY_OF: Record<string, MvTemplateCategory> = {
-  // Live stages and performances.
-  "Cheer for you": "Concert",
-  "Golden Terrace": "Concert",
-  "J-Pop Idol": "Concert",
-  "One Light One Voice": "Concert",
-  // Present-day, naturally lit film looks.
-  "Caught in the Blue": "Cinematic",
+  // Performances on a stage or in an arena.
+  "Cheer for you": "Stage",
+  "J-Pop Idol": "Stage",
+  "One Light One Voice": "Stage",
+  "Pink Shine": "Stage",
+  "Velvet Satellite_Male": "Stage",
+  // Alleys, sidewalks, graffiti and city nights.
+  "Midnight Static": "Street",
+  "Neon Night": "Street",
+  "Past to Present": "Street",
+  "Reach for the Stars": "Street",
+  "The Streets": "Street",
+  // Interiors shot as film: dressing rooms, trains, period parlors.
   "Dressing For You": "Cinematic",
   "Echoes in Glass": "Cinematic",
-  "The Streets": "Cinematic",
-  // City nights, neon and social-video energy.
-  "Neon Night": "Urban & Neon",
-  "Pink Shine": "Urban & Neon",
-  "Reach for the Stars": "Urban & Neon",
-  "Past to Present": "Urban & Neon",
-  // Period film looks: 1930s–1970s, noir, vintage grain.
-  "Floral Dining Car": "Retro",
-  "Midnight Static": "Retro",
-  "Shanghai Velvet": "Retro",
-  "Velvet Satellite_Male": "Retro",
-  // Gothic and dark-fantasy moods.
-  "Echoes in the Crypt": "Dark & Fantasy",
-  "No Air": "Dark & Fantasy",
-  "Silken Vows": "Dark & Fantasy",
-  // Drawn, painted, pixel or stop-motion rather than filmed.
-  "Crisp and Gold": "Art & Animation",
-  "Painted Serenity": "Art & Animation",
-  "Retro Heartbeat": "Art & Animation",
-  "Sweet Halloween": "Art & Animation",
+  "Floral Dining Car": "Cinematic",
+  "Shanghai Velvet": "Cinematic",
+  // Gothic, dreamlike, drawn or pixel worlds.
+  "Crisp and Gold": "Fantasy",
+  "Echoes in the Crypt": "Fantasy",
+  "No Air": "Fantasy",
+  "Retro Heartbeat": "Fantasy",
+  "Silken Vows": "Fantasy",
+  "Sweet Halloween": "Fantasy",
+  // Outdoors in daylight: beach, orchard, a sunlit terrace.
+  "Caught in the Blue": "Nature",
+  "Golden Terrace": "Nature",
+  "Painted Serenity": "Nature",
 };
 
 export const TEMPLATES: TemplateOption[] = TEMPLATE_DEFS.map((d, i) => ({

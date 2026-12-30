@@ -19,6 +19,9 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onPick: (song: Song) => void;
+  /** Which tab it opens on (Home's + menu: Library = Sample Songs, My Songs =
+   *  My Songs). Unset keeps the tab it was left on. */
+  initialTab?: "my" | "sample";
 }
 
 /**
@@ -75,10 +78,10 @@ const GENRE_TABS = [
   ...GENRES.filter((g) => SAMPLE_SONGS.some((s) => SAMPLE_SONG_GENRE[s.id] === g)),
 ];
 
-export function ChooseSongModal({ open, onClose, onPick }: Props) {
+export function ChooseSongModal({ open, onClose, onPick, initialTab }: Props) {
   const { locale } = useLocale();
   const openCreation = useOpenCreation();
-  const [tab, setTab] = useState<"my" | "sample">("my");
+  const [tab, setTab] = useState<"my" | "sample">(initialTab ?? "my");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   // `mySongsEmpty` (`?demo=1` panel): a brand-new account already sees this
@@ -87,6 +90,16 @@ export function ChooseSongModal({ open, onClose, onPick }: Props) {
   // has songs reproduce it. Last render-time branch, per `demoStore.ts`.
   const demoMySongsEmpty = useDemoFlag("mySongsEmpty");
   const [genre, setGenre] = useState("All");
+  // Each open starts on `initialTab` when one is given — adjusted during
+  // render, not in an effect.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (open && initialTab && initialTab !== tab) {
+      setTab(initialTab);
+      setGenre("All");
+    }
+  }
   const genresRef = useEdgeFade<HTMLDivElement>(tab);
   const songs =
     tab === "my"

@@ -94,7 +94,7 @@ export function Navbar() {
   const { credits } = useCredits();
 
   function startForFree() {
-    router.push(localePath(locale, "/mv/room"));
+    router.push(localePath(locale, "/mv"));
   }
 
   return (
@@ -129,10 +129,18 @@ export function Navbar() {
         ) : (
           <>
             <LanguagePicker />
-            <button type="button" className="button button--medium button--tertiary" onClick={() => openSignIn()}>
+            <button
+              type="button"
+              className="button button--medium button--tertiary"
+              onClick={() => openSignIn()}
+            >
               <span className="button__label">Login</span>
             </button>
-            <button type="button" className="button button--medium button--primary" onClick={startForFree}>
+            <button
+              type="button"
+              className="button button--medium button--primary"
+              onClick={startForFree}
+            >
               <DpIcon name="ic_arrow_right" className="button__icon button__icon--mask" />
               <span className="button__label">Start for Free</span>
             </button>

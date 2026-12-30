@@ -411,7 +411,14 @@ export function MvRoom() {
 
   return (
     <>
-      <RoomNavbar title="AI Music Video" mobileBackHref="/" className="room-navbar__top--tight" />
+      {/* Studio since 2026-12-29: reached from `/mv`'s "Try Studio"; Back
+          (at every width) returns to `/mv`, the MV Agent (product owner). */}
+      <RoomNavbar
+        title="AI Music Video"
+        mobileBackHref="/mv"
+        desktopBack
+        className="room-navbar__top--tight"
+      />
 
       <div className="mv-create">
         <div className="mv-create__panel">

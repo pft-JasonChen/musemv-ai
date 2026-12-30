@@ -1,0 +1,1288 @@
+/* ── MV Agent (2026-12-29) ─────────────────────────────────────────────────
+   `/mv` landing (Figma 7143:61442) and the `/mv/agent` chat room (6822:44401,
+   panel tabs 6849:45416, Auto mode 6942:56043). The landing reuses
+   `/shorts`' classes; only what it adds lives here. */
+
+/* Landing · "Rather skip the chat?  [Try Studio →]" (Tool Selector Section). */
+.mv-landing__studio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: 17px;
+  font-weight: var(--font-weight-medium);
+  line-height: 22px;
+}
+
+.mv-landing__studio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--neutral-dark-44);
+  border-radius: 20px;
+  background: var(--neutral-dark-24);
+  backdrop-filter: blur(3px);
+  color: #fff;
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  text-decoration: none;
+}
+
+.mv-landing__studio-btn:hover {
+  background: var(--neutral-dark-44);
+}
+
+.mv-landing__studio-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+@media (max-width: 767px) {
+  /* Phones: no lede under the title (product owner, 2026-12-29). */
+  .mv-landing__lede {
+    display: none;
+  }
+
+  .mv-landing__studio {
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+/* `/mv/room` (Studio): Back at every width, left of the title — DetailNavbar's
+   round back button (36px, white-15 glass). Phones keep RoomNavbar's own. */
+@media (min-width: 768px) {
+  .room-navbar__mobile-back.room-navbar__back--desktop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    margin-right: 16px;
+    border: 0.6px solid var(--white-15);
+    border-radius: var(--radius-pill);
+    background: var(--white-15);
+    backdrop-filter: blur(3px);
+    color: #fff;
+  }
+
+  .room-navbar__back--desktop .room-navbar__mobile-back-icon {
+    width: 20px;
+    height: 20px;
+    background-color: currentColor;
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+  }
+}
+
+/* Landing · Templates: chips over a 4-column grid of 4:3 cards. */
+.mv-landing__tpl {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 96px;
+}
+
+.mv-landing__chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mv-landing__chips .tabs__tab {
+  flex-shrink: 0;
+}
+
+.mv-landing__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 20px;
+}
+
+.mv-landing__grid .shorts-card {
+  width: auto;
+  min-width: 0;
+}
+
+@media (max-width: 1023px) {
+  .mv-landing__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .mv-landing__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+}
+
+/* ── Chat room ────────────────────────────────────────────────────────────── */
+
+.mva-split {
+  --mva-chat: 50%;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.mva-chat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 var(--mva-chat);
+  min-width: 0;
+}
+
+.mva-chat .agent-page__list {
+  max-width: 640px;
+  padding-bottom: 16px;
+}
+
+.mva-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 20px 16px;
+  box-sizing: border-box;
+}
+
+.mva-work {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 24px 24px 0;
+}
+
+/* The divider: a 1px rule with a wide grab area. */
+.mva-divider {
+  position: relative;
+  flex: 0 0 16px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.mva-divider::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 1px;
+  background: var(--white-15);
+}
+
+.mva-divider:hover::before,
+.mva-divider:focus-visible::before {
+  left: 6px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-accent-purple);
+}
+
+/* Phones: one column, switched by Chat / Workspace. */
+.mva-switch {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  margin: 8px 16px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-dark-14);
+}
+
+.mva-switch__tab {
+  position: relative;
+  flex: 1;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--neutral-dark-64);
+  font-family: var(--font-family-primary);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.mva-switch__tab--on {
+  background: var(--neutral-dark-24);
+  color: #fff;
+}
+
+.mva-switch__dot {
+  position: absolute;
+  top: 8px;
+  margin-left: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: #ef4444;
+}
+
+@media (max-width: 767px) {
+  .mva-split--chat .mva-work,
+  .mva-split--workspace .mva-chat {
+    display: none;
+  }
+
+  .mva-chat {
+    flex: 1;
+  }
+
+  .mva-dock {
+    padding: 0 16px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .mva-work {
+    padding: 0 16px 24px;
+  }
+}
+
+/* Send becomes Pause while the Agent works (Figma 6926:57511). */
+.mva-pause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 54px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: var(--neutral-dark-04);
+  cursor: pointer;
+}
+
+.mva-pause__icon {
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* Auto mode checklist (Figma 6942:56044). */
+.mva-check {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mva-check__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--neutral-dark-64);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+}
+
+.mva-check__item--now {
+  color: #fff;
+}
+
+.mva-check__icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.mva-spin {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin: 1px;
+  border: 1.5px solid var(--white-15);
+  border-top-color: var(--color-accent-purple);
+  border-radius: 50%;
+  animation: mva-spin 0.8s linear infinite;
+}
+
+@keyframes mva-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* "Agent Chat/Clips Card": Generating 6 clips · 2 of 6 done. */
+.mva-clips {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--white-15);
+  border-radius: 12px;
+  background: var(--neutral-dark-09);
+}
+
+.mva-clips__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.mva-clips__row span {
+  color: var(--neutral-dark-64);
+  font-weight: var(--font-weight-medium);
+}
+
+.mva-clips__bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--white-15);
+}
+
+.mva-clips__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-accent-purple);
+  transition: width 0.4s ease;
+}
+
+.mva-note {
+  margin: 8px 0 0;
+  color: var(--neutral-dark-64);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.mva-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-purple);
+  font-family: var(--font-family-primary);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.mva-view__icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* ── Workspace panel ──────────────────────────────────────────────────────── */
+
+.mva-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 20px;
+}
+
+/* "Agent Panel/Stepper": circle above, label below, accent bar when selected. */
+.mva-stepper {
+  display: flex;
+  align-items: flex-start;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-top: -20px;
+  padding: 20px 0 8px;
+  background: var(--neutral-dark-04);
+}
+
+.mva-step {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--neutral-dark-64);
+  font-family: var(--font-family-primary);
+  cursor: pointer;
+}
+
+.mva-step:disabled {
+  cursor: default;
+}
+
+.mva-step__track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.mva-step__line {
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--white-15);
+}
+
+.mva-step__line--first,
+.mva-step__line--last {
+  visibility: hidden;
+}
+
+.mva-step--done .mva-step__line,
+.mva-step--current .mva-step__line:not(.mva-step__line--right) {
+  background: var(--color-accent-purple);
+}
+
+.mva-step__dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--white-15);
+  border-radius: 10px;
+  color: var(--neutral-dark-64);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 15px;
+}
+
+.mva-step--done .mva-step__dot {
+  border-color: var(--color-accent-purple);
+  color: var(--color-accent-purple);
+}
+
+.mva-step--on .mva-step__dot {
+  border-color: var(--color-accent-purple);
+  background: var(--color-accent-purple);
+  color: #fff;
+}
+
+.mva-step__check {
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.mva-step__label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mva-step:not(:disabled):hover .mva-step__label,
+.mva-step--on .mva-step__label {
+  color: #fff;
+}
+
+.mva-step__bar {
+  width: 32px;
+  height: 2px;
+  margin-top: -4px;
+  border-radius: 1px;
+}
+
+.mva-step--on .mva-step__bar {
+  background: var(--color-accent-purple);
+}
+
+.mva-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* "Agent Panel/Section Header" + its content. */
+.mva-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mva-sec__hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.mva-sec__title {
+  margin: 0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+}
+
+.mva-sec__edit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.mva-sec__edit:hover,
+.mva-sec__edit--fill {
+  background: var(--neutral-dark-24);
+}
+
+.mva-sec__edit-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.mva-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--white-15);
+  border-radius: 12px;
+  background: var(--neutral-dark-09);
+}
+
+.mva-card__name {
+  margin: 8px 0 0;
+  color: #fff;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+}
+
+.mva-card__desc {
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+}
+
+.mva-card__desc--clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mva-pending {
+  padding: 16px;
+  border: 1px dashed var(--white-15);
+  border-radius: 12px;
+}
+
+.mva-pending__title {
+  margin: 0;
+  color: #fff;
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  line-height: 16px;
+}
+
+.mva-pending__sub {
+  margin: 2px 0 0;
+  color: var(--neutral-dark-64);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* Asset › Music. */
+.mva-song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--white-15);
+  border-radius: 12px;
+  background: var(--neutral-dark-09);
+}
+
+.mva-song__play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--neutral-dark-04);
+  cursor: pointer;
+}
+
+.mva-song__play-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.mva-song__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mva-song__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mva-song__title {
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mva-song__time {
+  flex-shrink: 0;
+  color: var(--neutral-dark-64);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.mva-song__wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  overflow: hidden;
+}
+
+.mva-song__wave i {
+  flex: 1 0 2px;
+  max-width: 2px;
+  border-radius: 1px;
+  background: var(--neutral-dark-44);
+}
+
+.mva-song__wave--on i {
+  background: var(--color-accent-purple);
+}
+
+/* Asset › Visual Style, Scene. */
+.mva-style__img,
+.mva-scene__img {
+  width: 100%;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--neutral-dark-14);
+}
+
+.mva-style__img {
+  aspect-ratio: 16 / 9;
+}
+
+.mva-scene__img {
+  aspect-ratio: 16 / 9;
+}
+
+.mva-scenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Asset › Character: 64px slots with "@Name" under each. */
+.mva-chars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mva-char {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-family-primary);
+}
+
+.mva-char--add {
+  cursor: pointer;
+}
+
+.mva-char__img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--neutral-dark-14);
+}
+
+.mva-char__img--add {
+  box-sizing: border-box;
+  border: 1px dashed var(--neutral-dark-44);
+  background: transparent;
+  color: #fff;
+}
+
+.mva-char__add-icon {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.mva-char__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mva-char__name--add {
+  color: var(--neutral-dark-64);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Story › Concept / Outline. */
+.mva-text {
+  padding: 16px;
+}
+
+.mva-text__title {
+  margin: 0 0 4px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  line-height: 16px;
+}
+
+.mva-text__body {
+  margin: 0;
+  color: #fff;
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+}
+
+/* Story › Timed Script and Storyboard cards. */
+.mva-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mva-seg {
+  flex-direction: row;
+  gap: 16px;
+  padding: 16px;
+}
+
+.mva-seg__num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--neutral-dark-14);
+  color: #fff;
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.mva-seg__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mva-seg__time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 15px;
+}
+
+.mva-seg__lyric {
+  overflow: hidden;
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mva-seg__ready-wrap {
+  display: inline-flex;
+  color: #22c55e;
+}
+
+.mva-seg__ready {
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.mva-seg__title {
+  margin: 0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+  line-height: 20px;
+}
+
+.mva-seg__title--l {
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.mva-seg__desc {
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+}
+
+.mva-seg__acts {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.mva-seg__preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 160px;
+  height: 90px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--neutral-dark-14);
+}
+
+.mva-seg__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mva-seg__play {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  background: rgba(9, 9, 11, 0.4);
+  backdrop-filter: blur(2px);
+  color: #fff;
+}
+
+.mva-seg__play-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.mva-seg__busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+}
+
+.mva-seg__busy-icon {
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  animation: mva-spin 1.2s linear infinite;
+}
+
+.mva-seg__busy-label {
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+}
+
+@media (max-width: 767px) {
+  .mva-seg {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .mva-seg__preview {
+    width: 96px;
+    height: 54px;
+  }
+
+  .mva-seg__busy-label {
+    display: none;
+  }
+
+  .mva-seg__title--l {
+    font-size: 15px;
+    line-height: 20px;
+  }
+}
+
+/* "Button/Pill Small". */
+.mva-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 48px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--white-15);
+  backdrop-filter: blur(3px);
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mva-pill:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.mva-pill__icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* MV tab. */
+.mva-mv__video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: #000;
+  object-fit: contain;
+}
+
+.mva-mv__acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mva-mv__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-dark-24);
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mva-mv__btn--primary {
+  background: #fff;
+  color: var(--neutral-dark-04);
+}
+
+.mva-mv__btn-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.mva-cover {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mva-cover__img {
+  flex-shrink: 0;
+  width: 96px;
+  height: 54px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.mva-cover__note {
+  flex: 1;
+  min-width: 0;
+  color: var(--neutral-dark-64);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ── Agent landings' phone header: credits + Chats (2026-12-29) ──────────────
+   `/shorts` and `/mv`. RoomNavbar's phone grid is 28px | 1fr | 28px; the
+   right side now holds two controls, so the outer columns share the slack
+   and the title stays centred. */
+@media (max-width: 767px) {
+  .room-navbar--mobile-back .room-navbar__top:has(.room-navbar__mobile-actions--agent) {
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .room-navbar__mobile-actions--agent {
+    grid-column: 3;
+    justify-self: end;
+    gap: 8px;
+  }
+}
+/* Figma 7247:34757 — header "More" button: 16px icon in a 28px glass circle. */
+.agent-bar__chats {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--white-15);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  color: var(--neutral-dark-100);
+  cursor: pointer;
+}
+.agent-bar__chats-icon {
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+}
+
+/* Chats sheet (Figma 7247:34770): rows run edge to edge, so the shared
+   sheet's 16px side padding and 16px gap come off and each part pads itself. */
+.home-add-sheet__panel.agent-chats {
+  gap: 0;
+  height: min(585px, 84dvh);
+  padding: 12px 0 calc(24px + env(safe-area-inset-bottom));
+}
+.agent-chats__title {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--neutral-dark-100);
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+  line-height: 22px;
+}
+.agent-chats__new-wrap {
+  padding: 0 16px 4px;
+}
+.agent-chats__new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--white-15);
+  border-radius: 20px;
+  background: var(--neutral-dark-09);
+  color: var(--neutral-dark-100);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+.agent-chats__new-icon {
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+}
+.agent-chats__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.agent-chats__empty {
+  margin: 24px 16px;
+  color: var(--neutral-dark-64);
+  font-size: 13px;
+  text-align: center;
+}
+.agent-chats__label {
+  margin: 0;
+  padding: 12px 16px 4px;
+  color: var(--neutral-dark-64);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
+  letter-spacing: -0.01em;
+}
+.agent-chats__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agent-chats__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px 0 16px;
+}
+.agent-chats__open {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--neutral-dark-100);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.agent-chats__more {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.agent-chats__more img {
+  width: 20px;
+  height: 20px;
+}
+.agent-chats__menu {
+  position: absolute;
+  top: 38px;
+  right: 12px;
+  z-index: 1;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid var(--white-15);
+  border-radius: 12px;
+  background: var(--neutral-dark-24);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.agent-chats__menu-item {
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #ef4444;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Phones: "Templates" matches "Recent Creation" above it — 20 / 28, the
+   agent landings' section size (agent.css, product owner 2026-11-10). */
+@media (max-width: 767px) {
+  .mv-landing__tpl .section-header__title {
+    font-size: var(--font-title-m);
+    line-height: 28px;
+  }
+}

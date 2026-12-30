@@ -18,6 +18,13 @@ export const en = {
   // The AI Shorts landing (`/shorts`).
   "nav.shorts": "AI Shorts",
   "nav.history": "History",
+  // Home redesign PRD NAV-1 / NAV-10 (Scott, 2026-12-28): the nav label for
+  // `/history` is "My Creations"; the page and its title stay as they are.
+  "nav.myCreations": "My Creations",
+  "nav.liked": "Liked",
+  "nav.library": "Library",
+  "nav.more": "More…",
+  "nav.showLess": "Show less",
   "nav.profile": "Profile",
   // Present in DP's sidebar but hidden for MVP (CH6) — keys exist so V2 can
   // unhide without touching this file.

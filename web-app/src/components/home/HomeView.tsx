@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { AgentComposer } from "./AgentComposer";
+import { HomeChat, type ChatStart } from "./HomeChat";
 import { NewMVsSection } from "./NewMVsSection";
+import { OfficialMvSection } from "./OfficialMvSection";
 import { TrendingShortsSection } from "./TrendingShortsSection";
 import { TopPicksSection } from "./TopPicksSection";
 import { NewSongsSection } from "./NewSongsSection";
@@ -104,6 +106,16 @@ export function HomeView() {
   // page load itself does not animate.
   const [tabSwitches, setTabSwitches] = useState(0);
   const isPhone = useMediaQuery(PHONE_QUERY);
+  // Home's AI chat (PRD §4): after Send with no type chip, the page becomes
+  // the conversation — Quick Start and every section below it go (SUP-30).
+  // A new `key` per start, so a second chat never inherits the first.
+  const [chat, setChat] = useState<{ id: number; start: ChatStart } | null>(null);
+  if (chat)
+    return (
+      <div className="home-page home-page--chat">
+        <HomeChat key={chat.id} start={chat.start} onExit={() => setChat(null)} />
+      </div>
+    );
   return (
     <div
       className="home-page"
@@ -117,7 +129,13 @@ export function HomeView() {
           composer. `ToolSelectorSection(V3)` and the phone
           `HeroBannerSection` stay in the tree until the design is signed off,
           so reverting is a small change. */}
-      <AgentComposer onModeChange={() => setTabSwitches((n) => n + 1)} />
+      <AgentComposer
+        onModeChange={() => setTabSwitches((n) => n + 1)}
+        onStartChat={(start) => {
+          window.scrollTo({ top: 0 });
+          setChat({ id: Date.now(), start });
+        }}
+      />
       {/* AI Music Video Challenge (ported from main, 2026-12-24): between
           Quick Start (the composer's last row) and Recent Creation, at every
           width (product owner, 2026-12-29; it sat under Recent until then).
@@ -125,12 +143,12 @@ export function HomeView() {
           ChallengeBanner. */}
       <ChallengeBanner compact={isPhone} />
       <ContinueRow />
-      {/* Shelves: Made with AI Shorts (2026-12-03), MVs, then the two Songs
-          shelves (Top Picks, New Songs).
-          New Songs was dropped by the 2026-11-26 redesign and restored on
-          2026-12-01 at the product owner's request. */}
-      <TrendingShortsSection />
+      {/* Community, in the home redesign PRD's order (§6, 2026-12-29):
+          YouCam Official MV → Trending Music Videos → Made with AI Shorts →
+          Top Picks Songs → Newly Released Songs. */}
+      <OfficialMvSection />
       <NewMVsSection />
+      <TrendingShortsSection />
       <TopPicksSection
         suspend={activeSongSection === "new-songs"}
         onPreviewOpen={() => setActiveSongSection("top-picks")}

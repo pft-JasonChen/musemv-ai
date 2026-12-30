@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useHistory } from "@/components/providers/HistoryProvider";
+import Link from "next/link";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { localePath, type Locale } from "@/lib/i18n/config";
 import { creationHref, useOpenCreation, useSeedMvFlow } from "@/components/history/useOpenCreation";
@@ -51,12 +52,13 @@ import { RECENT_SHORTS } from "@/lib/agent/content";
 type ShortsRow = (typeof RECENT_SHORTS)[number];
 
 type Filter = "all" | "shorts" | "mv" | "song" | "liked";
+/** My Creations' tabs. Liked is its own page (`/liked`, product owner
+ *  2026-12-29): My Creations holds only the user's own work. */
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "shorts", label: "AI Shorts" },
   { id: "mv", label: "Music Videos" },
   { id: "song", label: "Songs" },
-  { id: "liked", label: "Liked" },
 ];
 
 /** Product owner, 2026-08-27, Figma "History — {All,MV,Song,Liked} Empty"
@@ -185,7 +187,13 @@ function initialFilterFromTab(tab: string | null): Filter {
  */
 let rememberedFilter: Filter | null = null;
 
-export function HistoryView() {
+/**
+ * `/history` (My Creations: the user's own work, four tabs) and, with
+ * `liked`, `/liked` (the community items the user liked; no tabs). The two
+ * share this view because a liked row is drawn and handled exactly like one
+ * of the old Liked tab's rows.
+ */
+export function HistoryView({ liked: likedPage = false }: { liked?: boolean } = {}) {
   const router = useRouter();
   const { history, removed, remove } = useHistory();
   const { locale } = useLocale();
@@ -195,6 +203,7 @@ export function HistoryView() {
   // An explicit `?tab=` deep link wins (Profile's stat pills, `YMW260910P0001`);
   // otherwise resume the remembered tab, falling back to All on a cold load.
   const [filter, setFilter] = useState<Filter>(() => {
+    if (likedPage) return "liked";
     const tab = searchParams.get("tab");
     if (tab) return initialFilterFromTab(tab);
     return rememberedFilter ?? "all";
@@ -518,11 +527,34 @@ export function HistoryView() {
         DetailNavbar page already works.
       */}
       <RoomNavbar
-        title="My Creations"
+        title={likedPage ? "Liked" : "My Creations"}
         tabsSlot={
-          demoLoading ? undefined : <Tabs tabs={FILTERS} active={filter} onChange={changeFilter} />
+          demoLoading || likedPage ? undefined : (
+            <Tabs tabs={FILTERS} active={filter} onChange={changeFilter} />
+          )
         }
+        // Phones (2026-12-29): both pages sit under the tab bar's "Library",
+        // and a My Creations | Liked switch replaces the title.
         mobileHeaderActions
+        mobileTitle={
+          <nav className="library-switch" aria-label="Library">
+            {(
+              [
+                ["/history", "My Creations", !likedPage],
+                ["/liked", "Liked", likedPage],
+              ] as const
+            ).map(([href, label, on]) => (
+              <Link
+                key={href}
+                href={localePath(locale, href)}
+                className={`library-switch__item${on ? " library-switch__item--on" : ""}`}
+                aria-current={on ? "page" : undefined}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        }
       />
 
       <div className="history-page">

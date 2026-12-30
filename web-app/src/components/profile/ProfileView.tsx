@@ -347,8 +347,15 @@ export function ProfileView() {
             />
             <AccountRow
               icon="ic_history_OL"
-              title={t("nav.history")}
+              title={t("nav.myCreations")}
               href={localePath(locale, "/history")}
+            />
+            {/* Liked is its own page (2026-12-29); phones have no sidebar, so
+                this row is how they reach it. */}
+            <AccountRow
+              icon="ic_favorite_off"
+              title={t("nav.liked")}
+              href={localePath(locale, "/liked")}
             />
             <AccountRow
               icon="ic_send"

@@ -6,17 +6,12 @@ import { DpIcon } from "@/components/ui/DpIcon";
 import { HoverCta } from "@/components/ui/HoverCta";
 import { StylePreviewDialog } from "./StylePreviewDialog";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { useToast } from "@/components/ui/Toast";
-import { GuideHint } from "@/components/agent/GuideHint";
 import { useEdgeFade } from "@/components/agent/useEdgeFade";
 import { revealInRow } from "@/lib/revealInRow";
 import {
   HOT_SKILLS,
-  NOT_IN_DEMO,
-  SHORTS_SKILL_GROUPS,
-  SKILL_OF,
   TEMPLATE_TABS,
-  type AgentFlowId,
+  type ShortsSkillGroupId,
   type TemplateCard,
 } from "@/lib/agent/content";
 import type { HeroCard } from "./HeroBannerSectionV3";
@@ -71,41 +66,21 @@ const uniqueCards = (rows: { cards: TemplateCard[] }[]) => {
   const seen = new Set<string>();
   return rows.flatMap((r) => r.cards).filter((c) => !seen.has(c.slug) && seen.add(c.slug));
 };
-const CREATOR_ROWS = TEMPLATE_TABS.find((t) => t.id === "creator")!.rows;
-const MARKETER_CARDS = uniqueCards(TEMPLATE_TABS.find((t) => t.id === "marketer")!.rows);
-/** AI Shorts' two groups and their level-2 tabs. Creator keeps `/shorts`'
- *  categories; Marketing's tabs are the composer's own Marketing Shorts skills
- *  (product owner, 2026-12-24), each holding the cards `SKILL_OF` gives it. */
-const GROUP_ROWS: Record<"creator" | "marketing", { title: string; cards: TemplateCard[] }[]> = {
-  creator: CREATOR_ROWS,
-  marketing: SHORTS_SKILL_GROUPS.find((g) => g.id === "marketing")!
-    .skills.map((skill) => ({
-      title: skill,
-      cards: MARKETER_CARDS.filter((c) => SKILL_OF[c.slug] === skill),
-    }))
-    .filter((r) => r.cards.length > 0),
+/** AI Shorts' two groups, each one flat list (PRD QS-2: no sub-tabs under
+ *  Creator Shorts or Marketing Shorts). */
+const GROUP_CARDS: Record<ShortsSkillGroupId, TemplateCard[]> = {
+  creator: uniqueCards(TEMPLATE_TABS.find((t) => t.id === "creator")!.rows),
+  marketing: uniqueCards(TEMPLATE_TABS.find((t) => t.id === "marketer")!.rows),
 };
-const isGroup = (p: Product): p is "creator" | "marketing" => p === "creator" || p === "marketing";
-/** Products with a level-2 row: the two Shorts groups and Music Video. */
-const hasSub = (p: Product) => isGroup(p) || p === "mv";
-/** A level-2 row's tabs, "All" first. */
-const subTabs = (p: Product) => [
-  ALL,
-  ...(p === "mv"
-    ? [...MV_TEMPLATE_CATEGORIES]
-    : isGroup(p)
-      ? GROUP_ROWS[p].map((r) => r.title)
-      : []),
-];
+const groupOf = (slug: string): ShortsSkillGroupId =>
+  GROUP_CARDS.marketing.some((c) => c.slug === slug) ? "marketing" : "creator";
+const isGroup = (p: Product): p is ShortsSkillGroupId => p === "creator" || p === "marketing";
 const ALL = "all";
-/** What a skill card's subtitle says: its composer skill ("Product Showcase
- *  Ad", "Dance Video", …; product owner, 2026-12-24 — it was the `/shorts`
- *  category), else — Drama, which the composer has no skill for — its
- *  category. `Hot` is a pick list, so it is skipped. */
-const CATEGORY_OF = new Map(
-  TEMPLATE_TABS.flatMap((t) => t.rows).flatMap((r) => r.cards.map((c) => [c.slug, r.title])),
-);
-const subtitleOf = (c: TemplateCard) => SKILL_OF[c.slug] ?? CATEGORY_OF.get(c.slug) ?? c.label;
+/** Only Music Video has a level-2 row (PRD QS-1/QS-3), "All" first. */
+const MV_SUB_TABS = [ALL, ...MV_TEMPLATE_CATEGORIES];
+/** The small text under a card's name says which type it is (PRD QS-4), never
+ *  a skill name. */
+const TYPE_LABEL = { mv: "Music Video", shorts: "AI Shorts" } as const;
 
 type Tile =
   | { kind: "mv"; key: string; tpl: TemplateOption }
@@ -113,29 +88,34 @@ type Tile =
 
 export function ExploreRow({
   onTemplate,
-  onSkill,
+  onShorts,
+  mvRequest = 0,
 }: {
-  /** "Use Template": take a Music Video template into `/mv/room`. */
+  /** "Use" on a Music Video card: its prompt goes into the composer (QS-7). */
   onTemplate: (tpl: TemplateOption) => void;
-  onSkill: (flow: AgentFlowId) => void;
+  /** "Use" on an AI Shorts card: the composer opens that card's group (QS-7). */
+  onShorts: (card: TemplateCard, group: ShortsSkillGroupId) => void;
+  /** Bumped by the MV composer's "Show me templates": switch to Music Video,
+   *  All. Adjusted during render, not in an effect. */
+  mvRequest?: number;
 }) {
   const [product, setProduct] = useState<Product>("featured");
   const [category, setCategory] = useState(ALL);
-  const { show: showToast, toast } = useToast(3600);
-  // The card whose ▶ was pressed: its preview opens in the shared dialog.
+  const [seenRequest, setSeenRequest] = useState(mvRequest);
+  if (seenRequest !== mvRequest) {
+    setSeenRequest(mvRequest);
+    setProduct("mv");
+    setCategory(ALL);
+  }
+  // The card that was clicked: its preview opens in the shared dialog (QS-6).
   const [preview, setPreview] = useState<{
     card: HeroCard;
-    kind: "mv" | "shorts";
-    flow?: AgentFlowId;
     tpl?: TemplateOption;
+    shorts?: TemplateCard;
   } | null>(null);
-  /** A skill with no flow is a catalogue card: tell testers it is out of the
-   *  demo's scope rather than leave the click silent. */
-  const startSkill = (flow?: AgentFlowId) => (flow ? onSkill(flow) : showToast(NOT_IN_DEMO));
+  const pickShorts = (c: TemplateCard) => onShorts(c, groupOf(c.slug));
   const chipsRef = useEdgeFade<HTMLDivElement>();
-  // The sub-chip row only exists for a group and holds that group's categories,
-  // so its fade is re-attached when the group changes.
-  const subRef = useEdgeFade<HTMLDivElement>(hasSub(product) ? product : null);
+  const subRef = useEdgeFade<HTMLDivElement>(product === "mv" ? product : null);
 
   const { mv, shorts } = useMemo(() => {
     const seen = new Set<string>();
@@ -156,19 +136,8 @@ export function ExploreRow({
       return category === ALL
         ? mv
         : mv.filter((t) => t.kind === "mv" && t.tpl.category === category);
-    if (isGroup(product)) {
-      const rows = GROUP_ROWS[product];
-      if (category !== ALL) {
-        const row = rows.find((r) => r.title === category);
-        return (row?.cards ?? []).map<Tile>((c, i) => ({
-          kind: "shorts",
-          key: `${c.slug}-${i}`,
-          card: c,
-        }));
-      }
-      // The whole group: each skill once.
-      return uniqueCards(rows).map<Tile>((c) => ({ kind: "shorts", key: c.slug, card: c }));
-    }
+    if (isGroup(product))
+      return GROUP_CARDS[product].map<Tile>((c) => ({ kind: "shorts", key: c.slug, card: c }));
     // Pairs only: the room has more templates than Hot has skills, and a
     // tail of Music Video cards would make Featured one product again.
     const out: Tile[] = [];
@@ -178,11 +147,8 @@ export function ExploreRow({
 
   return (
     <section className="shorts-tpl home-explore">
-      <SectionHeader
-        title="Quick Start"
-        mobileTitle="Quick Start"
-        seeAllHref={isGroup(product) ? "/shorts" : undefined}
-      />
+      {/* No See all (QS-11). */}
+      <SectionHeader title="Quick Start" mobileTitle="Quick Start" />
       <div
         ref={chipsRef}
         className="tabs shorts-tpl__cats edge-fade"
@@ -200,7 +166,7 @@ export function ExploreRow({
               revealInRow(e.currentTarget);
               setProduct(c.id);
               setCategory(ALL);
-              // "All" is first in the sub row; a new group starts at its start.
+              // Back to "All" on every switch (QS-1).
               if (subRef.current) subRef.current.scrollLeft = 0;
             }}
           >
@@ -208,15 +174,15 @@ export function ExploreRow({
           </button>
         ))}
       </div>
-      {/* Level 2: the open group's (or Music Video's) categories, "All" first. */}
-      {hasSub(product) && (
+      {/* Level 2: Music Video's categories, "All" first. */}
+      {product === "mv" && (
         <div
           ref={subRef}
           className="home-explore__sub edge-fade"
           role="tablist"
-          aria-label={`${PRODUCTS.find((c) => c.id === product)!.label} categories`}
+          aria-label="Music Video categories"
         >
-          {subTabs(product).map((id) => (
+          {MV_SUB_TABS.map((id) => (
             <button
               key={id}
               type="button"
@@ -235,7 +201,7 @@ export function ExploreRow({
       )}
       {/* Keyed by selection so a new set starts scrolled to its first card. */}
       <RailFrame
-        key={`${product}:${hasSub(product) ? category : ""}`}
+        key={`${product}:${product === "mv" ? category : ""}`}
         label={PRODUCTS.find((c) => c.id === product)!.label}
       >
         {tiles.map((t) =>
@@ -243,21 +209,18 @@ export function ExploreRow({
             <ExploreTile
               key={t.key}
               title={t.tpl.name}
-              sub={t.tpl.category}
+              sub={TYPE_LABEL.mv}
               product="mv"
               poster={t.tpl.cover}
               video={t.tpl.video}
-              cta="Use Template"
-              live
               onUse={() => onTemplate(t.tpl)}
               onPlay={() =>
                 setPreview({
-                  kind: "mv",
                   tpl: t.tpl,
                   card: {
                     id: t.tpl.id,
                     title: t.tpl.name,
-                    subtitle: t.tpl.category,
+                    subtitle: TYPE_LABEL.mv,
                     thumbnail: t.tpl.cover,
                     video: t.tpl.video,
                   },
@@ -268,21 +231,18 @@ export function ExploreRow({
             <ExploreTile
               key={t.key}
               title={t.card.label}
-              sub={subtitleOf(t.card)}
+              sub={TYPE_LABEL.shorts}
               product="shorts"
               poster={t.card.poster}
               video={t.card.video}
-              cta="Use Skill"
-              live={!!t.card.flow}
-              onUse={() => startSkill(t.card.flow)}
+              onUse={() => pickShorts(t.card)}
               onPlay={() =>
                 setPreview({
-                  kind: "shorts",
-                  flow: t.card.flow,
+                  shorts: t.card,
                   card: {
                     id: t.card.slug,
                     title: t.card.label,
-                    subtitle: subtitleOf(t.card),
+                    subtitle: TYPE_LABEL.shorts,
                     thumbnail: t.card.poster,
                     video: t.card.video,
                   },
@@ -292,15 +252,14 @@ export function ExploreRow({
           ),
         )}
       </RailFrame>
-      {toast}
       <StylePreviewDialog
         card={preview?.card ?? null}
-        useLabel={preview?.kind === "shorts" ? "Use this Skill" : "Use this Template"}
+        useLabel="Use this template"
         onClose={() => setPreview(null)}
         onUse={() => {
           const was = preview;
           setPreview(null);
-          if (was?.kind === "shorts") startSkill(was.flow);
+          if (was?.shorts) pickShorts(was.shorts);
           else if (was?.tpl) onTemplate(was.tpl);
         }}
       />
@@ -316,14 +275,12 @@ export function ExploreRow({
  *  div, with an invisible full-card button under the controls so a tap on a
  *  touch screen (no hover) opens the preview too. That button is not a tab stop:
  *  the ▶ is the keyboard route to the same preview. */
-function ExploreTile({
+export function ExploreTile({
   title,
   sub,
   poster,
   video,
-  cta,
   product,
-  live,
   onUse,
   onPlay,
 }: {
@@ -331,10 +288,7 @@ function ExploreTile({
   sub: string;
   poster: string;
   video?: string;
-  cta: string;
   product: "mv" | "shorts";
-  /** Starts something today (a Music Video style, or a skill with a demo). */
-  live: boolean;
   onUse: () => void;
   onPlay: () => void;
 }) {
@@ -358,7 +312,8 @@ function ExploreTile({
           />
         </span>
         <div className="hover-cta-group">
-          <HoverCta label={cta} onClick={onUse} />
+          {/* "Use" — never "skill" or "template" on the card (QS-5). */}
+          <HoverCta label="Use" ariaLabel={`Use ${title}`} onClick={onUse} />
           <button
             type="button"
             className="hover-cta-play"
@@ -368,7 +323,6 @@ function ExploreTile({
             <DpIcon name="ic_play" className="hover-cta-play__icon" />
           </button>
         </div>
-        {live && product === "shorts" && <GuideHint show />}
       </span>
     </div>
   );

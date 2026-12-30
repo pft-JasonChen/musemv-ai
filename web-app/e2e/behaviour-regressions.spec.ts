@@ -875,7 +875,7 @@ test("R12 shell: 700px is mobile now — this is the 640->767 change itself", as
   await expect(page.locator(".sidebar")).toBeHidden();
 });
 
-test("S13 mobile IA: the bar is Explore / Create / History — Profile is not on it", async ({
+test("S13 mobile IA: the bar is Explore / Create / Library — Profile is not on it", async ({
   page,
 }) => {
   await login(page);
@@ -883,7 +883,18 @@ test("S13 mobile IA: the bar is Explore / Create / History — Profile is not on
   await page.goto("/history");
   const bar = page.locator(".mobile-tabbar");
   await expect(bar.getByText("Explore")).toBeVisible();
-  await expect(bar.getByText("History")).toBeVisible();
+  // History was renamed My Creations (home redesign PRD NAV-10), and on phones
+  // the tab is "Library": My Creations | Liked switch at the top (2026-12-29).
+  await expect(bar.getByText("Library")).toBeVisible();
+  const lib = page.getByRole("navigation", { name: "Library" });
+  await expect(lib.getByRole("link", { name: "My Creations" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await lib.getByRole("link", { name: "Liked" }).click();
+  await page.waitForURL("**/liked");
+  await expect(bar.getByText("Library")).toBeVisible();
+  await page.goto("/history");
   await expect(bar.getByRole("button", { name: "Create" })).toBeVisible();
   // Profile left the bottom bar (5 -> 3). Losing it here without a replacement
   // would strand the account on phones, so assert both halves of that change.
@@ -1102,9 +1113,9 @@ for (const width of [320, 375, 767, 768, 1440]) {
 
     const tabs = page.locator(".tabs");
     await expect(tabs).toBeVisible();
-    // HIST-03: Liked is a spec'd behaviour, so assert it specifically rather
-    // than just counting pills.
-    await expect(tabs.getByRole("button", { name: "Liked" })).toBeVisible();
+    // Liked left My Creations for its own page, /liked (product owner,
+    // 2026-12-29): My Creations holds only the user's own work.
+    await expect(tabs.getByRole("button", { name: "Liked" })).toHaveCount(0);
 
     // Usable, not merely painted.
     await tabs.getByRole("button", { name: "Songs" }).click();
@@ -1708,10 +1719,11 @@ test("3c / R-8: the migrated profile still renders through useT()", async ({ pag
   await login(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/jpn/profile");
-  // Scoped to the account rows — the Sidebar has its own History link, so an
-  // unscoped match is a strict-mode violation rather than a real assertion.
+  // Scoped to the account rows — the Sidebar has its own My Creations link, so
+  // an unscoped match is a strict-mode violation rather than a real assertion.
+  // The row was "History" until 2026-12-29 (Home PRD NAV-1 / NAV-11).
   await expect(
-    page.locator(".account-page__rows").getByRole("link", { name: /History/ }),
+    page.locator(".account-page__rows").getByRole("link", { name: /My Creations/ }),
   ).toHaveAttribute("href", "/jpn/history");
   await page.getByRole("button", { name: "Settings" }).click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/jpn/settings");
@@ -2331,6 +2343,7 @@ test("3f: every mask icon on a migrated screen has something to clip", async ({ 
     "/history",
     "/explore/mvs",
     "/mv/room", // slice 3g
+    "/mv", // AI Music Video landing, 2026-12-29
     "/", // the landing page, migrated 2026-08-07
     "/faq", // new screen, 2026-09-07 — three DpIcon masks (chevron-down on all
     //         31 rows, chevron-left in the phone bar, close in the search field)
@@ -4046,71 +4059,54 @@ test("landing page: the Agent composer leads, and the hero is the Music Video ta
   }
 });
 
-test("video-agent-home: a Quick Start Music Video template opens /mv/room with it applied", async ({
+test("home redesign: Quick Start's Use fills the composer and picks the card's type; nothing is sent", async ({
   page,
 }) => {
-  // Product owner, 2026-12-07: Quick Start's Music Video cards are the room's
-  // own templates, and "Use Template" goes straight to `/mv/room` with the
-  // template's prompt in the Idea box — which the room matches back to the
-  // template, so it shows as applied. (It used to load a Home-only style into
-  // the composer and stay on Home.)
+  // Home redesign PRD QS-4/5/7 (2026-12-29): a card's small text is its type,
+  // its hover CTA is "Use", and Use puts the template's prompt into the input
+  // with the matching chip selected — it stays on Home.
   await page.addInitScript(() => localStorage.setItem("muse_auth", "1"));
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/?nohint");
-  await page
-    .getByRole("tablist", { name: "Explore" })
-    .getByRole("tab", { name: "Music Video", exact: true })
-    .click();
-  // The first card is the room's first template; its title is the name the
-  // room's applied-template chip carries.
-  const name = (await page.locator(".shorts-card .card__title").first().innerText()).trim();
-  await page.getByRole("button", { name: "Use Template", exact: true }).first().click();
-  await expect(page).toHaveURL(/\/mv\/room$/);
-  await expect(page.locator(".mv-create__textarea")).toHaveValue(/^Theme:[\s\S]*Ending:/);
-  await expect(page.getByRole("button", { name: `Remove template ${name}` })).toBeVisible();
+  const tabs = page.getByRole("tablist", { name: "Explore" });
+  await tabs.getByRole("tab", { name: "Music Video", exact: true }).click();
+  await expect(
+    page.getByRole("tablist", { name: "Music Video categories" }).getByRole("tab"),
+  ).toHaveText(["All", "Stage", "Street", "Cinematic", "Fantasy", "Nature"]);
+  const first = page.locator(".home-explore .shorts-card").first();
+  await expect(first.locator(".card__subtitle")).toHaveText("Music Video");
+  const name = (await first.locator(".card__title").innerText()).trim();
+  await page.getByRole("button", { name: `Use ${name}`, exact: true }).click();
+  await expect(page).toHaveURL(/\/\?nohint$/);
+  await expect(
+    page
+      .locator(".agent-composer__skills")
+      .getByRole("button", { name: "Music Video", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".agent-mv__input")).toHaveValue(/^Theme:[\s\S]*Ending:/);
+
+  // AI Shorts tabs have no level-2 row (QS-2), and their cards say "AI Shorts".
+  await tabs.getByRole("tab", { name: "Creator Shorts", exact: true }).click();
+  await expect(page.locator(".home-explore__sub")).toHaveCount(0);
+  await expect(page.locator(".home-explore .shorts-card .card__subtitle").first()).toHaveText(
+    "AI Shorts",
+  );
 });
 
-test("video-agent-home: an applied style's ✕ removes it, and the prompt only if the user left it as written", async ({
+test("home redesign: no Idea and no Templates on Home's Music Video and Song inputs", async ({
   page,
 }) => {
-  // Product owner, 2026-11-02: once applied, the › is a ✕ beside the chip (the
-  // chip still reopens the picker). It clears the style and the starter it
-  // wrote — never text the user changed — and hands focus back to the chip.
+  // PRD CHIP-6 / CHIP-7: templates come from Quick Start only.
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
-  await page
-    .locator(".agent-composer__skills")
-    .getByRole("button", { name: "Music Video", exact: true })
-    .click();
-  const prompt = page.locator(".agent-composer__input");
-  const label = page.locator(".agent-mv__templates-label");
-  const useStyle = () =>
-    page.getByRole("button", { name: "Use Template", exact: true }).nth(1).click();
-
-  await useStyle();
-  await page.getByRole("button", { name: /^Remove / }).click();
-  await expect(label).toHaveText("Templates");
-  await expect(prompt).toHaveValue("");
-  await expect(page.locator(".agent-mv__templates")).toBeFocused();
-
-  await useStyle();
-  // Applying focuses the prompt with the caret at the end (next frame).
-  await expect(prompt).toBeFocused();
-  await prompt.press("End");
-  await prompt.pressSequentially(" With rain.");
-  await page.getByRole("button", { name: /^Remove / }).click();
-  await expect(label).toHaveText("Templates");
-  await expect(prompt).toHaveValue(/ With rain\.$/);
-
-  await prompt.fill("");
-  await page
-    .locator(".agent-composer__skills")
-    .getByRole("button", { name: "Song", exact: true })
-    .click();
-  await useStyle();
-  await page.getByRole("button", { name: "Remove song style" }).click();
-  await expect(page.locator(".agent-song__style-label")).toHaveText("Song Style");
-  await expect(page.locator(".agent-song__input")).toHaveValue("");
+  const chips = page.locator(".agent-composer__skills");
+  const card = page.locator(".agent-composer__card");
+  for (const type of ["Music Video", "Song"]) {
+    await chips.getByRole("button", { name: type, exact: true }).click();
+    await expect(card.getByRole("button", { name: "Idea" })).toHaveCount(0);
+    await expect(card.getByRole("button", { name: /Templates/ })).toHaveCount(0);
+    await expect(card.getByRole("button", { name: "Enhance" })).toHaveCount(0);
+  }
 });
 
 test("video-agent-home: the Song tab has its own inspiration strip, and each tab keeps its own style", async ({
@@ -4149,12 +4145,13 @@ test("video-agent-home: the Song tab has its own inspiration strip, and each tab
   await expect(songStyle).not.toHaveText("Song Style");
 });
 
-test("video-agent-home: the MV tab — Song slot → Choose Song → Trim, Templates, Create hands off to /mv/room", async ({
+test("video-agent-home: the MV tab — Song slot → Choose Song → Trim, settings, Create opens the MV Agent", async ({
   page,
 }) => {
-  // Product owner, 2026-10-30 (Figma 4584:69040 / 5555:193768): no `+`;
-  // a Song slot opens /mv/room's own Choose Song → Trim overlays, Templates
-  // its Template picker; Create carries song + prompt + template to the room.
+  // Figma Guideline_YCM "Agent Input" Feature=MV Agent (final design
+  // 2026-12-28): the Song slot and `+` lead to /mv/room's own Choose Song →
+  // Trim overlays. Since 2026-12-29 Create opens the MV Agent chat
+  // (`/mv/agent`) with the song and prompt; the room is `/mv`'s Try Studio.
   await page.addInitScript(() => localStorage.setItem("muse_auth", "1"));
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
@@ -4167,12 +4164,21 @@ test("video-agent-home: the MV tab — Song slot → Choose Song → Trim, Templ
   const create = card.getByRole("button", { name: "Create", exact: true });
   await expect(create).toBeDisabled();
 
-  // The Song slot opens a menu first (2026-10-30): Choose from Song Library /
-  // Import Audio, in that order.
-  await card.getByRole("button", { name: "Add music" }).click();
-  const menu = card.getByRole("menu", { name: "Add music" });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Choose from Song Library", "Import Audio"]);
-  await menu.getByRole("menuitem", { name: "Choose from Song Library" }).click();
+  // `+` (Figma "Agent Input / Add Menu", 2026-12-28): Song, Character, Style,
+  // Show me templates. The empty Song slot opens it straight on Song, whose
+  // submenu is Upload / Library / My Songs.
+  await card.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(card.getByRole("group", { name: "Add" }).getByRole("button")).toHaveText([
+    "Song",
+    "Character",
+    "Style",
+    "Show me templates",
+  ]);
+  await page.keyboard.press("Escape");
+  await card.getByRole("button", { name: "Add a song" }).click();
+  const songMenu = card.getByRole("group", { name: "Song" });
+  await expect(songMenu.getByRole("button")).toHaveText(["Upload", "Library", "My Songs"]);
+  await songMenu.getByRole("button", { name: "Library" }).click();
   // The picker reveals a row's "Use" only while the row is active — hover first
   // (the same overlays /mv/room uses; see that test's note).
   const songRow = page
@@ -4187,32 +4193,45 @@ test("video-agent-home: the MV tab — Song slot → Choose Song → Trim, Templ
     .replace(/^Song: /, "")
     .replace(/\. Change trim$/, "");
 
-  await card.getByRole("button", { name: /Templates/ }).click();
-  // Home opens the room's Templates picker (main display + thumbnail row at every width):
-  // mark a template, then Apply (disabled until one is marked).
-  const sheet = page.getByRole("dialog", { name: "All templates" });
-  const template = sheet.locator(".mv-create__tpl").nth(2);
-  const templateName = (await template.locator(".mv-create__tpl-name").textContent())!;
-  await expect(sheet.getByRole("button", { name: "Apply", exact: true })).toBeDisabled();
-  await template.click();
-  await sheet.getByRole("button", { name: "Apply", exact: true }).click();
-  await expect(page.locator(".agent-mv__templates-label")).toHaveText(templateName);
-  await expect(card.getByRole("button", { name: "Enhance" })).toBeVisible();
+  // Home redesign PRD §4.1: MV type, video settings and Titles sit in the bar,
+  // with Guide me beside Send. 4K is Seedance 2.0 only.
+  await expect(card.getByRole("button", { name: "MV type: Mix" })).toBeVisible();
+  await expect(card.getByText("0/2,500")).toBeVisible();
+  // Titles: the button reads the title once there is one.
+  await card.getByRole("button", { name: "Titles", exact: true }).click();
+  await card.getByRole("textbox", { name: "Title" }).fill("Midnight Drive");
+  await expect(card.getByRole("button", { name: "Titles: Midnight Drive" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card.getByRole("button", { name: "Guide me" })).toBeVisible();
+  await card.getByRole("button", { name: "Seedance 2.0 · 16:9 · 720p" }).click();
+  await card.getByRole("button", { name: "4K", exact: true }).click();
+  await card.getByRole("button", { name: "Seedance 2.5", exact: true }).click();
+  await expect(card.getByRole("button", { name: "Seedance 2.5 · 16:9 · 720p" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "4K", exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.locator(".agent-mv__input").fill("A neon city at night");
 
   await create.click();
-  await expect(page).toHaveURL(/\/mv\/room/);
-  await expect(page.locator(".mv-create__song-title")).toHaveText(songTitle);
-  await expect(page.locator(".mv-create__idea-btn")).toContainText(templateName);
-  await expect(page.locator(".mv-create__textarea")).not.toHaveValue("");
+  // Home PRD AI-1 (2026-12-29): a chip's Send goes through the assignment
+  // card on Home first; Confirm opens the agent.
+  await expect(page).toHaveURL(/\/$/);
+  await page
+    .getByRole("region", { name: "Assign to MV Agent" })
+    .getByRole("button", { name: "Confirm" })
+    .click();
+  await expect(page).toHaveURL(/\/mv\/agent/);
+  await expect(page.locator(".agent-bub").first()).toHaveText("A neon city at night");
+  await expect(page.locator(".mva-song__title")).toHaveText(songTitle);
 });
 
-test("video-agent-home: the Song tab — Song Style sheet, Idea → Enhance, Create with its cost", async ({
+test("video-agent-home: the Song tab — Simple first, Song Style sheet, Create with its cost opens AI Song", async ({
   page,
 }) => {
   // Product owner, 2026-10-30 (Figma 4829:43216 / 4092:162157): no `+`;
   // Custom / Simple + Instrumental on top; Song Style opens a sheet and the
-  // button then reads the picks; Enhance appears once there is text; Create
-  // shows the credit cost and starts the real generation.
+  // button then reads the picks. Home redesign PRD (2026-12-29): Simple is
+  // the default, no Idea or Enhance, and Create shows the cost but only opens
+  // AI Song — Home spends nothing (SUP-4, SUP-7).
   await page.addInitScript(() => localStorage.setItem("muse_auth", "1"));
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/");
@@ -4222,8 +4241,9 @@ test("video-agent-home: the Song tab — Song Style sheet, Idea → Enhance, Cre
     .click();
   const card = page.locator(".agent-composer__card");
   await expect(card.getByRole("button", { name: "Add photo" })).toHaveCount(0);
-  await expect(card.getByRole("tab", { name: "Custom" })).toHaveAttribute("aria-selected", "true");
+  await expect(card.getByRole("tab", { name: "Simple" })).toHaveAttribute("aria-selected", "true");
   await expect(card.getByRole("switch", { name: "Instrumental" })).toBeVisible();
+  await card.getByRole("tab", { name: "Custom" }).click();
 
   await card.getByRole("button", { name: "Song Style" }).click();
   const sheet = page.getByRole("dialog", { name: "Song Style" });
@@ -4240,10 +4260,7 @@ test("video-agent-home: the Song tab — Song Style sheet, Idea → Enhance, Cre
   await expect(sheet.getByRole("textbox", { name: "Song title" })).toHaveValue("Midnight Drive");
   await sheet.getByRole("button", { name: "Close" }).click();
 
-  await expect(card.getByRole("button", { name: "Enhance" })).toHaveCount(0);
-  await card.getByRole("button", { name: "Idea" }).click();
-  await expect(page.locator(".agent-song__input")).not.toHaveValue("");
-  await expect(card.getByRole("button", { name: "Enhance" })).toBeVisible();
+  await page.locator(".agent-song__input").fill("A late-night drive");
 
   await card.getByRole("tab", { name: "Simple" }).click();
   await expect(card.getByRole("button", { name: /Song Style|Jazz/ })).toHaveCount(0);
@@ -4252,7 +4269,12 @@ test("video-agent-home: the Song tab — Song Style sheet, Idea → Enhance, Cre
   const create = card.getByRole("button", { name: /^Create, \d+ credits$/ });
   await expect(create).toContainText("6");
   await create.click();
-  await expect(page).toHaveURL(/\/song\/creating/);
+  // Home PRD AI-1: through the "Assign to AI Song" card first.
+  await page
+    .getByRole("region", { name: "Assign to AI Song" })
+    .getByRole("button", { name: "Confirm" })
+    .click();
+  await expect(page).toHaveURL(/\/song\/create$/);
 });
 
 test("video-agent-home: Song Style needs GENRE and MOOD, and Custom's Create asks for it first", async ({
@@ -4269,6 +4291,7 @@ test("video-agent-home: Song Style needs GENRE and MOOD, and Custom's Create ask
     .getByRole("button", { name: "Song", exact: true })
     .click();
   const card = page.locator(".agent-composer__card");
+  await card.getByRole("tab", { name: "Custom" }).click();
   await page.locator(".agent-song__input").fill("A song about the first snow");
 
   const create = card.getByRole("button", { name: /^Create, \d+ credits$/ });
@@ -4289,7 +4312,12 @@ test("video-agent-home: Song Style needs GENRE and MOOD, and Custom's Create ask
   await sheet.getByRole("button", { name: "Calm", exact: true }).click();
   await expect(apply).toBeEnabled();
   await apply.click();
-  await expect(page).toHaveURL(/\/song\/creating/);
+  // Home PRD AI-1: through the "Assign to AI Song" card first.
+  await page
+    .getByRole("region", { name: "Assign to AI Song" })
+    .getByRole("button", { name: "Confirm" })
+    .click();
+  await expect(page).toHaveURL(/\/song\/create$/);
 });
 
 test("video-agent-home: the AI Shorts tab — no Idea or Enhance, and the skill groups open UGC Talking Review", async ({
@@ -4364,8 +4392,15 @@ test("landing page: the composer's Create requires login", async ({ page }) => {
       .locator(".agent-composer")
       .getByRole("button", { name: "Create", exact: true })
       .click();
+    // Home PRD AI-1 (2026-12-29): the chip's Send opens Home's AI chat, which
+    // needs no account; the login gate moved to the card's Confirm, the step
+    // that actually leaves Home.
+    await page
+      .getByRole("region", { name: "Assign to MV Agent" })
+      .getByRole("button", { name: "Confirm" })
+      .click();
     await expect(page.getByRole("dialog", { name: /sign in/i })).toBeVisible();
-    await expect(page).not.toHaveURL(/\/mv\/room/);
+    await expect(page).not.toHaveURL(/\/mv\/(room|agent)/);
 
     await page.goto("/");
     // AI Shorts is what Home opens on: no pill to press (layout A, 2026-12-03).
@@ -4692,9 +4727,13 @@ test("consent: accepting opens the picker, and the rest of the session skips the
   // hops is that a CLIENT-SIDE navigation must not reset `hasFaceConsent()`,
   // and the sidebar is how a user makes one.
   const sidebar = page.locator(".sidebar");
-  await sidebar.getByRole("link", { name: "History" }).click();
+  await sidebar.getByRole("link", { name: "My Creations" }).click();
   await page.waitForURL("**/history");
   await sidebar.getByRole("link", { name: "AI Music Video" }).click();
+  // The sidebar opens the `/mv` landing since 2026-12-29; the room is its
+  // "Try Studio" link — still a client-side navigation.
+  await page.waitForURL("**/mv");
+  await page.getByRole("link", { name: "Try Studio" }).click();
   await page.waitForURL("**/mv/room");
   await add.click();
   await expect(overlay).toHaveCount(0);
@@ -5926,12 +5965,13 @@ test("video-agent-home: a Song inspiration cover's ▶ plays the song in Home's 
   await expect(play).toHaveCSS("opacity", "1");
 });
 
-test("video-agent-home: a typed AI Shorts prompt sends — the arrow opens the Agent on it, which asks what kind of video", async ({
+test("video-agent-home: a typed prompt goes to Home's Generic Agent, which hands it to the Shorts Agent, which asks what kind of video", async ({
   page,
 }) => {
-  // Product owner, 2026-10-30 (Figma 5594:201121): the AI Shorts send is the
-  // arrow alone ("Create" stays its name) and a free prompt can be sent, not
-  // only the UGC Talking Review recipe.
+  // Product owner, 2026-10-30 (Figma 5594:201121): the send is the arrow
+  // alone ("Create" stays its name). Since 2026-12-29 (home PRD §4) a prompt
+  // with no type chip stays on Home: the Generic Agent reads it, offers the
+  // three types when it cannot tell, and Confirm on its card opens the agent.
   await login(page);
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto("/?nohint");
@@ -5941,6 +5981,11 @@ test("video-agent-home: a typed AI Shorts prompt sends — the arrow opens the A
   await expect(send).toBeDisabled();
   await card.locator(".agent-composer__input").fill("My cat chasing snowflakes on the balcony");
   await send.click();
+  await expect(page).not.toHaveURL(/\/agent/);
+  await page.getByRole("button", { name: "Short video", exact: true }).click();
+  const assign = page.getByRole("region", { name: "Assign to Shorts Agent" });
+  await expect(assign).toBeVisible();
+  await assign.getByRole("button", { name: "Confirm" }).click();
   await expect(page).toHaveURL(/\/agent\?flow=prompt/);
   await expect(page.locator(".agent-msg--user").first()).toHaveText(
     "My cat chasing snowflakes on the balcony",
@@ -5968,7 +6013,8 @@ test("video-agent-home: a typed AI Shorts prompt sends — the arrow opens the A
 test("video-agent-home: History lists AI Shorts runs in All and in their own tab, and a run reopens its Agent chat", async ({
   page,
 }) => {
-  // Product owner, 2026-10-30. /shorts' "View all in History" lands on the
+  // Product owner, 2026-10-30. /shorts' Recent "See all" (was "View all in
+  // History", renamed 2026-12-29) lands on the
   // AI Shorts tab (`?tab=shorts`); MV / Song tabs do not list the runs.
   await login(page);
   await page.setViewportSize({ width: 1440, height: 950 });
@@ -5985,7 +6031,7 @@ test("video-agent-home: History lists AI Shorts runs in All and in their own tab
   await expect(page.locator(".history-card")).toHaveCount(2);
 
   await page.goto("/shorts");
-  await page.getByRole("link", { name: "View all in History" }).click();
+  await page.locator(".shorts-recent").getByRole("link", { name: "See all", exact: true }).click();
   await expect(page).toHaveURL(/\/history\?tab=shorts/);
   await expect(page.locator(".history-card")).toHaveCount(2);
   await page.getByRole("link", { name: "Handbag Showcase · Luxury ad" }).first().click();
@@ -6058,10 +6104,9 @@ test("video-agent-home: the Sidebar's AI Shorts opens /shorts — composer witho
       .getByRole("button", { name: "Music Video", exact: true }),
   ).toHaveCount(0);
   await expect(page.locator(".shorts-recent__item")).toHaveCount(2);
-  await expect(page.getByRole("link", { name: "View all in History" })).toHaveAttribute(
-    "href",
-    "/history?tab=shorts",
-  );
+  await expect(
+    page.locator(".shorts-recent").getByRole("link", { name: "See all", exact: true }),
+  ).toHaveAttribute("href", "/history?tab=shorts");
   await expect(page.locator(".shorts-cat__sec")).toHaveCount(11);
 
   // CEO feedback, 2026-11-16: the two groups show in the chip row — a

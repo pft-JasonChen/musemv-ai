@@ -45,7 +45,10 @@ export function MobileTabBar() {
   const homePath = localePath(locale, "/");
   const historyPath = localePath(locale, "/history");
   const onHome = pathname === homePath;
-  const onHistory = pathname.startsWith(historyPath);
+  // "Library" on phones (2026-12-29): My Creations and Liked, switched at the
+  // top of either page.
+  const onHistory =
+    pathname.startsWith(historyPath) || pathname.startsWith(localePath(locale, "/liked"));
 
   /** History is personal data — same gate the sidebar applies. */
   function guardHistory(e: React.MouseEvent) {
@@ -56,7 +59,7 @@ export function MobileTabBar() {
   }
 
   /**
-   * The create sheet's two destinations (`/mv/room`, `/song/create`).
+   * The create sheet's two destinations (`/mv` since 2026-12-29, `/song/create`).
    *
    * NOT gated (product decision 2026-08-12) — a guest may open either screen
    * and compose freely; the gate sits on the actions inside them ("Song
@@ -100,7 +103,7 @@ export function MobileTabBar() {
           aria-current={onHistory ? "page" : undefined}
         >
           <span className="mobile-tabbar__icon" style={mask("ic_history_OL")} aria-hidden="true" />
-          <span className="mobile-tabbar__label">{t("nav.history")}</span>
+          <span className="mobile-tabbar__label">{t("nav.library")}</span>
         </Link>
       </nav>
 
@@ -135,8 +138,8 @@ export function MobileTabBar() {
           <p className="mobile-tabbar-sheet__title">What would you like to create?</p>
 
           <Link
-            href={localePath(locale, "/mv/room")}
-            onClick={(e) => go(e, "/mv/room")}
+            href={localePath(locale, "/mv")}
+            onClick={(e) => go(e, "/mv")}
             className="mobile-tabbar-sheet__option"
           >
             <span className="mobile-tabbar-sheet__badge mobile-tabbar-sheet__badge--mv">

@@ -146,7 +146,7 @@ test("MV text effects: successful Merge restores settings and effects from Histo
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await page.locator(".mv-edit__merge-btn").click();
   await page.waitForURL("**/mv/result?id=*");
-  await page.getByRole("link", { name: "History", exact: true }).first().click();
+  await page.getByRole("link", { name: "My Creations", exact: true }).first().click();
   await openRow();
   await expect(page.getByRole("textbox", { name: "MV title", exact: true })).toHaveValue(
     "Caption after Merge",

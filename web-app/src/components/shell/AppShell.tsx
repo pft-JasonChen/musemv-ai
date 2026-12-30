@@ -80,7 +80,7 @@ import { DemoPanel } from "@/components/demo/DemoPanel";
  * see `RoomNavbar.tsx`'s `mobileBackHref` and `SongDetailView.tsx`'s own
  * `.mv-detail__mobile-header` (reused from `/explore/mvs`, not duplicated).
  */
-const MOBILE_TAB_ROUTES = ["/history"];
+const MOBILE_TAB_ROUTES = ["/history", "/liked"];
 
 /**
  * ── HISTORY STOPS MOUNTING `MobileHeader` TOO, 2026-08-23 (product owner:
@@ -152,7 +152,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
    * itself (`RoomNavbar` with `mobileBackHref`, phone-only). Desktop keeps the
    * marketing Navbar + Footer.
    */
-  const isShorts = path === "/shorts";
+  // `/mv` (the AI Music Video landing, 2026-12-29) is built like `/shorts`.
+  const isShorts = path === "/shorts" || path === "/mv";
   const isMarketing = isHome || isShorts || path === "/faq";
   const isMobileTabBarRoute =
     isHome || MOBILE_TAB_ROUTES.some((r) => path === r || path.startsWith(`${r}/`));
