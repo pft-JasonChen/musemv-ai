@@ -1987,9 +1987,11 @@
 
 /* Phones: a survey question with its own text field ("Something else…")
    covers the chat input, so only one field is on screen and typing stays in
-   the card (product owner, 2026-10-30). Desktop keeps both. */
+   the card (product owner, 2026-10-30). Desktop keeps both. The MV Agent's
+   `.mva-dock` follows the same rule (2026-12-30). */
 @media (max-width: 767px) {
-  .agent-page__dock:has(.agent-survey__own) .agent-input {
+  .agent-page__dock:has(.agent-survey__own) .agent-input,
+  .mva-dock:has(.agent-survey__own) .agent-input {
     display: none;
   }
 }

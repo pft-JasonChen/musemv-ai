@@ -235,6 +235,32 @@
   height: 6px;
   border-radius: 3px;
   background: #ef4444;
+  /* Breathes so the "new in Workspace" cue is noticed (2026-12-30): a soft
+     red halo swells and fades while the dot itself pulses gently. */
+  animation: mva-dot-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes mva-dot-breathe {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6);
+  }
+  50% {
+    transform: scale(1.25);
+  }
+  75% {
+    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mva-switch__dot {
+    animation: none;
+  }
 }
 
 @media (max-width: 767px) {
@@ -455,13 +481,11 @@
   background: var(--white-15);
 }
 
-.mva-step__line--first,
-.mva-step__line--last {
-  visibility: hidden;
-}
-
+/* Figma 6836:3373 draws the outer ends too: Asset's left line and MV's right
+   line (accent once MV is reached). */
 .mva-step--done .mva-step__line,
-.mva-step--current .mva-step__line:not(.mva-step__line--right) {
+.mva-step--current .mva-step__line:not(.mva-step__line--right),
+.mva-step--current .mva-step__line--last {
   background: var(--color-accent-purple);
 }
 
@@ -524,6 +548,45 @@
 
 .mva-step--on .mva-step__bar {
   background: var(--color-accent-purple);
+}
+
+/* Mobile stepper (Figma 6836:3187…3325): 16px circles, 11px labels that may
+   wrap to two lines, 24px selected bar, 4px gaps. */
+@media (max-width: 767px) {
+  .mva-step {
+    gap: 4px;
+  }
+
+  .mva-step__dot {
+    width: 16px;
+    height: 16px;
+    border-width: 1px;
+    border-radius: 9px;
+    font-size: 9px;
+    font-weight: var(--font-weight-bold);
+    line-height: 11px;
+  }
+
+  .mva-step__check {
+    width: 12px;
+    height: 12px;
+  }
+
+  .mva-step__label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 11px;
+    font-weight: var(--font-weight-medium);
+    line-height: 16px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .mva-step__bar {
+    width: 24px;
+    margin-top: 0;
+  }
 }
 
 .mva-panel__body {
@@ -856,14 +919,6 @@
   font-weight: var(--font-weight-semibold, 600);
 }
 
-.mva-seg__main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
 .mva-seg__time {
   display: flex;
   align-items: center;
@@ -995,14 +1050,234 @@
     width: 96px;
     height: 54px;
   }
+}
 
-  .mva-seg__busy-label {
+/* Timed Script card = Storyboard Card, Status=Script (Figma 6847:3151 desktop,
+   6847:3077 mobile, 2026-12-30). Desktop: number column | time · lyric on one
+   line, 17px title, description. Mobile: number · time · lyric on one row,
+   then a 12px title and the description full width. */
+.mva-seg--script {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-areas:
+    "num time"
+    "num body";
+  align-items: start;
+  column-gap: 16px;
+  row-gap: 4px;
+}
+
+.mva-seg--script .mva-seg__num {
+  grid-area: num;
+}
+
+.mva-seg--script .mva-seg__time {
+  grid-area: time;
+  min-width: 0;
+}
+
+.mva-seg--script .mva-seg__body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mva-seg__clock {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.mva-seg--script .mva-seg__lyric {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .mva-seg--script {
+    grid-template-columns: 20px minmax(0, 1fr);
+    grid-template-areas:
+      "num time"
+      "body body";
+    align-items: center;
+    column-gap: 8px;
+    padding: 12px;
+  }
+
+  .mva-seg--script .mva-seg__num {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+    font-weight: var(--font-weight-medium);
+    line-height: 16px;
+  }
+
+  .mva-seg--script .mva-seg__lyric {
+    font-size: 11px;
+    line-height: 16px;
+  }
+
+  .mva-seg--script .mva-seg__body {
+    gap: 2px;
+  }
+
+  .mva-seg--script .mva-seg__title--l {
+    font-size: 12px;
+    font-weight: var(--font-weight-semibold, 600);
+    line-height: 15px;
+  }
+
+  .mva-seg--script .mva-seg__desc {
+    line-height: normal;
+  }
+}
+
+/* Storyboard card (Figma "Agent Panel/Storyboard Card" 6838:3076, 2026-12-30).
+   Desktop 552: number column | time · title · desc · Edit pill | 160×90 preview. */
+.mva-seg--board {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 160px;
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "num time preview"
+    "num body preview"
+    "num acts preview";
+  align-items: start;
+  column-gap: 16px;
+  row-gap: 4px;
+}
+
+.mva-seg--board .mva-seg__num {
+  grid-area: num;
+}
+
+.mva-seg--board .mva-seg__time {
+  grid-area: time;
+}
+
+.mva-seg--board .mva-seg__body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mva-seg--board .mva-seg__acts {
+  grid-area: acts;
+}
+
+.mva-seg--board .mva-seg__preview {
+  grid-area: preview;
+}
+
+.mva-seg__ready-wrap {
+  color: var(--color-accent-purple);
+}
+
+/* Phones' Edit is an icon button on the time row ("Button/Circular Small" 28,
+   Ghost); desktop uses the pill under the text instead. */
+.mva-seg__edit-icon {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+.mva-seg__edit-icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mva-seg__edit-glyph {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* Mobile 288 (fill): number · time · ready · Edit on one 28px row, then the
+   text beside a 96×54 preview. */
+@media (max-width: 767px) {
+  .mva-seg--board {
+    grid-template-columns: 20px auto minmax(0, 1fr) 96px;
+    grid-template-rows: 28px auto;
+    grid-template-areas:
+      "num time . edit"
+      "body body body preview";
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 4px;
+    padding: 12px;
+  }
+
+  .mva-seg--board .mva-seg__num {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+    font-weight: var(--font-weight-medium);
+    line-height: 16px;
+  }
+
+  .mva-seg--board .mva-seg__time {
+    white-space: nowrap;
+  }
+
+  .mva-seg--board .mva-seg__acts {
     display: none;
   }
 
-  .mva-seg__title--l {
-    font-size: 15px;
-    line-height: 20px;
+  .mva-seg--board .mva-seg__edit-icon {
+    display: flex;
+    grid-area: edit;
+    justify-self: end;
+  }
+
+  .mva-seg--board .mva-seg__body {
+    align-self: start;
+    gap: 2px;
+    margin-right: 4px; /* 8px column gap + 4 = Figma's 12px to the preview */
+  }
+
+  .mva-seg--board .mva-seg__title--l {
+    font-size: 12px;
+    font-weight: var(--font-weight-semibold, 600);
+    line-height: 15px;
+  }
+
+  .mva-seg--board .mva-seg__desc {
+    line-height: normal;
+  }
+
+  .mva-seg--board .mva-seg__preview {
+    align-self: start;
+    width: 96px;
+    height: 54px;
+  }
+
+  .mva-seg--board .mva-seg__play {
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+  }
+
+  .mva-seg--board .mva-seg__play-icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  .mva-seg--board .mva-seg__busy-icon {
+    width: 16px;
+    height: 16px;
   }
 }
 

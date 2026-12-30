@@ -305,14 +305,17 @@ function StoryTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => void })
         {s.script ? (
           <div className="mva-list">
             {SEGMENTS.map((seg, i) => (
-              <div key={seg.title} className="mva-card mva-seg">
+              // "Agent Panel/Storyboard Card", Status=Script (Figma 6847:3151 /
+              // 6847:3077): time + lyric on one line, no preview, no Edit (the
+              // section header edits the whole script).
+              <div key={seg.title} className="mva-card mva-seg mva-seg--script">
                 <span className="mva-seg__num">{i + 1}</span>
-                <div className="mva-seg__main">
-                  <p className="mva-seg__time">
-                    {seg.time}
-                    <span className="mva-seg__lyric">{seg.lyric}</span>
-                  </p>
-                  <p className="mva-seg__title">{seg.title}</p>
+                <p className="mva-seg__time">
+                  <span className="mva-seg__clock">{seg.time}</span>
+                  <span className="mva-seg__lyric">{seg.lyric}</span>
+                </p>
+                <div className="mva-seg__body">
+                  <p className="mva-seg__title mva-seg__title--l">{seg.title}</p>
                   <p className="mva-seg__desc">{seg.shot}</p>
                 </div>
               </div>
@@ -348,30 +351,43 @@ function StoryboardTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => vo
         {SEGMENTS.map((seg, i) => {
           const c = clips[i];
           return (
+            // "Agent Panel/Storyboard Card" (Figma 6838:3076). One DOM, two grids:
+            // desktop puts the number in a left column and Edit as a pill under
+            // the text; phones put number · time · ready · Edit (icon) on one
+            // 28px row with the text and a 96×54 preview below it.
             <div key={seg.title} className="mva-card mva-seg mva-seg--board">
               <span className="mva-seg__num">{i + 1}</span>
-              <div className="mva-seg__main">
-                <p className="mva-seg__time">
-                  {seg.time}
-                  {c === "ready" && (
-                    <span role="img" aria-label="Clip ready" className="mva-seg__ready-wrap">
-                      <DpIcon name="ic_circle_check" className="mva-seg__ready" />
-                    </span>
-                  )}
-                </p>
+              <p className="mva-seg__time">
+                {seg.time}
+                {c === "ready" && (
+                  <span role="img" aria-label="Clip ready" className="mva-seg__ready-wrap">
+                    <DpIcon name="ic_circle_check" className="mva-seg__ready" />
+                  </span>
+                )}
+              </p>
+              <div className="mva-seg__body">
                 <p className="mva-seg__title mva-seg__title--l">{seg.title}</p>
                 <p className="mva-seg__desc">{seg.desc}</p>
-                <div className="mva-seg__acts">
-                  <button
-                    type="button"
-                    className="mva-pill"
-                    disabled={c === "generating"}
-                    onClick={() => onEdit(`Change scene ${i + 1} (${seg.title}): `)}
-                  >
-                    Edit
-                  </button>
-                </div>
               </div>
+              <div className="mva-seg__acts">
+                <button
+                  type="button"
+                  className="mva-pill"
+                  disabled={c === "generating"}
+                  onClick={() => onEdit(`Change scene ${i + 1} (${seg.title}): `)}
+                >
+                  Edit
+                </button>
+              </div>
+              <button
+                type="button"
+                className="mva-seg__edit-icon"
+                aria-label={`Edit scene ${i + 1}`}
+                disabled={c === "generating"}
+                onClick={() => onEdit(`Change scene ${i + 1} (${seg.title}): `)}
+              >
+                <DpIcon name="ic_edit" className="mva-seg__edit-glyph" />
+              </button>
               <div className="mva-seg__preview">
                 {c === "generating" ? (
                   <span className="mva-seg__busy">
