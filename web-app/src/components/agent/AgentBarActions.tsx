@@ -39,11 +39,14 @@ export function AgentBarActions<T extends ChatEntry>({
   const mounted = useIsMounted();
   const [open, setOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  const [deleted, setDeleted] = useState<string[]>([]);
+  // Renames are prototype-only: they last until the page reloads.
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [close] = useState(() => () => {
     setOpen(false);
     setMenuFor(null);
+    setEditing(null);
   });
   useDismiss(open, panelRef, close);
 
@@ -57,7 +60,12 @@ export function AgentBarActions<T extends ChatEntry>({
     };
   }, [open]);
 
-  const shown = chats.filter((c) => !deleted.includes(c.id));
+  const titleOf = (c: T) => names[c.id] ?? c.title;
+  const saveName = (c: T, value: string) => {
+    const name = value.trim();
+    if (name) setNames((n) => ({ ...n, [c.id]: name }));
+    setEditing(null);
+  };
 
   return (
     <>
@@ -112,9 +120,9 @@ export function AgentBarActions<T extends ChatEntry>({
                 </button>
               </div>
               <div className="agent-chats__list">
-                {shown.length === 0 && <p className="agent-chats__empty">No chats yet.</p>}
+                {chats.length === 0 && <p className="agent-chats__empty">No chats yet.</p>}
                 {GROUPS.map((group) => {
-                  const rows = shown.filter((c) => c.group === group);
+                  const rows = chats.filter((c) => c.group === group);
                   if (!rows.length) return null;
                   return (
                     <section key={group} className="agent-chats__group" aria-label={group}>
@@ -122,20 +130,39 @@ export function AgentBarActions<T extends ChatEntry>({
                       <ul className="agent-chats__rows">
                         {rows.map((c) => (
                           <li key={c.id} className="agent-chats__row">
-                            <button
-                              type="button"
-                              className="agent-chats__open"
-                              onClick={() => {
-                                close();
-                                onOpen(c);
-                              }}
-                            >
-                              {c.title}
-                            </button>
+                            {editing === c.id ? (
+                              <input
+                                className="agent-chats__rename"
+                                aria-label="Chat name"
+                                defaultValue={titleOf(c)}
+                                maxLength={80}
+                                autoFocus
+                                onFocus={(e) => e.currentTarget.select()}
+                                onBlur={(e) => saveName(c, e.currentTarget.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") saveName(c, e.currentTarget.value);
+                                  if (e.key === "Escape") {
+                                    e.stopPropagation();
+                                    setEditing(null);
+                                  }
+                                }}
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                className="agent-chats__open"
+                                onClick={() => {
+                                  close();
+                                  onOpen({ ...c, title: titleOf(c) });
+                                }}
+                              >
+                                {titleOf(c)}
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="agent-chats__more"
-                              aria-label={`More options for ${c.title}`}
+                              aria-label={`More options for ${titleOf(c)}`}
                               aria-haspopup="menu"
                               aria-expanded={menuFor === c.id}
                               onClick={() => setMenuFor(menuFor === c.id ? null : c.id)}
@@ -149,11 +176,11 @@ export function AgentBarActions<T extends ChatEntry>({
                                   role="menuitem"
                                   className="agent-chats__menu-item"
                                   onClick={() => {
-                                    setDeleted((d) => [...d, c.id]);
                                     setMenuFor(null);
+                                    setEditing(c.id);
                                   }}
                                 >
-                                  Delete chat
+                                  Rename
                                 </button>
                               </div>
                             )}

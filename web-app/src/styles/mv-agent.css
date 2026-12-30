@@ -1270,10 +1270,26 @@
   border: 0;
   border-radius: 8px;
   background: none;
-  color: #ef4444;
+  color: var(--neutral-dark-100);
   font-family: inherit;
   font-size: 13px;
   font-weight: var(--font-weight-semibold);
   text-align: left;
   cursor: pointer;
+}
+.agent-chats__rename {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  margin-left: -8px;
+  border: 1px solid var(--pf-purple-40);
+  border-radius: 8px;
+  background: var(--neutral-dark-04);
+  color: var(--neutral-dark-100);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.01em;
+  outline: none;
 }
