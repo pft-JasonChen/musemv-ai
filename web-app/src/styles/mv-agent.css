@@ -1277,12 +1277,3 @@
   text-align: left;
   cursor: pointer;
 }
-
-/* Phones: "Templates" matches "Recent Creation" above it — 20 / 28, the
-   agent landings' section size (agent.css, product owner 2026-11-10). */
-@media (max-width: 767px) {
-  .mv-landing__tpl .section-header__title {
-    font-size: var(--font-title-m);
-    line-height: 28px;
-  }
-}

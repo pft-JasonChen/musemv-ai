@@ -3692,19 +3692,17 @@
   line-height: 28px;
 }
 
-/* Phones: /shorts' two section titles ("Recent", "Creator / Marketer
-   Skills") come down to the category titles' size (Drama, Dance …) — 20 / 28
-   instead of DP's 24 / 32 (product owner, 2026-11-10). Scoped to this page;
-   Home's section titles keep DP's size. Two classes each, to beat DP's own
-   phone rule for `.section-header__title`. Home reuses `.shorts-recent` for
-   its own Recent Creation row, so this is pinned to the agent landings
-   (`.shorts-page`, i.e. /shorts and /mv) — Home's row keeps 17 / 22 like
-   its other section titles (product owner, 2026-12-29). */
+/* Phones: the agent landings' section titles (/shorts "Recent Creation" and
+   "All Skills", /mv "Recent Creation" and "Templates") are 17 / 22, the same
+   as Home's section titles and Figma's "Section" style (product owner,
+   2026-12-30; was 20 / 28 from 2026-11-10). /shorts' category titles
+   (Drama, Dance …) come down with them. Two classes each, to beat DP's own
+   phone rule for `.section-header__title`. */
 @media (max-width: 767px) {
-  .shorts-page .shorts-recent .section-header__title,
-  .section-header__title.shorts-cat__title {
-    font-size: var(--font-title-m);
-    line-height: 28px;
+  .shorts-page .section-header__title,
+  .shorts-page .shorts-cat__name {
+    font-size: 17px;
+    line-height: 22px;
   }
 }
 
