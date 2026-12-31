@@ -109,6 +109,10 @@ export function useMvAgentRun(opts: RunOptions | null) {
   const paused = useRef(false);
   const resumeFn = useRef<(() => void) | null>(null);
   const answer = useRef<((a: SurveyAnswer[]) => void) | null>(null);
+  /** The open survey's "Skip the rest and generate". */
+  const skipRest = useRef<(() => void) | null>(null);
+  /** Set by Skip the rest: every later question takes its suggested answer. */
+  const autoRest = useRef(false);
   const reply = useRef<((text: string) => void) | null>(null);
   const nextId = useRef(1);
 
@@ -131,6 +135,7 @@ export function useMvAgentRun(opts: RunOptions | null) {
     // the first must stop at its next pause instead of writing into it.
     const token = { alive: true };
     paused.current = false;
+    autoRest.current = false;
 
     const wait = async (ms: number) => {
       if (!token.alive) throw new Stopped();
@@ -154,17 +159,36 @@ export function useMvAgentRun(opts: RunOptions | null) {
       await wait(ms);
       patch({ thinking: false });
     };
+    /** Each question's suggested row — what the agent would pick. */
+    const defaults = (qs: SurveyQ[]): SurveyAnswer[] =>
+      qs.map((q) => {
+        const k = Math.min(q.pick ?? 0, q.options.length - 1);
+        return { label: q.label ?? "", value: q.options[k].title, index: k };
+      });
     const ask = (qs: SurveyQ[]) => {
+      // After "Skip the rest and generate" the agent answers for the user.
+      if (autoRest.current) return Promise.resolve(defaults(qs));
       // A reopened project runs instantly only up to its first question.
       fast.current = false;
       patch({ survey: { key: nextId.current++, qs }, running: false });
       return new Promise<SurveyAnswer[]>((resolve) => {
-        answer.current = (a) => {
+        const close = () => {
           answer.current = null;
+          skipRest.current = null;
           patch({ survey: null, running: true });
+        };
+        answer.current = (a) => {
+          close();
           const picked = a.map((x) => x.value).join(" · ");
           if (picked) user(picked);
           resolve(a);
+        };
+        skipRest.current = () => {
+          close();
+          autoRest.current = true;
+          user("Skip the rest and generate");
+          say({ text: "Got it. I'll make the rest of the calls and generate your MV." });
+          resolve(defaults(qs));
         };
       });
     };
@@ -255,6 +279,7 @@ export function useMvAgentRun(opts: RunOptions | null) {
           {
             label: "Song",
             q: "Pick a song for your MV",
+            auto: true,
             options: options.map((x) => ({ title: x.title })),
           },
         ]);
@@ -271,6 +296,7 @@ export function useMvAgentRun(opts: RunOptions | null) {
           {
             label: "Visual style",
             q: "Which look should the MV have?",
+            auto: true,
             options: VISUAL_STYLE_CHOICES.map((v) => ({ title: v.name, sub: v.desc })),
             free: "Describe another look…",
           },
@@ -377,6 +403,9 @@ export function useMvAgentRun(opts: RunOptions | null) {
   /** The survey's Next. */
   const submit = useCallback((a: SurveyAnswer[]) => answer.current?.(a), []);
 
+  /** The survey's "Skip the rest and generate": Auto mode from here on. */
+  const skip = useCallback(() => skipRest.current?.(), []);
+
   /** A typed message: answers an open survey, else talks to the Agent. */
   const send = useCallback((text: string) => {
     if (answer.current) {
@@ -392,5 +421,5 @@ export function useMvAgentRun(opts: RunOptions | null) {
     }
   }, []);
 
-  return { s, submit, send, setPaused };
+  return { s, submit, skip, send, setPaused };
 }

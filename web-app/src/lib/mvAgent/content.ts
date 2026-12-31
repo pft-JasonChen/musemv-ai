@@ -143,6 +143,64 @@ export const SEGMENTS: Segment[] = [
   },
 ];
 
+/** One run of a scene's story: plain text, or an @mention of an Asset scene
+ *  (`ASSET_SCENES[i]`) or a character (the run's `i`th character). */
+export type StoryPart =
+  | { t: "text"; v: string }
+  | { t: "scene"; i: number }
+  | { t: "char"; i: number };
+
+const tx = (v: string): StoryPart => ({ t: "text", v });
+const sc = (i: number): StoryPart => ({ t: "scene", i });
+const ch = (i: number): StoryPart => ({ t: "char", i });
+
+/** Edit Story's text for each storyboard scene, with the scenes and the lead
+ *  character it shows as @mentions (Figma "Agent Editor/Story Editor"). */
+export const SCENE_STORIES: StoryPart[][] = [
+  [
+    tx("A wide establishing shot drifts down "),
+    sc(0),
+    tx(" at night. "),
+    ch(0),
+    tx(" stands alone at the center of the frame as the streetlights glisten on the wet asphalt."),
+  ],
+  [
+    tx("The camera pans across "),
+    sc(1),
+    tx(", past the guitar and the old mic, where "),
+    ch(0),
+    tx(" wrote their first song in the late-afternoon sun."),
+  ],
+  [
+    tx("A slow dolly moves between rows of old desks in "),
+    sc(2),
+    tx(". Morning light falls on the seat where "),
+    ch(0),
+    tx(" first met them."),
+  ],
+  [
+    tx("Under the glass roof of "),
+    sc(3),
+    tx(", the camera circles the candlelit table as "),
+    ch(0),
+    tx(" remembers their last dinner."),
+  ],
+  [
+    tx("Back on "),
+    sc(0),
+    tx(", the streetlights go out one by one as the beat drops. "),
+    ch(0),
+    tx(" keeps walking."),
+  ],
+  [
+    tx("A still wide shot of "),
+    sc(0),
+    tx(" at dawn as the rain stops. "),
+    ch(0),
+    tx(" smiles and walks out of frame."),
+  ],
+];
+
 /** The finished MV (demo): a stage clip and its cover. */
 export const MV_RESULT = {
   video: "/assets/videos/mv-preview/feature_intro_ai_mv_hybrid_480x640.mp4",

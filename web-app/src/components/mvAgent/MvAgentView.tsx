@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DetailNavbar } from "@/components/shell/DetailNavbar";
 import { AgentSurvey } from "@/components/agent/AgentSurvey";
 import { DpIcon } from "@/components/ui/DpIcon";
@@ -8,9 +8,15 @@ import { useCredits } from "@/components/providers/CreditsProvider";
 import { useSubscribe } from "@/components/providers/SubscribeProvider";
 import { useMvFlow } from "@/components/providers/MvFlowProvider";
 import { useMediaQuery, PHONE_QUERY } from "@/lib/ssr";
-import { RECENT_MV_PROJECTS, type StepId } from "@/lib/mvAgent/content";
+import {
+  RECENT_MV_PROJECTS,
+  SCENE_STORIES,
+  type StepId,
+  type StoryPart,
+} from "@/lib/mvAgent/content";
 import { MAX_CHARACTERS } from "@/lib/mv/types";
 import { MvAgentPanel, STORY_LABEL, STORY_START, type StoryKey } from "./MvAgentPanel";
+import { MvStoryDialog } from "./MvStoryDialog";
 import { useMvAgentRun, type MvMsg, type RunOptions } from "./useMvAgentRun";
 
 /**
@@ -55,7 +61,7 @@ export function MvAgentView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const { s, submit, send, setPaused } = useMvAgentRun(opts);
+  const { s, submit, skip, send, setPaused } = useMvAgentRun(opts);
   const title = opts?.title ?? s.song?.title ?? "New Music Video";
 
   // The panel follows the run; a step the user picks holds until the run
@@ -95,6 +101,28 @@ export function MvAgentView() {
     setTab("chat");
     window.setTimeout(() => fieldRef.current?.focus(), 0);
   };
+  // Edit Story (a Storyboard card's Edit): the scene it opened on, each
+  // scene's story text, and the scenes being re-made after an Update.
+  const [sceneEdit, setSceneEdit] = useState<number | null>(null);
+  const [lastScene, setLastScene] = useState(0);
+  const [sceneStories, setSceneStories] = useState<StoryPart[][]>(SCENE_STORIES);
+  const [updatingScenes, setUpdatingScenes] = useState<ReadonlySet<number>>(new Set());
+  const closeScene = useCallback(() => setSceneEdit(null), []);
+  const openScene = (i: number) => {
+    setLastScene(i);
+    setSceneEdit(i);
+  };
+  /** Update: save the changed stories and re-make those scenes (demo: 4s). */
+  const updateScenes = (changed: Map<number, StoryPart[]>) => {
+    setSceneStories((cur) => cur.map((p, i) => changed.get(i) ?? p));
+    const ids = [...changed.keys()];
+    setUpdatingScenes((cur) => new Set([...cur, ...ids]));
+    setToast(ids.length === 1 ? `Updating scene ${ids[0] + 1}…` : `Updating ${ids.length} scenes…`);
+    window.setTimeout(() => {
+      setUpdatingScenes((cur) => new Set([...cur].filter((i) => !ids.includes(i))));
+    }, 4000);
+  };
+
   const saveStory = (key: StoryKey, text: string) => {
     setStory((cur) => ({ ...cur, [key]: text }));
     setStoryEdit(null);
@@ -238,7 +266,9 @@ export function MvAgentView() {
           </div>
 
           <div className="mva-dock">
-            {s.survey && <AgentSurvey key={s.survey.key} qs={s.survey.qs} onSubmit={submit} />}
+            {s.survey && (
+              <AgentSurvey key={s.survey.key} qs={s.survey.qs} onSubmit={submit} onAuto={skip} />
+            )}
             <div className="agent-input">
               {storyEdit && (
                 <div className="mva-edit-chip">
@@ -355,6 +385,20 @@ export function MvAgentView() {
             storyEdit={storyEdit}
             onStoryEdit={setStoryEdit}
             onStorySave={saveStory}
+            onEditScene={openScene}
+            updatingScenes={updatingScenes}
+          />
+          <MvStoryDialog
+            open={sceneEdit !== null}
+            scene={sceneEdit ?? lastScene}
+            stories={sceneStories}
+            updating={updatingScenes}
+            chars={characters.map((c, i) => ({
+              name: c.name || `Character ${i + 1}`,
+              url: c.photo.url,
+            }))}
+            onClose={closeScene}
+            onUpdate={updateScenes}
           />
           {/* Phones hide the chat column (and its toast) while Workspace is shown,
               so Workspace actions — Change cover, Edit title — confirm here. */}

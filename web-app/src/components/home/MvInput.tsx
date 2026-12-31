@@ -77,9 +77,10 @@ interface StyleRef {
  * · MV type (Mix / Storytelling / Singing), video settings (model · ratio ·
  *   quality chips; 4K only on Seedance 2.0) and Titles (title, author name,
  *   subtitles, watermark; the button reads the title once there is one).
- * · "Guide me / Auto", then Send — grey until there is text, a song, a
- *   character or a style, with "Describe your idea or pick a template" on
- *   hover meanwhile (IN-5).
+ * · "Guide me / Auto", then Send — grey until it can go, with a hover hint
+ *   meanwhile (IN-5; was text, a song, a character or a style). Since 2026-12-31 it needs BOTH a song and a
+ *   prompt, on `/mv` and Home alike — the song is decided before the MV Agent
+ *   starts (product owner) — and the hover hint names whichever is missing.
  *
  * Phones keep the simple input (CHIP-8): the text, `+` (a bottom sheet) and
  * Send; attachments show once added so they can be removed.
@@ -153,7 +154,16 @@ export function MvInput({
   const settings = compose.settings;
   const setSettings = (patch: Partial<MvSettings>) =>
     patchCompose({ settings: { ...settings, ...patch } });
-  const canCreate = !!song || photos.length > 0 || !!style || text.trim().length > 0;
+  const hasText = text.trim().length > 0;
+  // The song is decided before any MV Agent starts, so Send needs a song AND a
+  // prompt — on `/mv` and on Home alike (product owner, 2026-12-31).
+  const canCreate = !!song && hasText;
+  const sendHint =
+    !song && !hasText
+      ? "Add a song and describe your idea"
+      : !song
+        ? "Add a song to start"
+        : "Describe your idea or pick a template";
   const typeName = MV_TYPE_LABELS.find((t) => t.id === mvType)?.name ?? "Mix";
   const title = settings.title.text.trim();
 
@@ -514,7 +524,7 @@ export function MvInput({
             </button>
             {!canCreate && (
               <span className="home-mv__send-hint" aria-hidden="true">
-                Describe your idea or pick a template
+                {sendHint}
               </span>
             )}
           </div>

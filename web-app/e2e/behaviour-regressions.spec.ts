@@ -4386,8 +4386,26 @@ test("landing page: the composer's Create requires login", async ({ page }) => {
       .locator(".agent-composer__skills")
       .getByRole("button", { name: "Music Video", exact: true })
       .click();
-    // MV's Create waits for a song or a prompt (MvInput, 2026-10-30).
+    // MV's Create needs a song AND a prompt (product owner, 2026-12-31). A
+    // guest's song comes from Import Audio — the Library is behind login.
+    await page
+      .locator(".agent-composer")
+      .locator('input[type="file"][accept="audio/*"]')
+      .setInputFiles({
+        name: "guest-track.mp3",
+        mimeType: "audio/mpeg",
+        buffer: Buffer.from(
+          "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA",
+          "base64",
+        ),
+      });
+    await trimConfirm(page).click();
+    const mvCreate = page
+      .locator(".agent-composer")
+      .getByRole("button", { name: "Create", exact: true });
+    await expect(mvCreate).toBeDisabled();
     await page.getByRole("textbox", { name: "Describe your MV" }).fill("A night drive");
+    await expect(mvCreate).toBeEnabled();
     await page
       .locator(".agent-composer")
       .getByRole("button", { name: "Create", exact: true })

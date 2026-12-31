@@ -3125,8 +3125,68 @@
 
 .agent-survey__ft {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
   padding: 8px 0 4px;
+}
+
+/* Figma Agent Chat/Survey › Show Actions (6489:2603): Button/Pill Small
+   Tertiary, no icon — 30px, white-15 frosted fill, Body/S label. Left side of
+   the footer; Next keeps the right. */
+.agent-survey__acts {
+  display: flex;
+  flex: 1 1 0;
+  gap: 8px;
+  min-width: 0;
+}
+
+.agent-survey__act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 48px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--white-15);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.agent-survey__act-short {
+  display: none;
+}
+
+/* Phones: 26px pills, Caption/M (11px), 6px apart, and the short label. */
+@media (max-width: 767px) {
+  .agent-survey__acts {
+    gap: 6px;
+  }
+
+  .agent-survey__act {
+    height: 26px;
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: -0.11px;
+  }
+
+  .agent-survey__act-long {
+    display: none;
+  }
+
+  .agent-survey__act-short {
+    display: inline;
+  }
 }
 
 .agent-survey__next {

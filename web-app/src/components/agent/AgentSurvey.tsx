@@ -24,13 +24,21 @@ import { GuideHint } from "./GuideHint";
  *   question card it gets a collapse chevron in the header instead, and keys:
  *   1–9 pick a row, Enter sends (Next), Esc folds. The CSS decides which of
  *   grabber / chevron is drawn; both are always in the DOM.
+ * · `onAuto` turns on Figma's Show Actions (6489:2603) for questions marked
+ *   `auto` (open questions the agent can decide): two tertiary pills at the
+ *   footer's left. "Choose for me" answers THIS question with the
+ *   suggested row; "Skip the rest and generate" (phones: "Auto mode") hands
+ *   every remaining step to the agent. Purple stays reserved for Next.
  */
 export function AgentSurvey({
   qs,
   onSubmit,
+  onAuto,
 }: {
   qs: SurveyQ[];
   onSubmit: (answers: SurveyAnswer[]) => void;
+  /** Shows the Choose for me / Skip the rest actions; called by the latter. */
+  onAuto?: () => void;
 }) {
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<SurveyAnswer[]>([]);
@@ -58,8 +66,20 @@ export function AgentSurvey({
 
   function next() {
     if (!canNext || !sel || locked.current) return;
+    advance({ label: q.label ?? "", value: sel.value, index: sel.index });
+  }
+
+  /** Choose for me: the agent's suggested row, for this question only. */
+  function chooseForMe() {
+    if (locked.current) return;
+    const k = Math.min(q.pick ?? 0, q.options.length - 1);
+    setFree("");
+    setSel({ index: k, value: q.options[k].title });
+    advance({ label: q.label ?? "", value: q.options[k].title, index: k });
+  }
+
+  function advance(picked: SurveyAnswer) {
     locked.current = true;
-    const picked = { label: q.label ?? "", value: sel.value, index: sel.index };
     setTimeout(() => {
       locked.current = false;
       const all = [...answers, picked];
@@ -243,6 +263,21 @@ export function AgentSurvey({
       </div>
 
       <div className="agent-survey__ft">
+        {onAuto && q.auto && (
+          <div className="agent-survey__acts">
+            <button type="button" className="agent-survey__act" onClick={chooseForMe}>
+              Choose for me
+            </button>
+            <button
+              type="button"
+              className="agent-survey__act"
+              onClick={() => !locked.current && onAuto()}
+            >
+              <span className="agent-survey__act-long">Skip the rest and generate</span>
+              <span className="agent-survey__act-short">Auto mode</span>
+            </button>
+          </div>
+        )}
         <button type="button" className="agent-survey__next" disabled={!canNext} onClick={next}>
           <span>Next</span>
           <DpIcon name="ic_arrow_right" className="agent-survey__next-icon" />

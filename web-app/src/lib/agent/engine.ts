@@ -75,6 +75,10 @@ export interface SurveyQ {
   free?: string;
   /** Number the rows even when there are only two. */
   num?: boolean;
+  /** An open question the agent can answer for the user: shows Choose for me /
+   *  Skip the rest and generate (Figma Survey › Show Actions). Confirm gates
+   *  ("Happy with the story?") leave it off — that call is the user's. */
+  auto?: boolean;
 }
 export interface SurveyAnswer {
   label: string;

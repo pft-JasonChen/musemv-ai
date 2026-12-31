@@ -1237,6 +1237,16 @@
   overflow: hidden;
   border-radius: 10px;
   background: var(--neutral-dark-14);
+  /* A button (opens Edit Story): no native chrome. */
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mva-seg__preview:disabled {
+  cursor: default;
 }
 
 .mva-seg__img {
@@ -1287,6 +1297,14 @@
   font-size: 11px;
   font-weight: var(--font-weight-medium);
   line-height: 16px;
+}
+
+/* Updating after Edit Story: the old frame stays under a dim and the icon. */
+.mva-seg__busy--over {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
 }
 
 @media (max-width: 1023px) {
@@ -2525,5 +2543,477 @@
     font-size: 12px;
     line-height: 15px;
     letter-spacing: -0.12px;
+  }
+}
+
+/* ── Edit Story (Figma "Agent Editor/Edit Story" 6866:3906, opened by a Storyboard
+   card's Edit — MV Agent — Edit Story 7456:284706). Shares the Edit Title &
+   Subtitles shell (`.mva-tsd`): one column, 600px on desktop, a full-height
+   sheet on phones. ── */
+.mva-tsd--story .mva-tsd__card {
+  width: min(600px, 100%);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.mva-esd__heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mva-esd__sub {
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: normal;
+}
+
+.mva-esd__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* "Agent Panel/Video Player", State=Preview: 16:9, radius 12. */
+.mva-esd__player {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--neutral-dark-14);
+}
+
+.mva-esd__poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* "Agent Editor/Story Editor": Desktop Body/M with 26px lines and 26px chips. */
+.mva-esd__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mva-esd__editor-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mva-esd__label {
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+}
+
+.mva-esd__count {
+  color: var(--neutral-dark-64);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mva-esd__field {
+  position: relative;
+}
+
+.mva-esd__input {
+  min-height: 176px;
+  padding: 16px;
+  border: 1px solid var(--white-15);
+  border-radius: 14px;
+  background: var(--neutral-dark-09);
+  color: #fff;
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  line-height: 26px;
+  letter-spacing: -0.01em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+  caret-color: var(--color-accent-purple);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.mva-esd__input:focus,
+.mva-esd__input:focus-visible {
+  /* Story Editor › Editing: a 1.5px accent ring on the same 14px corners. The
+     app's generic :focus-visible ring (4px corners, outline) is for buttons and
+     links, not a text field — the caret already shows focus. The border stays
+     1px (Chrome floors 1.5px to 1px on 1x screens) and an inset 0.5px ring
+     makes up the rest, so nothing inside moves. */
+  border-color: var(--color-accent-purple);
+  border-radius: 14px;
+  outline: none;
+  box-shadow: inset 0 0 0 0.5px var(--color-accent-purple);
+}
+
+/* "Agent Input/Chip" (5625:1730), inline in the text. */
+.mva-mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin: 2px 0;
+  padding: 0 10px 0 4px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  letter-spacing: -0.01em;
+  vertical-align: middle;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.mva-mention--scene {
+  background: rgba(1, 179, 123, 0.4);
+}
+
+.mva-mention--char {
+  background: rgba(145, 50, 255, 0.4);
+}
+
+.mva-mention__thumb {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.mva-mention--char .mva-mention__thumb {
+  border-radius: 50%;
+}
+
+.mva-esd__hint {
+  margin: 0;
+  color: var(--neutral-dark-64);
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  line-height: normal;
+}
+
+/* The @ list: the run's characters, then its Asset scenes. */
+.mva-esd__menu {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 240px;
+  max-height: 232px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--white-15);
+  border-radius: 14px;
+  background: var(--neutral-dark-14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  scrollbar-width: none;
+  animation: agent-fade-in 150ms ease-out;
+}
+
+.mva-esd__opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.mva-esd__opt--on {
+  background: var(--white-15);
+}
+
+.mva-esd__opt-thumb {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--neutral-dark-24);
+}
+
+.mva-esd__opt-thumb--char {
+  border-radius: 50%;
+}
+
+.mva-esd__opt-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mva-esd__opt-kind {
+  color: var(--neutral-dark-64);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.mva-esd__ft {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* "Agent Editor/Scene List" (6905:4551) of "Scene Thumb"s (6866:3215). */
+.mva-esd__scenes {
+  position: relative;
+  align-self: stretch;
+}
+
+.mva-esd__track {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mva-esd__track::-webkit-scrollbar {
+  display: none;
+}
+
+.mva-esd__thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 112px;
+  height: 63px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--white-15);
+  border-radius: 8px;
+  background: var(--neutral-dark-14);
+  cursor: pointer;
+}
+
+.mva-esd__thumb--on {
+  border: 2px solid var(--color-accent-purple);
+}
+
+.mva-esd__thumb--busy {
+  cursor: default;
+}
+
+.mva-esd__thumb-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mva-esd__thumb-num {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--black-60);
+  color: #fff;
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+}
+
+.mva-esd__thumb--on .mva-esd__thumb-num {
+  bottom: 1px;
+  left: 1px;
+}
+
+.mva-esd__thumb-busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+
+.mva-esd__thumb-busy-icon {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  animation: mva-spin 1.2s linear infinite;
+}
+
+/* A side fades only where more scenes are hidden. */
+.mva-esd__fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.mva-esd__fade--l {
+  left: 0;
+  background: linear-gradient(to left, rgba(21, 21, 25, 0), var(--neutral-dark-09));
+}
+
+.mva-esd__fade--r {
+  right: 0;
+  background: linear-gradient(to right, rgba(21, 21, 25, 0), var(--neutral-dark-09));
+}
+
+.mva-esd__scenes--l .mva-esd__fade--l,
+.mva-esd__scenes--r .mva-esd__fade--r {
+  opacity: 1;
+}
+
+/* Button/Circular Small Tertiary, on the fade. */
+.mva-esd__page {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0.6px solid var(--white-15);
+  border-radius: 20px;
+  background: var(--white-15);
+  backdrop-filter: blur(3px);
+  color: #fff;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.mva-esd__page--prev {
+  left: 0;
+}
+
+.mva-esd__page--next {
+  right: 0;
+}
+
+.mva-esd__page-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* Button/Pill Medium, min 230, centred: solid grey until a story changes. */
+.mva-esd__update {
+  min-width: 230px;
+  height: 39px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-accent-purple);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+
+.mva-esd__update:disabled {
+  background: var(--neutral-dark-24);
+  color: rgba(255, 255, 255, 0.4);
+  cursor: default;
+}
+
+@media (max-width: 767px) {
+  .mva-tsd--story .mva-tsd__card {
+    height: 100%;
+  }
+
+  .mva-tsd--story .mva-tsd__inner {
+    min-height: 100%;
+    gap: 16px;
+  }
+
+  .mva-esd__body {
+    flex: 1;
+    gap: 16px;
+  }
+
+  /* Mobile (6883:8875 / 8923): Label/M title, Body/S text with 20px lines,
+     12px padding and 20px chips. */
+  .mva-esd__label {
+    font-size: 13px;
+    letter-spacing: -0.01em;
+  }
+
+  .mva-esd__input {
+    padding: 12px;
+    font-size: 12px;
+    line-height: 22px;
+    letter-spacing: 0;
+  }
+
+  .mva-esd__hint {
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: -0.01em;
+  }
+
+  .mva-mention {
+    gap: 4px;
+    height: 20px;
+    margin: 1px 0;
+    padding: 0 6px 0 3px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: var(--font-weight-medium);
+    line-height: 16px;
+  }
+
+  .mva-mention__thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+  }
+
+  .mva-esd__thumb {
+    width: 80px;
+    height: 45px;
+  }
+
+  /* Phones swipe the row; the fade stays, the buttons go. */
+  .mva-esd__page {
+    display: none;
+  }
+
+  .mva-esd__update {
+    width: 100%;
+    min-width: 0;
   }
 }

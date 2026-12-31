@@ -34,7 +34,7 @@ import type { CoverSource, FrameScene } from "@/lib/mv/customCover";
  *
  * · The stepper's Done and Current steps are tabs; Todo steps are not
  *   clickable. The selected step follows the run until the user picks one.
- * · Most Edits — a section's ✎, a storyboard card's Edit —
+ * · Most Edits — a section's ✎ —
  *   write a starter request into the chat input (`onEdit`): the Agent is
  *   edited by talking to it. Story Concept and Story Outline are the
  *   exception on the Story step: their ✎ opens the block for typing in place
@@ -43,6 +43,9 @@ import type { CoverSource, FrameScene } from "@/lib/mv/customCover";
  *   (product owner, 2026-12-31). The MV step's Edit opens
  *   the Edit Title & Subtitles editor (`MvTitleDialog`), and Change cover
  *   opens the shared Change Cover sheet (`ChangeCoverDialog`, as /mv/edit).
+ *   A Storyboard card's Edit opens Edit Story (`MvStoryDialog`, Figma
+ *   7456:284706) on that scene (`onEditScene`); a scene being updated shows
+ *   "Updating scene…" on its card and can't be edited until it is done.
  */
 export function MvAgentPanel({
   s,
@@ -59,8 +62,14 @@ export function MvAgentPanel({
   storyEdit,
   onStoryEdit,
   onStorySave,
+  onEditScene,
+  updatingScenes,
 }: {
   s: MvRunState;
+  /** A Storyboard card's Edit: open Edit Story on scene `i`. */
+  onEditScene: (i: number) => void;
+  /** Scenes being re-made after an Edit Story update. */
+  updatingScenes: ReadonlySet<number>;
   /** Story Concept / Outline text as it stands (the user may have saved edits). */
   story: Record<StoryKey, string>;
   /** The block open for typing, if any. */
@@ -137,7 +146,9 @@ export function MvAgentPanel({
             onStorySave={onStorySave}
           />
         )}
-        {selected === "storyboard" && <StoryboardTab s={s} onEdit={onEdit} />}
+        {selected === "storyboard" && (
+          <StoryboardTab s={s} onEditScene={onEditScene} updating={updatingScenes} />
+        )}
         {selected === "mv" && <MvTab title={title} onPublish={onPublish} onToast={onToast} />}
       </div>
     </div>
@@ -595,7 +606,15 @@ function TextBlockEditor({
   );
 }
 
-function StoryboardTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => void }) {
+function StoryboardTab({
+  s,
+  onEditScene,
+  updating,
+}: {
+  s: MvRunState;
+  onEditScene: (i: number) => void;
+  updating: ReadonlySet<number>;
+}) {
   if (!s.clips)
     return (
       <Section title="Storyboard">
@@ -611,6 +630,7 @@ function StoryboardTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => vo
       <div className="mva-list">
         {SEGMENTS.map((seg, i) => {
           const c = clips[i];
+          const busy = c === "generating" || updating.has(i);
           return (
             // "Agent Panel/Storyboard Card" (Figma 6838:3076). One DOM, two grids:
             // desktop puts the number in a left column and Edit as a pill under
@@ -620,7 +640,7 @@ function StoryboardTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => vo
               <span className="mva-seg__num">{i + 1}</span>
               <p className="mva-seg__time">
                 {seg.time}
-                {c === "ready" && (
+                {c === "ready" && !updating.has(i) && (
                   <span role="img" aria-label="Clip ready" className="mva-seg__ready-wrap">
                     <DpIcon name="ic_circle_check" className="mva-seg__ready" />
                   </span>
@@ -634,8 +654,8 @@ function StoryboardTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => vo
                 <button
                   type="button"
                   className="mva-pill"
-                  disabled={c === "generating"}
-                  onClick={() => onEdit(`Change scene ${i + 1} (${seg.title}): `)}
+                  disabled={busy}
+                  onClick={() => onEditScene(i)}
                 >
                   Edit
                 </button>
@@ -644,17 +664,35 @@ function StoryboardTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => vo
                 type="button"
                 className="mva-seg__edit-icon"
                 aria-label={`Edit scene ${i + 1}`}
-                disabled={c === "generating"}
-                onClick={() => onEdit(`Change scene ${i + 1} (${seg.title}): `)}
+                disabled={busy}
+                onClick={() => onEditScene(i)}
               >
                 <DpIcon name="ic_edit" className="mva-seg__edit-glyph" />
               </button>
-              <div className="mva-seg__preview">
+              {/* The frame opens Edit Story too, like the card's Edit
+                  (product owner, 2026-12-31); not while the scene is busy. */}
+              <button
+                type="button"
+                className="mva-seg__preview"
+                aria-label={`Edit scene ${i + 1}: ${seg.title}`}
+                disabled={busy}
+                onClick={() => onEditScene(i)}
+              >
                 {c === "generating" ? (
                   <span className="mva-seg__busy">
                     <DpIcon name="ic_refresh" className="mva-seg__busy-icon" />
                     <span className="mva-seg__busy-label">Generating…</span>
                   </span>
+                ) : updating.has(i) ? (
+                  // Figma "Storyboard · Scene 1 updating" (7456:285569): the old
+                  // frame stays, dimmed, under the refresh icon.
+                  <>
+                    <img className="mva-seg__img" src={seg.thumb} alt="" />
+                    <span className="mva-seg__busy mva-seg__busy--over">
+                      <DpIcon name="ic_refresh" className="mva-seg__busy-icon" />
+                      <span className="mva-seg__busy-label">Updating scene…</span>
+                    </span>
+                  </>
                 ) : (
                   <>
                     <img className="mva-seg__img" src={seg.thumb} alt="" />
@@ -665,7 +703,7 @@ function StoryboardTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => vo
                     )}
                   </>
                 )}
-              </div>
+              </button>
             </div>
           );
         })}
