@@ -2912,7 +2912,11 @@
   gap: 2px;
   flex-shrink: 0;
   color: var(--neutral-dark-64);
-  font-size: 13px;
+  /* Figma Pager: Label/S. */
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
+  letter-spacing: -0.12px;
 }
 
 .agent-survey__prev {
@@ -3130,24 +3134,26 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 14px 6px 18px;
+  /* Figma Agent Input/Send › Next, Desktop: Label/S (12px semibold) with a
+     16px arrow, 7/14/7/18 padding — a 30px pill. */
+  padding: 7px 14px 7px 18px;
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--gradient-mv);
   color: #fff;
   font-family: var(--font-family-primary);
-  font-size: 13px;
-  font-weight: var(--font-weight-bold);
-  line-height: 18px;
-  letter-spacing: -0.13px;
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
+  letter-spacing: -0.12px;
   cursor: pointer;
 }
 
-/* Figma Agent Input/Send › Next, Disabled: Neutral/Dark/14 fill and a
-   Neutral/Dark/44 label instead of a faded gradient (no preselect). */
+/* Figma Agent Input/Send › Next, Disabled: solid Neutral/Dark/24 with the
+   label and arrow at 40% white — no gradient, no glow (no preselect). */
 .agent-survey__next:disabled {
-  background: var(--neutral-dark-14);
-  color: var(--neutral-dark-44);
+  background: var(--neutral-dark-24);
+  color: var(--white-40);
   cursor: default;
 }
 
@@ -3156,10 +3162,6 @@
 @media (max-width: 767px) {
   .agent-survey__next {
     padding: 5px 10px 6px 12px;
-    font-size: 12px;
-    font-weight: var(--font-weight-semibold);
-    line-height: 15px;
-    letter-spacing: -0.12px;
   }
 
   .agent-survey__next .agent-survey__next-icon {
@@ -3212,6 +3214,10 @@
     padding-right: 12px;
     padding-left: 12px;
     border-radius: 18px;
+  }
+
+  .agent-survey__hd {
+    gap: 8px;
   }
 
   .agent-survey__q {

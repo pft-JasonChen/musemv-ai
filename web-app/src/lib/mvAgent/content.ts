@@ -45,22 +45,30 @@ export const VISUAL_STYLE_CHOICES: VisualStyle[] = [
 ];
 
 /** Asset › Scene: the places the story visits. */
+/** Scene sheets: multi-angle sample images in `public/assets/images/scene/`
+ *  (product owner's drop, 2026-12-31). */
+const sceneImg = (n: number) => `/assets/images/scene/scene_${n}.jpg`;
+
 export const ASSET_SCENES = [
   {
-    name: "Neon City",
-    desc: "Rain-soaked streets under pink and blue signs.",
-    thumb: cover("Neon Night"),
-  },
-  { name: "Rooftop", desc: "The skyline turns pink at dusk.", thumb: cover("Golden Terrace") },
-  {
-    name: "Seaside road",
-    desc: "Wind through the open window.",
-    thumb: cover("Caught in the Blue"),
+    name: "Rainy Streets",
+    desc: "Wet asphalt and streetlights on a city night.",
+    thumb: sceneImg(6),
   },
   {
-    name: "Highway tunnel",
-    desc: "Lights streak across the windshield.",
-    thumb: cover("Midnight Static"),
+    name: "Bedroom Studio",
+    desc: "A guitar, a mic and late-afternoon sun.",
+    thumb: sceneImg(8),
+  },
+  {
+    name: "Empty Classroom",
+    desc: "Rows of old desks in quiet morning light.",
+    thumb: sceneImg(7),
+  },
+  {
+    name: "Greenhouse Dinner",
+    desc: "Candlelit tables under a glass roof.",
+    thumb: sceneImg(2),
   },
 ];
 
@@ -84,56 +92,53 @@ export interface Segment {
   thumb: string;
 }
 
-const SHOT =
-  "A wide establishing shot moves slowly through Neon City. She stands alone at the center of the frame as rain glistens on the street.";
-
 export const SEGMENTS: Segment[] = [
   {
     time: "00:00.00 - 00:25.00",
     lyric: "Instrumental",
-    title: "Neon City, night",
-    shot: SHOT,
-    desc: "Two friends drive past glowing signs.",
+    title: "Rainy Streets, night",
+    shot: "A wide establishing shot drifts down the rainy streets. She stands alone at the center of the frame as the streetlights glisten on the wet asphalt.",
+    desc: "She drives through the rain-soaked city.",
     thumb: cover("Neon Night"),
   },
   {
     time: "00:25.00 - 01:05.00",
     lyric: "Streetlights hum the words we never said",
-    title: "Shopping street, night",
-    shot: "The camera follows her past shop windows; their reflections replay old moments.",
-    desc: "Shop windows replay old moments.",
+    title: "Bedroom Studio",
+    shot: "The camera pans across the bedroom studio, past the guitar and the old mic, where they wrote their first song in the late-afternoon sun.",
+    desc: "The guitar and mic where it started.",
     thumb: cover("The Streets"),
   },
   {
     time: "01:05.00 - 01:48.00",
     lyric: "Drive me back to the midnight glow",
-    title: "Rooftop at dusk",
-    shot: "A slow crane shot rises over the rooftop as the skyline turns pink behind her.",
-    desc: "They watch the skyline turn pink.",
+    title: "Empty Classroom",
+    shot: "A slow dolly moves between rows of old desks in the empty classroom; morning light falls on the seat where they first met.",
+    desc: "The desk where they first met.",
     thumb: cover("Golden Terrace"),
   },
   {
     time: "01:48.00 - 02:18.00",
     lyric: "Every mile still sounds like you",
-    title: "Seaside road",
-    shot: "Side-on tracking shot along the coast; her hair moves in the wind through the open window.",
-    desc: "Wind through the open window.",
+    title: "Greenhouse Dinner",
+    shot: "Under the glass roof of the greenhouse, the camera circles their candlelit table as the memory of their last dinner comes alive.",
+    desc: "Their last dinner, by candlelight.",
     thumb: cover("Caught in the Blue"),
   },
   {
     time: "02:18.00 - 02:45.00",
     lyric: "Hold on, the lights are fading out",
-    title: "Highway tunnel",
-    shot: "Inside the tunnel, light streaks race across the windshield as the beat drops.",
-    desc: "Lights streak across the windshield.",
+    title: "Rainy Streets, lights out",
+    shot: "Back on the rainy streets, the streetlights go out one by one as the beat drops.",
+    desc: "The streetlights go out one by one.",
     thumb: cover("Midnight Static"),
   },
   {
     time: "02:45.00 - 03:24.00",
     lyric: "Instrumental",
-    title: "Dawn, empty street",
-    shot: "A still wide shot at dawn; she smiles and walks out of frame.",
-    desc: "She smiles and walks on.",
+    title: "Rainy Streets, dawn",
+    shot: "A still wide shot at dawn as the rain stops; she smiles and walks out of frame.",
+    desc: "The rain stops; she smiles and walks on.",
     thumb: cover("Past to Present"),
   },
 ];

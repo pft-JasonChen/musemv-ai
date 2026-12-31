@@ -9,7 +9,8 @@ import { useSubscribe } from "@/components/providers/SubscribeProvider";
 import { useMvFlow } from "@/components/providers/MvFlowProvider";
 import { useMediaQuery, PHONE_QUERY } from "@/lib/ssr";
 import { RECENT_MV_PROJECTS, type StepId } from "@/lib/mvAgent/content";
-import { MvAgentPanel } from "./MvAgentPanel";
+import { MAX_CHARACTERS } from "@/lib/mv/types";
+import { MvAgentPanel, STORY_LABEL, STORY_START, type StoryKey } from "./MvAgentPanel";
 import { useMvAgentRun, type MvMsg, type RunOptions } from "./useMvAgentRun";
 
 /**
@@ -33,7 +34,7 @@ const DEMO_PROMPT = "Make a night-drive MV about old memories, using our song.";
 export function MvAgentView() {
   const { credits } = useCredits();
   const { openBuyCredits } = useSubscribe();
-  const { compose, characterNames } = useMvFlow();
+  const { compose, patchCompose, characterNames, setCharacterNames } = useMvFlow();
   const isPhone = useMediaQuery(PHONE_QUERY);
 
   // Read once on mount: the query string is only needed to start the run, so
@@ -73,18 +74,31 @@ export function MvAgentView() {
     setSeen(s.mvReady ? "mv" : s.step);
   };
 
+  // Story › Concept / Outline: the block being edited in place. While it is
+  // open the chat input carries an "Editing" chip, so the change can be typed
+  // in the block or described to the Agent (product owner, 2026-12-31).
+  const [story, setStory] = useState<Record<StoryKey, string>>(STORY_START);
+  const [storyEdit, setStoryEdit] = useState<StoryKey | null>(null);
+
   const [draft, setDraft] = useState("");
   const fieldRef = useRef<HTMLInputElement>(null);
   const canSend = draft.trim().length > 0 && !s.running;
   const doSend = () => {
     if (!canSend) return;
-    send(draft.trim());
+    send(storyEdit ? `Change the ${STORY_LABEL[storyEdit]}: ${draft.trim()}` : draft.trim());
     setDraft("");
+    setStoryEdit(null);
   };
   const edit = (request: string) => {
+    setStoryEdit(null);
     setDraft(request);
     setTab("chat");
     window.setTimeout(() => fieldRef.current?.focus(), 0);
+  };
+  const saveStory = (key: StoryKey, text: string) => {
+    setStory((cur) => ({ ...cur, [key]: text }));
+    setStoryEdit(null);
+    setToast(`${STORY_LABEL[key]} updated.`);
   };
 
   const [toast, setToast] = useState<string | null>(null);
@@ -124,6 +138,33 @@ export function MvAgentView() {
     photo,
     name: characterNames[i] || "",
   }));
+
+  /** Character › Add › Upload / Library: new photos go after the current
+   *  ones, up to MAX_CHARACTERS (the rest are dropped with a toast). */
+  const addCharacters = (urls: string[]) => {
+    const room = MAX_CHARACTERS - compose.photos.length;
+    if (urls.length > room) setToast(`You can add up to ${MAX_CHARACTERS} characters.`);
+    const added = urls.slice(0, Math.max(0, room)).map((url) => ({ id: crypto.randomUUID(), url }));
+    if (!added.length) return;
+    patchCompose({ photos: [...compose.photos, ...added] });
+    setToast(added.length === 1 ? "Character added." : `${added.length} characters added.`);
+  };
+  /** Character › Add › Use a Sample: the picks replace the sample characters,
+   *  after the user's own photos (the Home composer's rule). */
+  const setSampleCharacters = (picks: { url: string; name: string }[]) => {
+    const kept = compose.photos
+      .map((photo, i) => ({ photo, name: characterNames[i] ?? "" }))
+      .filter((x) => !x.photo.fromSample);
+    const room = picks.slice(0, Math.max(0, MAX_CHARACTERS - kept.length));
+    patchCompose({
+      photos: [
+        ...kept.map((x) => x.photo),
+        ...room.map((p) => ({ id: crypto.randomUUID(), url: p.url, fromSample: true })),
+      ],
+    });
+    const names = [...kept.map((x) => x.name), ...room.map((p) => p.name)];
+    setCharacterNames((cur) => cur.map((n, i) => names[i] ?? ""));
+  };
 
   return (
     <div className="agent-page mva-page">
@@ -199,10 +240,31 @@ export function MvAgentView() {
           <div className="mva-dock">
             {s.survey && <AgentSurvey key={s.survey.key} qs={s.survey.qs} onSubmit={submit} />}
             <div className="agent-input">
+              {storyEdit && (
+                <div className="mva-edit-chip">
+                  <DpIcon name="ic_edit" className="mva-edit-chip__icon" />
+                  <span className="mva-edit-chip__label">
+                    <span className="mva-edit-chip__verb">Editing</span>
+                    {STORY_LABEL[storyEdit]}
+                  </span>
+                  <button
+                    type="button"
+                    className="mva-edit-chip__close"
+                    aria-label="Stop editing"
+                    onClick={() => setStoryEdit(null)}
+                  >
+                    <DpIcon name="ic_close" className="mva-edit-chip__close-icon" />
+                  </button>
+                </div>
+              )}
               <input
                 ref={fieldRef}
                 className="agent-input__field"
-                placeholder="Type your message here…"
+                placeholder={
+                  storyEdit
+                    ? `Or describe the change to ${STORY_LABEL[storyEdit]} here…`
+                    : "Type your message here…"
+                }
                 aria-label="Message"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
@@ -287,6 +349,12 @@ export function MvAgentView() {
             onEdit={edit}
             onPublish={() => setToast("Publishing arrives with the MV Agent backend.")}
             onToast={setToast}
+            onAddCharacters={addCharacters}
+            onSetSamples={setSampleCharacters}
+            story={story}
+            storyEdit={storyEdit}
+            onStoryEdit={setStoryEdit}
+            onStorySave={saveStory}
           />
           {/* Phones hide the chat column (and its toast) while Workspace is shown,
               so Workspace actions — Change cover, Edit title — confirm here. */}

@@ -25,7 +25,8 @@ export function PhotoPicker({
 }: {
   sheet: PickerSheet | null;
   hintCell?: readonly [number, number];
-  onPick: () => void;
+  /** Gets the tapped cell's photo; the demo flows ignore it (fixed photo). */
+  onPick: (url: string) => void;
   onClose: () => void;
 }) {
   useEscapeToClose(sheet !== null, onClose);
@@ -47,7 +48,7 @@ export function PhotoPicker({
           type="button"
           className="agent-picker__cell"
           aria-label={`Photo ${r * 3 + c}`}
-          onClick={onPick}
+          onClick={() => onPick(g.cell(r, c))}
         >
           <img src={g.cell(r, c)} alt="" loading="lazy" />
           <GuideHint show={hinted} />

@@ -147,8 +147,11 @@
   min-width: 0;
 }
 
+/* The conversation and its dock fill the chat column, 60px in from each side
+   on desktop and 32px on tablet (was a centred 640px column, 2026-12-31).
+   Phones keep their 16px gutters. */
 .mva-chat .agent-page__list {
-  max-width: 640px;
+  max-width: none;
   padding-bottom: 16px;
 }
 
@@ -157,10 +160,156 @@
   flex-direction: column;
   gap: 10px;
   width: 100%;
-  max-width: 640px;
   margin: 0 auto;
   padding: 0 20px 16px;
   box-sizing: border-box;
+}
+
+/* Tablet: 32px on the outer (left) side only. The right side has the
+   divider's own 15.5px, so the chat ends as close to the rule as the
+   workspace starts (product owner, 2026-12-31). */
+@media (min-width: 768px) {
+  .mva-chat .agent-page__list,
+  .mva-dock {
+    padding-right: 0;
+    padding-left: 32px;
+  }
+}
+
+/* Desktop: 60px from the sidebar's line on the left, and 60px from the
+   divider's rule on the right — 44.5px of padding plus the divider's own
+   15.5px — so the column sits evenly between its two lines (2026-12-31). */
+@media (min-width: 1024px) {
+  .mva-chat .agent-page__list,
+  .mva-dock {
+    padding-right: 44.5px;
+    padding-left: 60px;
+  }
+}
+
+/* Tablet: the header's 60px sides (DetailNavbar.css) come in to 32px too, so
+   the back button lines up with the chat column (2026-12-31). */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .mva-page .detail-navbar__top {
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+}
+
+/* Now that the column can be ~830px wide, cap the prose at a readable measure
+   (~80 characters of 14px Inter) — the Agent's text and the user's bubble
+   alike (Figma's bubble is 560px of text on desktop). Cards (survey, clips,
+   checklists) still use the full width. */
+.mva-chat .agent-tx {
+  max-width: 600px;
+}
+
+.mva-chat .agent-bub {
+  max-width: min(82%, 560px);
+}
+
+/* Tablet (768–1023): the chat column is phone-sized beside the workspace, so
+   it takes the Device=Mobile components — the same values agent.css gives
+   phones (≤767), scoped to this page so /shorts and the agent chat keep their
+   desktop cards on tablets (product owner, 2026-12-31). */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .mva-chat .agent-bub {
+    max-width: 85%;
+    padding: 8px 12px;
+  }
+
+  .mva-chat .agent-input {
+    gap: 12px;
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  .mva-chat .agent-input__field {
+    height: 15px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  .mva-chat .agent-input__photo,
+  .mva-chat .agent-send {
+    width: 48px;
+    height: 24px;
+  }
+
+  /* One field on screen: a survey with its own text row covers the input. */
+  .mva-dock:has(.agent-survey__own) .agent-input {
+    display: none;
+  }
+
+  .mva-chat .agent-survey {
+    padding-right: 12px;
+    padding-left: 12px;
+    border-radius: 18px;
+  }
+
+  .mva-chat .agent-survey__hd {
+    gap: 8px;
+  }
+
+  .mva-chat .agent-survey__q {
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  .mva-chat .agent-survey__op,
+  .mva-chat .agent-survey__own {
+    gap: 10px;
+    padding: 10px 8px;
+  }
+
+  .mva-chat .agent-survey__nm {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+    line-height: 12.5px;
+  }
+
+  .mva-chat .agent-survey__op--on .agent-survey__nm--bare {
+    width: 20px;
+  }
+
+  .mva-chat .agent-survey__check {
+    width: 13.33px;
+    height: 13.33px;
+  }
+
+  .mva-chat .agent-survey__tx b {
+    font-size: 13px;
+    letter-spacing: -0.13px;
+  }
+
+  .mva-chat .agent-survey__tx span {
+    font-size: 12px;
+    line-height: normal;
+    letter-spacing: 0;
+  }
+
+  .mva-chat .agent-survey__own input {
+    font-size: 12px;
+    font-weight: var(--font-weight-semibold);
+    line-height: 15px;
+    letter-spacing: -0.12px;
+  }
+
+  .mva-chat .agent-survey__own.agent-survey__op--on .agent-survey__pen {
+    width: 13.33px;
+    height: 13.33px;
+    margin: 0 3.33px;
+  }
+
+  .mva-chat .agent-survey__next {
+    padding: 5px 10px 6px 12px;
+  }
+
+  .mva-chat .agent-survey__next .agent-survey__next-icon {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 .mva-work {
@@ -174,7 +323,8 @@
 /* The divider: a 1px rule with a wide grab area. */
 .mva-divider {
   position: relative;
-  flex: 0 0 16px;
+  /* 32px: 15.5px of gap either side of the 1px rule (was 16px; +8px per side, 2026-12-31). */
+  flex: 0 0 32px;
   cursor: col-resize;
   touch-action: none;
 }
@@ -184,14 +334,14 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 7px;
+  left: 15px;
   width: 1px;
   background: var(--white-15);
 }
 
 .mva-divider:hover::before,
 .mva-divider:focus-visible::before {
-  left: 6px;
+  left: 14px;
   width: 3px;
   border-radius: 2px;
   background: var(--color-accent-purple);
@@ -440,7 +590,8 @@
   padding-top: 20px;
 }
 
-/* "Agent Panel/Stepper": circle above, label below, accent bar when selected. */
+/* "Agent Panel/Stepper": circle above, label below. The filled circle alone
+   marks the selected step — no underline bar (product owner, 2026-12-31). */
 .mva-stepper {
   display: flex;
   align-items: flex-start;
@@ -471,18 +622,48 @@
   cursor: default;
 }
 
+/* The global press shrink (globals.css, scale 0.97) would squeeze the whole
+   step, connector lines included. Press the circle and label instead and keep
+   the track still (2026-12-31). */
+.mva-step:not(:disabled):active {
+  transform: none;
+}
+
+.mva-step__dot,
+.mva-step__label {
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.12s ease;
+}
+
+.mva-step:not(:disabled):active .mva-step__dot,
+.mva-step:not(:disabled):active .mva-step__label {
+  transform: scale(0.94);
+}
+
 .mva-step__track {
   display: flex;
   align-items: center;
-  gap: 4px;
   width: 100%;
 }
 
+/* One unbroken connector from circle to circle: no gap beside the circles,
+   and square ends where two steps meet so the join leaves no notch — only
+   the outer ends are rounded (product owner, 2026-12-31). */
 .mva-step__line {
   flex: 1;
   height: 2px;
-  border-radius: 1px;
   background: var(--white-15);
+}
+
+.mva-step__line--first {
+  border-radius: 1px 0 0 1px;
+}
+
+.mva-step__line--last {
+  border-radius: 0 1px 1px 0;
 }
 
 /* Figma 6836:3373 draws the outer ends too: Asset's left line and MV's right
@@ -531,9 +712,9 @@
 .mva-step__label {
   max-width: 100%;
   overflow: hidden;
-  font-size: 13px;
-  font-weight: var(--font-weight-bold);
-  line-height: 18px;
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -543,20 +724,10 @@
   color: #fff;
 }
 
-.mva-step__bar {
-  width: 32px;
-  height: 2px;
-  margin-top: -4px;
-  border-radius: 1px;
-}
-
-.mva-step--on .mva-step__bar {
-  background: var(--color-accent-purple);
-}
-
-/* Mobile stepper (Figma 6836:3187…3325): 16px circles, 11px labels that may
-   wrap to two lines, 24px selected bar, 4px gaps. */
-@media (max-width: 767px) {
+/* Mobile stepper (Figma 6836:3187…3325): 16px circles, 10px labels that may
+   wrap to two lines, 4px gaps. Tablets use it too — the workspace column is
+   phone-sized there (product owner, 2026-12-31). */
+@media (max-width: 1023px) {
   .mva-step {
     gap: 4px;
   }
@@ -580,16 +751,11 @@
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: var(--font-weight-medium);
-    line-height: 16px;
+    line-height: 14px;
     text-align: center;
     white-space: normal;
-  }
-
-  .mva-step__bar {
-    width: 24px;
-    margin-top: 0;
   }
 }
 
@@ -763,6 +929,7 @@
 
 .mva-song__time {
   flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
   color: var(--neutral-dark-64);
   font-size: 11px;
   line-height: 18px;
@@ -783,7 +950,8 @@
   background: var(--neutral-dark-44);
 }
 
-.mva-song__wave--on i {
+/* Bars up to the playhead turn purple as the song plays (2026-12-31). */
+.mva-song__wave i.mva-song__bar--played {
   background: var(--color-accent-purple);
 }
 
@@ -876,24 +1044,101 @@
 }
 
 /* Story › Concept / Outline. */
+/* Figma "Agent Panel/Text Block" (6845:3030) — Story Concept / Outline.
+   Filled: an optional Label/M title over Body/M text in Neutral/84. Editing:
+   the text in place under a 1.5px accent outline, then an n/2500 counter with
+   Cancel + Save. Phones and tablets: 12px padding, Label/S and Body/S. */
 .mva-text {
+  gap: 8px;
   padding: 16px;
 }
 
 .mva-text__title {
-  margin: 0 0 4px;
+  margin: 0;
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: var(--font-weight-bold);
-  line-height: 16px;
+  line-height: 18px;
+  letter-spacing: -0.13px;
 }
 
 .mva-text__body {
   margin: 0;
-  color: #fff;
-  font-size: 13px;
+  color: var(--neutral-dark-84);
+  font-size: var(--font-body-m);
   font-weight: var(--font-weight-medium);
   line-height: 20px;
+  letter-spacing: -0.14px;
+}
+
+.mva-text--editing {
+  /* 1.5px instead of 1px: trim the padding so the text does not shift. */
+  padding: 15.5px;
+  border: 1.5px solid var(--color-accent-purple);
+}
+
+.mva-text__input {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  overflow: hidden;
+  resize: none;
+  background: transparent;
+  color: #fff;
+  font-family: var(--font-family-primary);
+  font-size: var(--font-body-m);
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  letter-spacing: -0.14px;
+}
+
+.mva-text__ft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.mva-text__count {
+  flex: 1;
+  min-width: 0;
+  color: var(--neutral-dark-64);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 16px;
+  letter-spacing: -0.11px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1023px) {
+  .mva-text {
+    padding: 12px;
+  }
+
+  .mva-text--editing {
+    padding: 11.5px;
+  }
+
+  .mva-text__title {
+    font-size: 12px;
+    font-weight: var(--font-weight-semibold, 600);
+    line-height: 15px;
+    letter-spacing: -0.12px;
+  }
+
+  .mva-text__body,
+  .mva-text__input {
+    font-size: 12px;
+    line-height: normal;
+    letter-spacing: 0;
+  }
+
+  .mva-text__input {
+    min-height: 30px;
+  }
 }
 
 /* Story › Timed Script and Storyboard cards. */
@@ -1044,7 +1289,7 @@
   line-height: 16px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .mva-seg {
     gap: 12px;
     padding: 12px;
@@ -1098,7 +1343,7 @@
   min-width: 0;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .mva-seg--script {
     grid-template-columns: 20px minmax(0, 1fr);
     grid-template-areas:
@@ -1210,14 +1455,18 @@
 }
 
 /* Mobile 288 (fill): number · time · ready · Edit on one 28px row, then the
-   text beside a 96×54 preview. */
-@media (max-width: 767px) {
+   text beside a 96×54 preview. Tablets too (2026-12-31). */
+@media (max-width: 1023px) {
   .mva-seg--board {
-    grid-template-columns: 20px auto minmax(0, 1fr) 96px;
+    /* The 96px preview spans the last two columns (60 + 8 + 28), so on the
+       time row the Edit icon only takes 28px and the time borrows the rest —
+       a nowrap time in an `auto` column pushed the preview out of the card
+       on tablets (2026-12-31). */
+    grid-template-columns: 20px minmax(0, 1fr) 60px 28px;
     grid-template-rows: 28px auto;
     grid-template-areas:
-      "num time . edit"
-      "body body body preview";
+      "num time time edit"
+      "body body preview preview";
     align-items: center;
     column-gap: 8px;
     row-gap: 4px;
@@ -1309,6 +1558,13 @@
 .mva-pill:disabled {
   opacity: 0.3;
   cursor: default;
+}
+
+/* Button/Pill, Primary — the accent fill (Text Block › Save). */
+.mva-pill--accent {
+  background: var(--color-accent-purple);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .mva-pill__icon {
@@ -2173,4 +2429,101 @@
 .agent-chats__list:hover,
 .mva-tsd__content:hover {
   scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+/* The MV Agent's two columns scroll with no bar at all, so the bar's width is
+   handed back to the content on the right (product owner, 2026-12-31). Wheel,
+   trackpad and touch scrolling are unchanged. */
+.mva-chat .agent-page__scroll,
+.mva-work {
+  scrollbar-width: none;
+}
+
+.mva-chat .agent-page__scroll::-webkit-scrollbar,
+.mva-work::-webkit-scrollbar {
+  display: none;
+}
+
+/* The chat input's "Editing" chip: while a Story block is open for typing,
+   it names that block, so whatever is sent here goes to the Agent as a change
+   to it; ✕ closes the block (product owner, 2026-12-31). */
+.mva-edit-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(145, 50, 255, 0.24);
+  color: #dcc8ff;
+  animation: agent-fade-in 180ms ease-out;
+}
+
+.mva-edit-chip__icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+.mva-edit-chip__label {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 18px;
+  letter-spacing: -0.13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mva-edit-chip__verb {
+  font-weight: var(--font-weight-bold);
+}
+
+.mva-edit-chip__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+.mva-edit-chip__close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.mva-edit-chip__close-icon {
+  width: 12px;
+  height: 12px;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+@media (max-width: 1023px) {
+  .mva-edit-chip {
+    height: 26px;
+  }
+
+  .mva-edit-chip__label {
+    font-size: 12px;
+    line-height: 15px;
+    letter-spacing: -0.12px;
+  }
 }

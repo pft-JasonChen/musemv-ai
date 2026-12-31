@@ -324,3 +324,96 @@ export function MvSongMenu({
     </div>
   );
 }
+
+export type SourceOption = { key: string; icon: string; label: string; onSelect: () => void };
+
+/**
+ * A one-level "where from?" menu wrapped round its trigger — the same skin as
+ * `MvSongMenu` (desktop dropdown under the trigger, phone bottom sheet with a
+ * close button), with the caller's own rows. MV Agent's Character "Add" uses
+ * it for Upload / Library / Use a Sample (product owner, 2026-12-31).
+ */
+export function MvSourceMenu({
+  isPhone,
+  open,
+  onOpenChange,
+  title,
+  options,
+  children,
+}: {
+  isPhone: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  options: SourceOption[];
+  children: React.ReactNode;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const mounted = useIsMounted();
+  const changeRef = useRef(onOpenChange);
+  useEffect(() => {
+    changeRef.current = onOpenChange;
+  }, [onOpenChange]);
+  const [stableClose] = useState(() => () => changeRef.current(false));
+  useDismiss(open, isPhone ? sheetRef : wrapRef, stableClose);
+
+  const rows = options.map((o) => (
+    <button
+      key={o.key}
+      type="button"
+      className="home-add__row"
+      onClick={() => {
+        onOpenChange(false);
+        o.onSelect();
+      }}
+    >
+      <DpIcon name={o.icon} className="home-add__icon" />
+      <span className="home-add__name">{o.label}</span>
+    </button>
+  ));
+
+  return (
+    <div className="home-mv__song-anchor" ref={wrapRef}>
+      {children}
+      {open && !isPhone && (
+        <div className="home-add home-add--song">
+          <div className="home-add__menu home-add__menu--source" role="group" aria-label={title}>
+            {rows}
+          </div>
+        </div>
+      )}
+      {open &&
+        isPhone &&
+        mounted &&
+        createPortal(
+          <div className="home-add-sheet">
+            <div className="home-add-sheet__scrim" aria-hidden="true" />
+            <div
+              ref={sheetRef}
+              className="home-add-sheet__panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label={title}
+            >
+              <span className="home-add-sheet__handle" aria-hidden="true" />
+              <div className="home-add-sheet__header">
+                <button
+                  type="button"
+                  className="home-add-sheet__close"
+                  aria-label="Close"
+                  onClick={stableClose}
+                >
+                  <DpIcon name="ic_close" className="home-add-sheet__close-icon" />
+                </button>
+                <p className="home-add-sheet__title">{title}</p>
+                <span className="home-add-sheet__spacer" aria-hidden="true" />
+              </div>
+              <div className="home-add-sheet__list">{rows}</div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}

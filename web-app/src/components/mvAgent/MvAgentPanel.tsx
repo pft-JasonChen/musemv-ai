@@ -16,6 +16,11 @@ import {
 import type { MvRunState } from "./useMvAgentRun";
 import { MvTitleDialog, type MvTitleSettings } from "./MvTitleDialog";
 import { ChangeCoverDialog } from "@/components/mv/ChangeCoverDialog";
+import { CharacterListSheet } from "@/components/mv/CharacterListSheet";
+import { PhotoPicker } from "@/components/agent/PhotoPicker";
+import { MvSourceMenu } from "@/components/home/MvAddMenu";
+import { useMediaQuery, PHONE_QUERY } from "@/lib/ssr";
+import { MAX_CHARACTERS } from "@/lib/mv/types";
 import { EnhanceButton } from "@/components/ui/EnhanceButton";
 import { useCredits } from "@/components/providers/CreditsProvider";
 import { useSubscribe } from "@/components/providers/SubscribeProvider";
@@ -31,7 +36,11 @@ import type { CoverSource, FrameScene } from "@/lib/mv/customCover";
  *   clickable. The selected step follows the run until the user picks one.
  * · Most Edits — a section's ✎, a storyboard card's Edit —
  *   write a starter request into the chat input (`onEdit`): the Agent is
- *   edited by talking to it. The MV step is the exception: its Edit opens
+ *   edited by talking to it. Story Concept and Story Outline are the
+ *   exception on the Story step: their ✎ opens the block for typing in place
+ *   (Figma Agent Panel/Text Block › Editing, 6845:3030), and the chat input
+ *   gets an "Editing" chip so the change can be asked of the Agent instead
+ *   (product owner, 2026-12-31). The MV step's Edit opens
  *   the Edit Title & Subtitles editor (`MvTitleDialog`), and Change cover
  *   opens the shared Change Cover sheet (`ChangeCoverDialog`, as /mv/edit).
  */
@@ -44,10 +53,27 @@ export function MvAgentPanel({
   onEdit,
   onPublish,
   onToast,
+  onAddCharacters,
+  onSetSamples,
+  story,
+  storyEdit,
+  onStoryEdit,
+  onStorySave,
 }: {
   s: MvRunState;
+  /** Story Concept / Outline text as it stands (the user may have saved edits). */
+  story: Record<StoryKey, string>;
+  /** The block open for typing, if any. */
+  storyEdit: StoryKey | null;
+  /** Open a block for typing (`key`), or close it without saving (`null`). */
+  onStoryEdit: (key: StoryKey | null) => void;
+  onStorySave: (key: StoryKey, text: string) => void;
   title: string;
   characters: { photo: CharacterPhoto; name: string }[];
+  /** Upload / Library: adds photos after the ones already there. */
+  onAddCharacters: (urls: string[]) => void;
+  /** Use a Sample: the picks replace the sample characters. */
+  onSetSamples: (picks: { url: string; name: string }[]) => void;
   selected: StepId;
   onSelect: (id: StepId) => void;
   onEdit: (request: string) => void;
@@ -86,15 +112,31 @@ export function MvAgentPanel({
                 />
               </span>
               <span className="mva-step__label">{st.label}</span>
-              <span className="mva-step__bar" aria-hidden="true" />
             </button>
           );
         })}
       </div>
 
       <div className="mva-panel__body" role="tabpanel">
-        {selected === "asset" && <AssetTab s={s} characters={characters} onEdit={onEdit} />}
-        {selected === "story" && <StoryTab s={s} onEdit={onEdit} />}
+        {selected === "asset" && (
+          <AssetTab
+            s={s}
+            characters={characters}
+            onEdit={onEdit}
+            onAddCharacters={onAddCharacters}
+            onSetSamples={onSetSamples}
+          />
+        )}
+        {selected === "story" && (
+          <StoryTab
+            s={s}
+            onEdit={onEdit}
+            story={story}
+            editing={storyEdit}
+            onStoryEdit={onStoryEdit}
+            onStorySave={onStorySave}
+          />
+        )}
         {selected === "storyboard" && <StoryboardTab s={s} onEdit={onEdit} />}
         {selected === "mv" && <MvTab title={title} onPublish={onPublish} onToast={onToast} />}
       </div>
@@ -141,8 +183,19 @@ function Pending({ title, sub }: { title: string; sub: string }) {
   );
 }
 
+const WAVE_BARS = 64;
+const fmtTime = (sec: number) =>
+  `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+
+/**
+ * Asset › Music. Playing fills the waveform up to the playhead (played bars
+ * purple, the rest grey) and the time reads "0:12 / 1:54" once started; it
+ * goes back to the bare duration when the song ends (product owner, 2026-12-31).
+ */
 function SongRow({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => void }) {
   const [playing, setPlaying] = useState(false);
+  const [pos, setPos] = useState(0); // seconds played
+  const [frac, setFrac] = useState(0); // 0–1 of the track
   const audio = useRef<HTMLAudioElement | null>(null);
   useEffect(() => () => audio.current?.pause(), []);
   const song = s.song;
@@ -150,8 +203,18 @@ function SongRow({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => void }) 
     return <Pending title="Waiting for a song" sub="The Agent will ask which song to use." />;
   const toggle = () => {
     if (!audio.current) {
-      audio.current = new Audio(song.url);
-      audio.current.onended = () => setPlaying(false);
+      const a = new Audio(song.url);
+      a.ontimeupdate = () => {
+        const total = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : song.durationSec;
+        setPos(Math.min(a.currentTime, song.durationSec));
+        setFrac(Math.min(a.currentTime / total, 1));
+      };
+      a.onended = () => {
+        setPlaying(false);
+        setPos(0);
+        setFrac(0);
+      };
+      audio.current = a;
     }
     if (playing) {
       audio.current.pause();
@@ -163,8 +226,8 @@ function SongRow({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => void }) 
       );
     }
   };
-  const mins = Math.floor(song.durationSec / 60);
-  const secs = String(Math.round(song.durationSec % 60)).padStart(2, "0");
+  const started = playing || pos > 0;
+  const playedBars = Math.ceil(frac * WAVE_BARS);
   return (
     <div className="mva-song">
       <button
@@ -179,15 +242,16 @@ function SongRow({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => void }) 
         <div className="mva-song__row">
           <span className="mva-song__title">{song.title}</span>
           <span className="mva-song__time">
-            {mins}:{secs}
+            {started ? `${fmtTime(pos)} / ${fmtTime(song.durationSec)}` : fmtTime(song.durationSec)}
           </span>
         </div>
-        <span
-          className={`mva-song__wave${playing ? " mva-song__wave--on" : ""}`}
-          aria-hidden="true"
-        >
-          {Array.from({ length: 64 }, (_, i) => (
-            <i key={i} style={{ height: `${30 + ((i * 37) % 70)}%` }} />
+        <span className="mva-song__wave" aria-hidden="true">
+          {Array.from({ length: WAVE_BARS }, (_, i) => (
+            <i
+              key={i}
+              className={i < playedBars ? "mva-song__bar--played" : undefined}
+              style={{ height: `${30 + ((i * 37) % 70)}%` }}
+            />
           ))}
         </span>
       </div>
@@ -207,11 +271,21 @@ function AssetTab({
   s,
   characters,
   onEdit,
+  onAddCharacters,
+  onSetSamples,
 }: {
   s: MvRunState;
   characters: { photo: CharacterPhoto; name: string }[];
   onEdit: (r: string) => void;
+  onAddCharacters: (urls: string[]) => void;
+  onSetSamples: (picks: { url: string; name: string }[]) => void;
 }) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const [addOpen, setAddOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [samplesOpen, setSamplesOpen] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const uploads = characters.filter((c) => !c.photo.fromSample).length;
   return (
     <>
       <Section title="Music">
@@ -239,19 +313,81 @@ function AssetTab({
               <span className="mva-char__name">@{c.name || `Character ${i + 1}`}</span>
             </div>
           ))}
-          {characters.length < 4 && (
-            <button
-              type="button"
-              className="mva-char mva-char--add"
-              onClick={() => onEdit("Add a character: ")}
+          {characters.length < MAX_CHARACTERS && (
+            /* Add asks where the photo comes from first — Upload (this
+               device), Library (photo album) or Use a Sample (Sample
+               Characters) — product owner, 2026-12-31. */
+            <MvSourceMenu
+              isPhone={isPhone}
+              open={addOpen}
+              onOpenChange={setAddOpen}
+              title="Add Character"
+              options={[
+                {
+                  key: "upload",
+                  icon: "ic_upload",
+                  label: "Upload",
+                  onSelect: () => fileRef.current?.click(),
+                },
+                {
+                  key: "library",
+                  icon: "ic_media",
+                  label: "Library",
+                  onSelect: () => setLibraryOpen(true),
+                },
+                {
+                  key: "sample",
+                  icon: "ic_account",
+                  label: "Use a Sample",
+                  onSelect: () => setSamplesOpen(true),
+                },
+              ]}
             >
-              <span className="mva-char__img mva-char__img--add">
-                <DpIcon name="ic_add" className="mva-char__add-icon" />
-              </span>
-              <span className="mva-char__name mva-char__name--add">Add</span>
-            </button>
+              <button
+                type="button"
+                className="mva-char mva-char--add"
+                aria-haspopup="true"
+                aria-expanded={addOpen}
+                onClick={() => setAddOpen((o) => !o)}
+              >
+                <span className="mva-char__img mva-char__img--add">
+                  <DpIcon name="ic_add" className="mva-char__add-icon" />
+                </span>
+                <span className="mva-char__name mva-char__name--add">Add</span>
+              </button>
+            </MvSourceMenu>
           )}
         </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/jpeg,image/png"
+          multiple
+          hidden
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            if (files.length) onAddCharacters(files.map((f) => URL.createObjectURL(f)));
+          }}
+        />
+        <PhotoPicker
+          sheet={libraryOpen ? "recents" : null}
+          onClose={() => setLibraryOpen(false)}
+          onPick={(url) => {
+            setLibraryOpen(false);
+            onAddCharacters([url]);
+          }}
+        />
+        <CharacterListSheet
+          open={samplesOpen}
+          onClose={() => setSamplesOpen(false)}
+          initialPicked={characters.filter((c) => c.photo.fromSample).map((c) => c.photo.url)}
+          maxPick={MAX_CHARACTERS - uploads}
+          onApply={(picks) => {
+            setSamplesOpen(false);
+            onSetSamples(picks);
+          }}
+        />
       </Section>
       <Section title="Scene" edit={s.scenesReady ? () => onEdit("Change the scenes: ") : undefined}>
         {s.scenesReady ? (
@@ -272,17 +408,41 @@ function AssetTab({
   );
 }
 
-function StoryTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => void }) {
+function StoryTab({
+  s,
+  onEdit,
+  story,
+  editing,
+  onStoryEdit,
+  onStorySave,
+}: {
+  s: MvRunState;
+  onEdit: (r: string) => void;
+  story: Record<StoryKey, string>;
+  editing: StoryKey | null;
+  onStoryEdit: (key: StoryKey | null) => void;
+  onStorySave: (key: StoryKey, text: string) => void;
+}) {
+  const editor = (key: StoryKey) => (
+    <TextBlockEditor
+      label={STORY_LABEL[key]}
+      value={story[key]}
+      onCancel={() => onStoryEdit(null)}
+      onSave={(text) => onStorySave(key, text)}
+    />
+  );
   return (
     <>
       <Section
         title="Story Concept"
-        edit={s.concept ? () => onEdit("Change the story concept: ") : undefined}
+        edit={s.concept && editing !== "concept" ? () => onStoryEdit("concept") : undefined}
       >
-        {s.concept ? (
+        {s.concept && editing === "concept" ? (
+          editor("concept")
+        ) : s.concept ? (
           <div className="mva-card mva-text">
             <p className="mva-text__title">{STORY_CONCEPT.title}</p>
-            <p className="mva-text__body">{STORY_CONCEPT.text}</p>
+            <p className="mva-text__body">{story.concept}</p>
           </div>
         ) : s.writing === "concept" ? (
           <Pending title="Writing the story concept…" sub="It will appear here when it's ready." />
@@ -295,11 +455,13 @@ function StoryTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => void })
       </Section>
       <Section
         title="Story Outline"
-        edit={s.outline ? () => onEdit("Change the story outline: ") : undefined}
+        edit={s.outline && editing !== "outline" ? () => onStoryEdit("outline") : undefined}
       >
-        {s.outline ? (
+        {s.outline && editing === "outline" ? (
+          editor("outline")
+        ) : s.outline ? (
           <div className="mva-card mva-text">
-            <p className="mva-text__body">{STORY_OUTLINE}</p>
+            <p className="mva-text__body">{story.outline}</p>
           </div>
         ) : s.writing === "outline" ? (
           <Pending title="Writing the story outline…" sub="It will appear here when it's ready." />
@@ -343,6 +505,93 @@ function StoryTab({ s, onEdit }: { s: MvRunState; onEdit: (r: string) => void })
         )}
       </Section>
     </>
+  );
+}
+
+export type StoryKey = "concept" | "outline";
+
+export const STORY_LABEL: Record<StoryKey, string> = {
+  concept: "Story Concept",
+  outline: "Story Outline",
+};
+
+/** The text as the Agent first wrote it. */
+export const STORY_START: Record<StoryKey, string> = {
+  concept: STORY_CONCEPT.text,
+  outline: STORY_OUTLINE,
+};
+
+const TEXT_MAX = 2500;
+
+/**
+ * Figma "Agent Panel/Text Block", State=Editing (6845:3015 / 6899:4135): the
+ * block's text in place, an accent outline, an n/2500 counter, Cancel + Save.
+ * Esc cancels; Save is off until the text has changed.
+ */
+function TextBlockEditor({
+  label,
+  value,
+  onCancel,
+  onSave,
+}: {
+  label: string;
+  value: string;
+  onCancel: () => void;
+  onSave: (text: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const trimmed = text.trim();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+
+  // Grow with the text instead of scrolling inside the card.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+
+  return (
+    <div className="mva-card mva-text mva-text--editing">
+      <textarea
+        ref={ref}
+        className="mva-text__input"
+        aria-label={label}
+        rows={2}
+        maxLength={TEXT_MAX}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            onCancel();
+          }
+        }}
+      />
+      <div className="mva-text__ft">
+        <span className="mva-text__count">
+          {text.length}/{TEXT_MAX}
+        </span>
+        <button type="button" className="mva-pill" onClick={onCancel}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="mva-pill mva-pill--accent"
+          disabled={!trimmed || trimmed === value}
+          onClick={() => onSave(trimmed)}
+        >
+          Save
+        </button>
+      </div>
+    </div>
   );
 }
 

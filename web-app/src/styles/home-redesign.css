@@ -463,6 +463,11 @@
   width: 168px;
 }
 
+/* `MvSourceMenu` (MV Agent › Character › Add): fits "Use a Sample". */
+.home-add__menu--source {
+  width: 192px;
+}
+
 .home-add__row {
   display: flex;
   align-items: center;
